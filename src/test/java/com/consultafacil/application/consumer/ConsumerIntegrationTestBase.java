@@ -30,12 +30,12 @@ import java.time.LocalDateTime;
 @Testcontainers(disabledWithoutDocker = true)
 abstract class ConsumerIntegrationTestBase {
 
-    @Container
     static final RabbitMQContainer RABBIT =
             new RabbitMQContainer("rabbitmq:3.13-management-alpine");
 
     @DynamicPropertySource
     static void rabbitProperties(DynamicPropertyRegistry registry) {
+        if (!RABBIT.isRunning()) RABBIT.start();
         registry.add("spring.rabbitmq.host", RABBIT::getHost);
         registry.add("spring.rabbitmq.port", RABBIT::getAmqpPort);
         registry.add("spring.rabbitmq.username", RABBIT::getAdminUsername);

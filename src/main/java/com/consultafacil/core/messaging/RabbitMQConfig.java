@@ -9,6 +9,7 @@ import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.config.RetryInterceptorBuilder;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.retry.RejectAndDontRequeueRecoverer;
@@ -24,25 +25,28 @@ import static com.consultafacil.core.messaging.RabbitMQConstants.*;
 public class RabbitMQConfig {
 
     @Bean
-    public MessageConverter jsonMessageConverter() {
-        return new JacksonJsonMessageConverter();
+    public MessageConverter jsonMessageConverter(JsonMapper jsonMapper) {
+        return new JacksonJsonMessageConverter(jsonMapper);
     }
 
     @Bean
-    public RabbitTemplate rabbitTemplate(@Autowired(required = false) ConnectionFactory connectionFactory) {
+    public RabbitTemplate rabbitTemplate(
+            @Autowired(required = false) ConnectionFactory connectionFactory,
+            MessageConverter messageConverter) {
         if (connectionFactory == null) return null;
         RabbitTemplate template = new RabbitTemplate(connectionFactory);
-        template.setMessageConverter(jsonMessageConverter());
+        template.setMessageConverter(messageConverter);
         return template;
     }
 
     @Bean
     public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
-            @Autowired(required = false) ConnectionFactory connectionFactory) {
+            @Autowired(required = false) ConnectionFactory connectionFactory,
+            MessageConverter messageConverter) {
         if (connectionFactory == null) return null;
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);
-        factory.setMessageConverter(jsonMessageConverter());
+        factory.setMessageConverter(messageConverter);
         factory.setAdviceChain(retryInterceptor());
         return factory;
     }
