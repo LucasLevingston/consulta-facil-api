@@ -138,4 +138,11 @@ class SesEmailAdapterTest {
 
         verify(sesClient).sendEmail(ArgumentMatchers.<SendEmailRequest>any());
     }
+
+    @Test
+    void sendPrescriptionAvailable_shouldDelegateToSendEmail() {
+        adapter.sendPrescriptionAvailable("p@email.com", "Lucas", "https://app/download/rx-1");
+
+        verify(sesClient).sendEmail(ArgumentMatchers.<SendEmailRequest>any());
+    }
 }
