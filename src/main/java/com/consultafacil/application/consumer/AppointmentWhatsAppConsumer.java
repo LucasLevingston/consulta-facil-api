@@ -8,8 +8,7 @@ import com.consultafacil.domain.event.AppointmentCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.rabbit.connection.ConnectionFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.format.DateTimeFormatter;
@@ -18,7 +17,7 @@ import java.util.Locale;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@ConditionalOnBean(ConnectionFactory.class)
+@ConditionalOnProperty(prefix = "spring.rabbitmq", name = "host")
 public class AppointmentWhatsAppConsumer {
 
     private final WhatsAppService whatsAppService;
