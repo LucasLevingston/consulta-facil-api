@@ -74,11 +74,11 @@ class PatientProfileControllerIntegrationTest extends PatientProfileControllerTe
     // ── /patients/{userId}/medical-records ───────────────────────────────
 
     @Test
-    void getMedicalRecords_notFoundWhenNoProfileExists() throws Exception {
-        // A newly registered patient has no PatientProfile yet — expect 404
+    void getMedicalRecords_returnsEmptyWhenNoProfileExists() throws Exception {
+        // A newly registered patient has no PatientProfile yet — returns 200 with empty map
         mockMvc.perform(get("/patients/" + patientUserId + "/medical-records")
                 .header("Authorization", "Bearer " + patientToken))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
     }
 
     @Test

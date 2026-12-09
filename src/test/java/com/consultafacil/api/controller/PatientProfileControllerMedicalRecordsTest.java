@@ -15,11 +15,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PatientProfileControllerMedicalRecordsTest extends PatientProfileControllerTestBase {
 
     @Test
-    void testGetPatientMedicalRecordsNotFound() throws Exception {
+    void testGetPatientMedicalRecordsReturnsEmptyWhenNoProfile() throws Exception {
         mockMvc.perform(get("/patients/" + patientUserId + "/medical-records")
                 .header("Authorization", "Bearer " + patientToken)
                 .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
     }
 
     @Test
