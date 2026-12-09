@@ -8,6 +8,7 @@ import com.consultafacil.domain.enums.ExamType;
 import com.consultafacil.domain.repository.appointment.AppointmentRepository;
 import com.consultafacil.domain.repository.appointment.ClinicalNoteRepository;
 import com.consultafacil.domain.repository.examrequest.ExamRequestRepository;
+import com.consultafacil.domain.repository.patient.PatientProfileRepository;
 import com.github.javafaker.Faker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,7 @@ public class ClinicalNoteAndExamRequestSeeder {
     private final AppointmentRepository appointmentRepository;
     private final ClinicalNoteRepository clinicalNoteRepository;
     private final ExamRequestRepository examRequestRepository;
+    private final PatientProfileRepository patientProfileRepository;
     private final Faker faker = new Faker(new Locale("pt-BR"));
 
     public void seed() {
@@ -84,5 +86,46 @@ public class ClinicalNoteAndExamRequestSeeder {
             }
         }
         log.info("[Seed] ClinicalNotes: {}, ExamRequests: {}", notes, examsCreated);
+    }
+
+    public void seedForPatient(String patientUserId) {
+        var patientProfile = patientProfileRepository.findByUserId(patientUserId).orElse(null);
+        if (patientProfile == null) return;
+
+        List<ExamType> exams = List.of(ExamType.HEMOGRAMA_COMPLETO, ExamType.GLICEMIA_JEJUM,
+                ExamType.ELETROCARDIOGRAMA, ExamType.RAIO_X, ExamType.ULTRASSOM_ABDOMINAL,
+                ExamType.TSH, ExamType.COLESTEROL_TOTAL);
+        List<ExamRequestStatus> statuses = List.of(
+                ExamRequestStatus.PENDING, ExamRequestStatus.UPLOADED,
+                ExamRequestStatus.PENDING, ExamRequestStatus.UPLOADED, ExamRequestStatus.PENDING,
+                ExamRequestStatus.UPLOADED, ExamRequestStatus.PENDING);
+
+        var completedAppointments = appointmentRepository
+                .findByPatientIdAndStatus(patientProfile.getId(), AppointmentStatus.COMPLETED);
+
+        if (completedAppointments.isEmpty()) {
+            log.warn("[Seed] Nenhuma consulta COMPLETED encontrada para o paciente de teste; exam requests ignorados.");
+            return;
+        }
+
+        int created = 0;
+        for (int i = 0; i < exams.size(); i++) {
+            var appointment = completedAppointments.get(i % completedAppointments.size());
+            try {
+                examRequestRepository.save(ExamRequest.builder()
+                        .appointment(appointment)
+                        .professional(appointment.getProfessional())
+                        .patient(appointment.getPatient())
+                        .examName(exams.get(i))
+                        .instructions("Realizar em jejum de 8 horas.")
+                        .status(statuses.get(i))
+                        .professionalNotes(faker.lorem().sentence())
+                        .build());
+                created++;
+            } catch (Exception e) {
+                log.debug("Erro ao criar exam request para paciente teste: {}", e.getMessage());
+            }
+        }
+        log.info("[Seed] ExamRequests para paciente teste criados: {}", created);
     }
 }
