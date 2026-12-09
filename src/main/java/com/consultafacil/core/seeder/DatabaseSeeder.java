@@ -39,6 +39,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -104,10 +105,13 @@ public class DatabaseSeeder implements CommandLineRunner {
             testAppointmentSeeder.seed(patientUserId, professionalProfileId);
             onlineAppointmentSeeder.seed(patientUserId, professionalProfileId);
             bulkProfessionalAppointmentSeeder.seed(professionalProfileId, patientUserIds);
-            medicalRecordSeeder.seed(patientUserIds);
+            List<String> allPatientIds = new ArrayList<>(patientUserIds);
+            allPatientIds.add(0, patientUserId);
+            medicalRecordSeeder.seed(allPatientIds);
             subscriptionSeeder.seed(professionalUserId, professionalProfileIds);
             clinicalNoteAndExamRequestSeeder.seed();
-            notificationSeeder.seed(patientUserIds, professionalProfileIds);
+            clinicalNoteAndExamRequestSeeder.seedForPatient(patientUserId);
+            notificationSeeder.seed(allPatientIds, professionalProfileIds);
             clinicWorkingHoursSeeder.seed();
             addressSeeder.seed(patientUserId, professionalUserId, adminUserId, patientUserIds);
             emergencyContactSeeder.seed(patientUserId, patientUserIds);

@@ -11,7 +11,7 @@ import java.util.List;
 
 public interface NotificationRepository extends JpaRepository<Notification, String> {
 
-    @Query("SELECT n FROM Notification n JOIN FETCH n.clinic WHERE n.targetUser.id = :userId ORDER BY n.createdAt DESC")
+    @Query("SELECT n FROM Notification n LEFT JOIN FETCH n.clinic WHERE n.targetUser.id = :userId ORDER BY n.createdAt DESC")
     List<Notification> findByTargetUserIdOrderByCreatedAtDesc(@Param("userId") String userId);
 
     long countByTargetUserIdAndStatusIn(String userId, List<NotificationStatus> statuses);
