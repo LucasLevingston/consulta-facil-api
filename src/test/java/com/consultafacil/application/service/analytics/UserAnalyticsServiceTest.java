@@ -42,7 +42,7 @@ class UserAnalyticsServiceTest {
         UserAnalyticsDTO result = service.getUserAnalytics();
 
         assertThat(result.kpis()).extracting(KpiDTO::label)
-                .containsExactly("Total de Usuarios", "Pacientes", "Profissionais", "Novos este Mes");
+                .containsExactly("Total de Usuários", "Pacientes", "Profissionais", "Novos este Mês");
         assertThat(result.kpis()).extracting(kpi -> kpi.value().longValue())
                 .containsExactly(20L, 15L, 4L, 3L);
     }

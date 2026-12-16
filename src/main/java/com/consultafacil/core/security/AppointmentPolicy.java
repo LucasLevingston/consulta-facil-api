@@ -16,7 +16,7 @@ public class AppointmentPolicy {
     }
 
     public boolean canViewPatientAppointments(Authentication auth) {
-        return checker.is(auth, UserRole.PATIENT, UserRole.ADMIN);
+        return checker.is(auth, UserRole.PATIENT, UserRole.PROFESSIONAL, UserRole.ADMIN);
     }
 
     public boolean canViewProfessionalAppointments(Authentication auth) {

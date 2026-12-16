@@ -44,7 +44,7 @@ class FinancialAnalyticsServiceTest {
         FinancialAnalyticsDTO result = service.getFinancialAnalytics();
 
         assertThat(result.kpis()).extracting(KpiDTO::label).containsExactly(
-                "Receita Total", "Receita Liquida", "Taxas do Sistema", "Total Reembolsado", "Pagamentos Realizados");
+                "Receita Total", "Receita Líquida", "Taxas do Sistema", "Total Reembolsado", "Pagamentos Realizados");
         assertThat(result.kpis().get(0).value()).isEqualByComparingTo("1500.00");
         assertThat(result.kpis().get(0).unit()).isEqualTo("BRL");
         assertThat(result.kpis().get(1).value()).isEqualByComparingTo("1350.00");

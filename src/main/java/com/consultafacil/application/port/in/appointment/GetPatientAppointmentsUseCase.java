@@ -7,5 +7,5 @@ import org.springframework.data.domain.Pageable;
 public interface GetPatientAppointmentsUseCase {
 
     Page<AppointmentResponseDTO> execute(String userId, String authenticatedUserId,
-                                          boolean isAdmin, Pageable pageable);
+                                          boolean isAdminOrProfessional, Pageable pageable);
 }

@@ -50,7 +50,7 @@ class AppointmentAnalyticsServiceTest {
         AppointmentAnalyticsDTO result = service.getAppointmentAnalytics();
 
         assertThat(result.kpis()).extracting(KpiDTO::label).containsExactly(
-                "Total de Consultas", "Concluidas", "Canceladas", "Pendentes", "Taxa de Conclusao");
+                "Total de Consultas", "Concluídas", "Canceladas", "Pendentes", "Taxa de Conclusão");
         assertThat(result.kpis().get(0).value()).isEqualByComparingTo("3");
         assertThat(result.kpis().get(1).value()).isEqualByComparingTo("2");
         KpiDTO rate = result.kpis().get(4);
