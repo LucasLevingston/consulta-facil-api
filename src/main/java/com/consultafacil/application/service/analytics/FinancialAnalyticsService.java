@@ -34,7 +34,7 @@ public class FinancialAnalyticsService implements FinancialAnalyticsUseCase {
 
         List<KpiDTO> kpis = List.of(
                 KpiDTO.currency("Receita Total", totalRevenue),
-                KpiDTO.currency("Receita Liquida", netRevenue),
+                KpiDTO.currency("Receita Líquida", netRevenue),
                 KpiDTO.currency("Taxas do Sistema", systemFees),
                 KpiDTO.currency("Total Reembolsado", refunded),
                 KpiDTO.count("Pagamentos Realizados", paidCount)

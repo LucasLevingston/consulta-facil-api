@@ -22,8 +22,8 @@ public class GetPatientAppointmentsService implements GetPatientAppointmentsUseC
     @Override
     @Transactional(readOnly = true)
     public Page<AppointmentResponseDTO> execute(String userId, String authenticatedUserId,
-                                                 boolean isAdmin, Pageable pageable) {
-        if (!isAdmin && !userId.equals(authenticatedUserId)) {
+                                                 boolean isAdminOrProfessional, Pageable pageable) {
+        if (!isAdminOrProfessional && !userId.equals(authenticatedUserId)) {
             throw new AccessDeniedException("You can only view your own appointments");
         }
         return patientProfileRepository.findByUserId(userId)

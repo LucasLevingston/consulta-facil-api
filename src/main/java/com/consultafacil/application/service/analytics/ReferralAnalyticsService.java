@@ -30,9 +30,9 @@ public class ReferralAnalyticsService implements ReferralAnalyticsUseCase {
         BigDecimal commissionTotal = coalesce(repo.sumCommissions());
 
         List<KpiDTO> kpis = List.of(
-                KpiDTO.count("Total de Indicacoes", total),
-                KpiDTO.count("Comissoes Disponiveis", availableCommissions),
-                KpiDTO.currency("Total em Comissoes", commissionTotal)
+                KpiDTO.count("Total de Indicações", total),
+                KpiDTO.count("Comissões Disponíveis", availableCommissions),
+                KpiDTO.currency("Total em Comissões", commissionTotal)
         );
 
         List<TimeSeriesDTO> referralSeries = repo.countByMonth(since).stream()

@@ -31,7 +31,7 @@ public class GetPatientMedicalRecordsService implements GetPatientMedicalRecords
         MedicalRecord medicalRecord = patientProfile.getMedicalRecord();
 
         if (medicalRecord == null) {
-            throw new ResourceNotFoundException("Medical records not found for this patient");
+            return Map.of();
         }
 
         return mapper.toResponseMap(medicalRecord);

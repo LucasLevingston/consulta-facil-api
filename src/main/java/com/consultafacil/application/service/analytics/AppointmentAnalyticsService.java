@@ -37,10 +37,10 @@ public class AppointmentAnalyticsService implements AppointmentAnalyticsUseCase 
 
         List<KpiDTO> kpis = List.of(
                 KpiDTO.count("Total de Consultas", total),
-                KpiDTO.count("Concluidas", completed),
+                KpiDTO.count("Concluídas", completed),
                 KpiDTO.count("Canceladas", canceled),
                 KpiDTO.count("Pendentes", pending),
-                new KpiDTO("Taxa de Conclusao", completionRate, "%")
+                new KpiDTO("Taxa de Conclusão", completionRate, "%")
         );
 
         List<TimeSeriesDTO> appointmentSeries = repo.countByMonth(since).stream()

@@ -39,7 +39,7 @@ class ReferralAnalyticsServiceTest {
         ReferralAnalyticsDTO result = service.getReferralAnalytics();
 
         assertThat(result.kpis()).extracting(KpiDTO::label)
-                .containsExactly("Total de Indicacoes", "Comissoes Disponiveis", "Total em Comissoes");
+                .containsExactly("Total de Indicações", "Comissões Disponíveis", "Total em Comissões");
         assertThat(result.kpis().get(0).value()).isEqualByComparingTo("7");
         assertThat(result.kpis().get(1).value()).isEqualByComparingTo("3");
         assertThat(result.kpis().get(2).value()).isEqualByComparingTo("245.90");

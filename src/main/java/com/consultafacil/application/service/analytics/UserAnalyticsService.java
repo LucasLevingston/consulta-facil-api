@@ -33,10 +33,10 @@ public class UserAnalyticsService implements UserAnalyticsUseCase {
         long newThisMonth = repo.countNewSince(startOfMonth);
 
         List<KpiDTO> kpis = List.of(
-                KpiDTO.count("Total de Usuarios", total),
+                KpiDTO.count("Total de Usuários", total),
                 KpiDTO.count("Pacientes", patients),
                 KpiDTO.count("Profissionais", professionals),
-                KpiDTO.count("Novos este Mes", newThisMonth)
+                KpiDTO.count("Novos este Mês", newThisMonth)
         );
 
         List<TimeSeriesDTO> growthSeries = repo.growthByMonth(since).stream()

@@ -95,10 +95,10 @@ public class AppointmentController {
             @PathVariable String userId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             Pageable pageable) {
-        boolean isAdmin = userDetails.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdminOrProfessional = userDetails.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_PROFESSIONAL"));
         return ResponseEntity.ok(
-                getPatientAppointments.execute(userId, userDetails.getUserId(), isAdmin, pageable));
+                getPatientAppointments.execute(userId, userDetails.getUserId(), isAdminOrProfessional, pageable));
     }
 
     @GetMapping
