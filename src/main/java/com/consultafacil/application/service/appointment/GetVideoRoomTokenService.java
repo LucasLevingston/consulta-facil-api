@@ -30,8 +30,8 @@ public class GetVideoRoomTokenService implements GetVideoRoomTokenUseCase {
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found: " + appointmentId));
 
         // Verify ownership: patient or professional
-        String patientId = appointment.getPatient().getId();
-        String professionalId = appointment.getProfessional().getId();
+        String patientId = appointment.getPatient().getUser().getId();
+        String professionalId = appointment.getProfessional().getUser().getId();
 
         if (!userId.equals(patientId) && !userId.equals(professionalId)) {
             throw new AccessDeniedException("Only appointment participants can access video room");
