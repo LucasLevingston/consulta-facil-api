@@ -2,12 +2,12 @@ package com.consultafacil.adapter.out.videocall;
 
 import com.consultafacil.domain.port.out.VideoCallPort;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-@ConditionalOnMissingBean(VideoCallPort.class)
+@ConditionalOnProperty(name = "dailyco.enabled", havingValue = "false", matchIfMissing = true)
 public class NoOpVideoCallAdapter implements VideoCallPort {
 
     @Override
