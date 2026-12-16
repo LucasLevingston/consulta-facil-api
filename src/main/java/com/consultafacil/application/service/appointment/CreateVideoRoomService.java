@@ -1,0 +1,69 @@
+package com.consultafacil.application.service.appointment;
+
+import com.consultafacil.api.dto.appointment.VideoRoomResponseDTO;
+import com.consultafacil.application.port.in.appointment.CreateVideoRoomUseCase;
+import com.consultafacil.domain.entity.Appointment;
+import com.consultafacil.domain.port.out.VideoCallPort;
+import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
+import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class CreateVideoRoomService implements CreateVideoRoomUseCase {
+
+    private final VideoCallPort videoCallPort;
+    private final AppointmentRepositoryPort appointmentRepository;
+
+    @Override
+    public VideoRoomResponseDTO execute(String appointmentId, String userId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new EntityNotFoundException("Appointment not found: " + appointmentId));
+
+        // Verify ownership: patient or professional (compare against user IDs, not profile IDs)
+        String patientId = appointment.getPatient().getUser().getId();
+        String professionalId = appointment.getProfessional().getUser().getId();
+
+        if (!userId.equals(patientId) && !userId.equals(professionalId)) {
+            throw new AccessDeniedException("Only appointment participants can access video room");
+        }
+
+        // Calculate expiry: appointment scheduledAt + 90 minutes
+        LocalDateTime expiryDateTime = appointment.getScheduledAt().plusMinutes(90);
+        long expiryEpochSeconds = expiryDateTime.atZone(ZoneId.systemDefault()).toEpochSecond();
+
+        // Create room
+        VideoCallPort.VideoCallResult roomResult = videoCallPort.createRoom(appointmentId, expiryEpochSeconds);
+
+        if (roomResult.roomUrl().isEmpty()) {
+            log.warn("[VideoRoom] Failed to create room for appointment {}", appointmentId);
+            return new VideoRoomResponseDTO("", "", "");
+        }
+
+        // Extract room name from URL (last segment after last /)
+        String roomName = extractRoomName(roomResult.roomUrl());
+
+        // Create token
+        VideoCallPort.VideoCallResult tokenResult = videoCallPort.createToken(roomName, userId, expiryEpochSeconds);
+
+        log.info("[VideoRoom] Created video room and token for appointment {}", appointmentId);
+        return new VideoRoomResponseDTO(roomResult.roomUrl(), tokenResult.token(), roomResult.expiresAt());
+    }
+
+    private String extractRoomName(String roomUrl) {
+        int lastSlashIndex = roomUrl.lastIndexOf('/');
+        if (lastSlashIndex != -1 && lastSlashIndex < roomUrl.length() - 1) {
+            return roomUrl.substring(lastSlashIndex + 1);
+        }
+        return roomUrl;
+    }
+}

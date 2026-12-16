@@ -23,4 +23,8 @@ public interface SubscriptionRepositoryPort {
     List<Subscription> findActiveExpiringBetween(LocalDateTime from, LocalDateTime to);
 
     List<Subscription> findExpiredTrialsBefore(LocalDateTime now);
+
+    List<Subscription> findAll();
+
+    Optional<Subscription> findById(String id);
 }

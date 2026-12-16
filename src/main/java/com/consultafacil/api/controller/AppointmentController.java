@@ -5,15 +5,18 @@ import com.consultafacil.api.dto.appointment.CancelAppointmentDTO;
 import com.consultafacil.api.dto.appointment.CreateAppointmentDTO;
 import com.consultafacil.api.dto.appointment.RateAppointmentDTO;
 import com.consultafacil.api.dto.appointment.RescheduleAppointmentDTO;
+import com.consultafacil.api.dto.appointment.VideoRoomResponseDTO;
 import com.consultafacil.application.port.in.appointment.CancelAppointmentUseCase;
 import com.consultafacil.application.port.in.appointment.CompleteAppointmentUseCase;
 import com.consultafacil.application.port.in.appointment.ConfirmAppointmentUseCase;
+import com.consultafacil.application.port.in.appointment.CreateVideoRoomUseCase;
 import com.consultafacil.application.port.in.appointment.DeleteAppointmentUseCase;
 import com.consultafacil.application.port.in.appointment.GetAllAppointmentsUseCase;
 import com.consultafacil.application.port.in.appointment.GetAppointmentByIdUseCase;
 import com.consultafacil.application.port.in.appointment.GetPatientAppointmentsUseCase;
 import com.consultafacil.application.port.in.appointment.GetProfessionalAppointmentsBySourceUseCase;
 import com.consultafacil.application.port.in.appointment.GetProfessionalAppointmentsUseCase;
+import com.consultafacil.application.port.in.appointment.GetVideoRoomTokenUseCase;
 import com.consultafacil.application.port.in.appointment.RateAppointmentUseCase;
 import com.consultafacil.application.port.in.appointment.RescheduleAppointmentUseCase;
 import com.consultafacil.application.port.in.appointment.ScheduleAppointmentUseCase;
@@ -55,6 +58,8 @@ public class AppointmentController {
     private final GetProfessionalAppointmentsUseCase getProfessionalAppointments;
     private final GetProfessionalAppointmentsBySourceUseCase getProfessionalAppointmentsBySource;
     private final RescheduleAppointmentUseCase rescheduleAppointment;
+    private final CreateVideoRoomUseCase createVideoRoom;
+    private final GetVideoRoomTokenUseCase getVideoRoomToken;
 
     @PostMapping
     @PreAuthorize("@appointmentPolicy.canScheduleAppointment(authentication)")
@@ -176,5 +181,23 @@ public class AppointmentController {
     public ResponseEntity<Void> deleteAppointment(@PathVariable String appointmentId) {
         deleteAppointment.delete(appointmentId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/video-room")
+    @PreAuthorize("@appointmentPolicy.canAccessVideoRoom(authentication)")
+    @Operation(summary = "Create video room for appointment")
+    public ResponseEntity<VideoRoomResponseDTO> createVideoRoom(
+            @PathVariable String id,
+            @AuthenticationPrincipal CustomUserDetails user) {
+        return ResponseEntity.ok(createVideoRoom.execute(id, user.getUserId()));
+    }
+
+    @GetMapping("/{id}/video-room/token")
+    @PreAuthorize("@appointmentPolicy.canAccessVideoRoom(authentication)")
+    @Operation(summary = "Get video room token for appointment")
+    public ResponseEntity<VideoRoomResponseDTO> getVideoRoomToken(
+            @PathVariable String id,
+            @AuthenticationPrincipal CustomUserDetails user) {
+        return ResponseEntity.ok(getVideoRoomToken.execute(id, user.getUserId()));
     }
 }

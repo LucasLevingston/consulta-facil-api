@@ -87,4 +87,8 @@ public class AppointmentPolicy {
     public boolean canSaveClinicalNote(Authentication auth) {
         return checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN);
     }
+
+    public boolean canAccessVideoRoom(Authentication auth) {
+        return checker.is(auth, UserRole.PATIENT, UserRole.PROFESSIONAL, UserRole.ADMIN);
+    }
 }

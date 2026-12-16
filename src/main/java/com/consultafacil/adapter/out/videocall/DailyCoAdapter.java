@@ -1,0 +1,93 @@
+package com.consultafacil.adapter.out.videocall;
+
+import com.consultafacil.domain.port.out.VideoCallPort;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
+
+import java.time.Instant;
+
+@Slf4j
+@Component
+@ConditionalOnProperty(name = "dailyco.enabled", havingValue = "true")
+public class DailyCoAdapter implements VideoCallPort {
+
+    private final DailyCoProperties properties;
+    private final RestTemplate restTemplate;
+    private final ObjectMapper objectMapper;
+
+    public DailyCoAdapter(DailyCoProperties properties) {
+        this.properties = properties;
+        this.restTemplate = new RestTemplate();
+        this.objectMapper = new ObjectMapper();
+    }
+
+    @Override
+    public VideoCallResult createRoom(String appointmentId, long expiryEpochSeconds) {
+        try {
+            String url = properties.getApiUrl() + "/rooms";
+            HttpHeaders headers = createAuthHeaders();
+            String body = String.format("{\"properties\":{\"exp\":%d,\"enable_screenshare\":false}}", expiryEpochSeconds);
+            HttpEntity<String> entity = new HttpEntity<>(body, headers);
+
+            ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
+            if (response.getStatusCode() != HttpStatus.OK) {
+                log.error("[Daily.co] Failed to create room for appointment {}: status {}", appointmentId, response.getStatusCode());
+                return new VideoCallResult("", "", "");
+            }
+
+            JsonNode jsonNode = objectMapper.readTree(response.getBody());
+            String roomUrl = jsonNode.get("url").asText();
+            String expiresAt = Instant.ofEpochSecond(expiryEpochSeconds).toString();
+
+            log.info("[Daily.co] Created room for appointment {}: {}", appointmentId, roomUrl);
+            return new VideoCallResult(roomUrl, "", expiresAt);
+        } catch (Exception e) {
+            log.error("[Daily.co] Error creating room for appointment {}: {}", appointmentId, e.getMessage(), e);
+            return new VideoCallResult("", "", "");
+        }
+    }
+
+    @Override
+    public VideoCallResult createToken(String roomName, String userId, long expiryEpochSeconds) {
+        try {
+            String url = properties.getApiUrl() + "/meeting-tokens";
+            HttpHeaders headers = createAuthHeaders();
+            String body = String.format(
+                    "{\"properties\":{\"room_name\":\"%s\",\"exp\":%d,\"user_id\":\"%s\"}}",
+                    roomName, expiryEpochSeconds, userId
+            );
+            HttpEntity<String> entity = new HttpEntity<>(body, headers);
+
+            ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
+            if (response.getStatusCode() != HttpStatus.OK) {
+                log.error("[Daily.co] Failed to create token for room {} and user {}: status {}", roomName, userId, response.getStatusCode());
+                return new VideoCallResult("", "", "");
+            }
+
+            JsonNode jsonNode = objectMapper.readTree(response.getBody());
+            String token = jsonNode.get("token").asText();
+            String expiresAt = Instant.ofEpochSecond(expiryEpochSeconds).toString();
+
+            log.info("[Daily.co] Created token for room {} and user {}", roomName, userId);
+            return new VideoCallResult("", token, expiresAt);
+        } catch (Exception e) {
+            log.error("[Daily.co] Error creating token for room {} and user {}: {}", roomName, userId, e.getMessage(), e);
+            return new VideoCallResult("", "", "");
+        }
+    }
+
+    private HttpHeaders createAuthHeaders() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", "Bearer " + properties.getApiKey());
+        headers.set("Content-Type", "application/json");
+        return headers;
+    }
+}
