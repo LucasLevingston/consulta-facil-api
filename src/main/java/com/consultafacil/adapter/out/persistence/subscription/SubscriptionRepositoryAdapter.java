@@ -55,4 +55,14 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepositoryPort
     public List<Subscription> findExpiredTrialsBefore(LocalDateTime now) {
         return subscriptionRepository.findExpiredTrialsBefore(now);
     }
+
+    @Override
+    public List<Subscription> findAll() {
+        return subscriptionRepository.findAll();
+    }
+
+    @Override
+    public Optional<Subscription> findById(String id) {
+        return subscriptionRepository.findById(id);
+    }
 }
