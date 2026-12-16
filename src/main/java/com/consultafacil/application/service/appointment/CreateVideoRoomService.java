@@ -29,9 +29,9 @@ public class CreateVideoRoomService implements CreateVideoRoomUseCase {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found: " + appointmentId));
 
-        // Verify ownership: patient or professional
-        String patientId = appointment.getPatient().getId();
-        String professionalId = appointment.getProfessional().getId();
+        // Verify ownership: patient or professional (compare against user IDs, not profile IDs)
+        String patientId = appointment.getPatient().getUser().getId();
+        String professionalId = appointment.getProfessional().getUser().getId();
 
         if (!userId.equals(patientId) && !userId.equals(professionalId)) {
             throw new AccessDeniedException("Only appointment participants can access video room");
