@@ -74,10 +74,17 @@ class PatientProfileControllerIntegrationTest extends PatientProfileControllerTe
     // ── /patients/{userId}/medical-records ───────────────────────────────
 
     @Test
-    void getMedicalRecords_returnsEmptyWhenNoProfileExists() throws Exception {
-        // A newly registered patient has no PatientProfile yet — returns 200 with empty map
+    void getMedicalRecords_forbiddenForPatient() throws Exception {
+        // PHI endpoint requires PROFESSIONAL or ADMIN — PATIENT gets 403
         mockMvc.perform(get("/patients/" + patientUserId + "/medical-records")
                 .header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void getMedicalRecords_okForDoctor() throws Exception {
+        mockMvc.perform(get("/patients/" + patientUserId + "/medical-records")
+                .header("Authorization", "Bearer " + doctorToken))
                 .andExpect(status().isOk());
     }
 
