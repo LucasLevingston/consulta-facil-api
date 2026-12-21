@@ -14,7 +14,6 @@ public class SaveClinicalNoteDTO {
     @NotBlank(message = "clinicalNotes é obrigatório")
     private String clinicalNotes;
 
-    @NotBlank(message = "diagnosis é obrigatório")
     private String diagnosis;
 
     private String diagnosisCid;

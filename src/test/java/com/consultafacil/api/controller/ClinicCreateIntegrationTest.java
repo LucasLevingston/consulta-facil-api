@@ -60,7 +60,7 @@ class ClinicCreateIntegrationTest extends ClinicControllerTestBase {
                 .header("Authorization", "Bearer " + doctorToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test

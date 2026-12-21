@@ -82,7 +82,7 @@ class AuthControllerAdditionalIntegrationTest {
         mockMvc.perform(post("/auth/magic-link")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"not-an-email\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -90,7 +90,7 @@ class AuthControllerAdditionalIntegrationTest {
         mockMvc.perform(post("/auth/magic-link")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     // ── magic-link verify ─────────────────────────────────────────────────
@@ -153,7 +153,7 @@ class AuthControllerAdditionalIntegrationTest {
         mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     // ── forgot-password ───────────────────────────────────────────────────
@@ -171,7 +171,7 @@ class AuthControllerAdditionalIntegrationTest {
         mockMvc.perform(post("/auth/forgot-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"bad-email\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     // ── reset-password ────────────────────────────────────────────────────
