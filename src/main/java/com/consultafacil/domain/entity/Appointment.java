@@ -127,6 +127,9 @@ public class Appointment {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    @Version
+    private long version;
+
     // --- Factory method ---
 
     public static Appointment schedule(PatientProfile patient, ProfessionalProfile professional,
