@@ -52,7 +52,7 @@ public class PlanController {
     @PreAuthorize("@adminPolicy.canManagePlans(authentication)")
     public ResponseEntity<PlanResponseDTO> updatePlan(
             @PathVariable String id,
-            @RequestBody UpdatePlanDTO dto) {
+            @Valid @RequestBody UpdatePlanDTO dto) {
         return ResponseEntity.ok(updatePlanUseCase.execute(id, dto));
     }
 }

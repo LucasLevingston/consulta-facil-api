@@ -4,8 +4,12 @@ import com.consultafacil.domain.exception.DomainException;
 import com.consultafacil.domain.exception.InvalidStateException;
 import com.consultafacil.domain.exception.PaymentRequiredException;
 import com.consultafacil.domain.exception.RateLimitException;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
@@ -15,7 +19,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class GlobalExceptionHandlerTest {
 
@@ -102,7 +110,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleValidationExceptions_returns400WithErrorsList() throws Exception {
+    void handleValidationExceptions_returns422WithErrorsList() throws Exception {
         var target = new Object();
         var bindingResult = new BeanPropertyBindingResult(target, "target");
         bindingResult.addError(new FieldError("target", "email", "must not be blank"));
@@ -111,10 +119,36 @@ class GlobalExceptionHandlerTest {
         var ex = new MethodArgumentNotValidException(null, bindingResult);
         var response = handler.handleValidationExceptions(ex, request);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(response.getBody().getErrors())
                 .anyMatch(e -> e.contains("email"))
                 .anyMatch(e -> e.contains("name"));
+    }
+
+    @Test
+    void handleConstraintViolation_returns422AndStripsPath() {
+        ConstraintViolation<?> violation = mock(ConstraintViolation.class);
+        Path path = mock(Path.class);
+        when(path.toString()).thenReturn("methodName.email");
+        when(violation.getPropertyPath()).thenReturn(path);
+        when(violation.getMessage()).thenReturn("must not be blank");
+
+        var ex = new ConstraintViolationException(Set.of(violation));
+        var response = handler.handleConstraintViolation(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(response.getBody().getErrors()).hasSize(1);
+        assertThat(response.getBody().getErrors().get(0)).startsWith("email:");
+    }
+
+    @Test
+    void handleDataIntegrityViolation_returns409WithoutInternalDetails() {
+        var ex = new DataIntegrityViolationException("Duplicate entry 'test@test.com' for key 'users.UK_email'");
+        var response = handler.handleDataIntegrityViolation(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody().getMessage()).isEqualTo("Resource conflict");
+        assertThat(response.getBody().getMessage()).doesNotContain("test@test.com");
     }
 
     @Test

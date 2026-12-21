@@ -10,6 +10,7 @@ import com.consultafacil.application.port.in.ai.VoiceBookingExtractionUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +38,7 @@ public class AiController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Anamnese AI chat (streaming)")
     public ResponseEntity<StreamingResponseBody> anamnesisChat(
-            @RequestBody AnamnesisChatRequestDTO request) {
+            @Valid @RequestBody AnamnesisChatRequestDTO request) {
         return ResponseEntity.ok()
                 .contentType(MediaType.TEXT_PLAIN)
                 .body(anamnesisChatStreamUseCase.execute(request.messages()));
@@ -48,7 +49,7 @@ public class AiController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Extrair campos de anamnese da conversa")
     public ResponseEntity<Map<String, String>> anamnesisExtract(
-            @RequestBody AnamnesisExtractRequestDTO request) {
+            @Valid @RequestBody AnamnesisExtractRequestDTO request) {
         return ResponseEntity.ok(anamnesisExtractionUseCase.execute(request.messages()));
     }
 
@@ -57,7 +58,7 @@ public class AiController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Extrair intenção de agendamento de transcrição de voz")
     public ResponseEntity<VoiceBookingResponseDTO> voiceBooking(
-            @RequestBody VoiceBookingRequestDTO request) {
+            @Valid @RequestBody VoiceBookingRequestDTO request) {
         return ResponseEntity.ok(voiceBookingExtractionUseCase.execute(request.transcript()));
     }
 }

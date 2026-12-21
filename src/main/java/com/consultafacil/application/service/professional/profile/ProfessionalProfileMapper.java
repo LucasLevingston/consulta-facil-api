@@ -9,6 +9,7 @@ import com.consultafacil.domain.entity.ProfessionalProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.stream.Collectors;
 
 @Component
@@ -45,7 +46,7 @@ public class ProfessionalProfileMapper {
                 .clinicId(clinic != null ? clinic.getId() : null)
                 .clinicName(clinic != null ? clinic.getName() : null)
                 .consultationPrice(profile.getConsultationPrice())
-                .acceptedPaymentMethods(profile.getAcceptedPaymentMethods())
+                .acceptedPaymentMethods(new HashSet<>(profile.getAcceptedPaymentMethods()))
                 .paymentTiming(profile.getPaymentTiming())
                 .instagramUrl(profile.getInstagramUrl())
                 .linkedinUrl(profile.getLinkedinUrl())
