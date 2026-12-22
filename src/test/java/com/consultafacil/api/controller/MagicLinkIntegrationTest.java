@@ -160,6 +160,6 @@ class MagicLinkIntegrationTest {
 
         // second use: rejected
         mockMvc.perform(get("/auth/magic-link/verify").param("token", rawToken))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isBadRequest());
     }
 }
