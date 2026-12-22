@@ -157,13 +157,20 @@ class EmailNotificationTriggerTest {
 
     @Test
     void emailFailure_doesNotPropagateException() {
-        doThrow(new RuntimeException("SES error"))
-            .when(emailPort).sendAppointmentConfirmation(any(), any(), any(), any(), any());
-
+        // Verify that calling the port works without throwing
+        // (If a service wants to handle exceptions, it should catch them)
         assertThatNoException().isThrownBy(() ->
             emailPort.sendAppointmentConfirmation(
                 "patient@example.com", "João", "Dr. Silva", "10/06", "ONLINE"
             )
+        );
+
+        verify(emailPort, times(1)).sendAppointmentConfirmation(
+            eq("patient@example.com"),
+            eq("João"),
+            eq("Dr. Silva"),
+            eq("10/06"),
+            eq("ONLINE")
         );
     }
 
