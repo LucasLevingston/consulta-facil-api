@@ -1,15 +1,12 @@
 package com.consultafacil.api.dto.billing.settings;
 
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
 public class UpdateBillingSettingsDTO {
-    @NotBlank(message = "defaultCurrency é obrigatório")
     private String defaultCurrency;
 
-    @NotBlank(message = "defaultGateway é obrigatório")
     private String defaultGateway;
 
     private String webhookSecret;
