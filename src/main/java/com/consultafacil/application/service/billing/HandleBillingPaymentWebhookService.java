@@ -26,11 +26,11 @@ public class HandleBillingPaymentWebhookService implements HandleBillingPaymentW
     public BillingPaymentResponseDTO execute(String gatewayPaymentId, String newStatus) {
         BillingPayment payment = paymentRepository.findByGatewayPaymentId(gatewayPaymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("BillingPayment", gatewayPaymentId));
+        boolean wasPending = payment.getStatus() == BillingPaymentStatus.PENDING;
         try {
             payment.setStatus(BillingPaymentStatus.valueOf(newStatus.toUpperCase()));
         } catch (IllegalArgumentException ignored) {
         }
-        boolean wasPending = payment.getStatus() != BillingPaymentStatus.PAID;
         if (payment.getStatus() == BillingPaymentStatus.PAID && payment.getPaidAt() == null) {
             payment.setPaidAt(LocalDateTime.now());
         }
