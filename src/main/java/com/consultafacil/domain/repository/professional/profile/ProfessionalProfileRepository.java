@@ -20,7 +20,6 @@ public interface ProfessionalProfileRepository extends JpaRepository<Professiona
     @Query("""
             SELECT DISTINCT p FROM ProfessionalProfile p
             LEFT JOIN FETCH p.user
-            LEFT JOIN FETCH p.appointments
             WHERE p.id = :id
             """)
     Optional<ProfessionalProfile> findByIdWithDetails(@Param("id") String id);
