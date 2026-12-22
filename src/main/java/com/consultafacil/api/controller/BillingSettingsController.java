@@ -4,6 +4,7 @@ import com.consultafacil.api.dto.billing.settings.BillingSettingsResponseDTO;
 import com.consultafacil.api.dto.billing.settings.UpdateBillingSettingsDTO;
 import com.consultafacil.application.port.in.billing.GetBillingSettingsUseCase;
 import com.consultafacil.application.port.in.billing.UpdateBillingSettingsUseCase;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,7 +26,7 @@ public class BillingSettingsController {
 
     @PatchMapping
     @PreAuthorize("@adminPolicy.canManagePlans(authentication)")
-    public ResponseEntity<BillingSettingsResponseDTO> update(@RequestBody UpdateBillingSettingsDTO dto) {
+    public ResponseEntity<BillingSettingsResponseDTO> update(@Valid @RequestBody UpdateBillingSettingsDTO dto) {
         return ResponseEntity.ok(updateBillingSettings.execute(dto));
     }
 }

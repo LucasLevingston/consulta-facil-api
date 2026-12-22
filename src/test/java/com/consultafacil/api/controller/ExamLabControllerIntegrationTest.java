@@ -59,7 +59,7 @@ class ExamLabControllerIntegrationTest extends ProfessionalControllerTestBase {
                 .header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(dto)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     // ── GET /exam-labs ────────────────────────────────────────────────────

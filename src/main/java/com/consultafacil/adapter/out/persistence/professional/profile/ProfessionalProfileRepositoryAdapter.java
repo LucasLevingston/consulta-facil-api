@@ -26,7 +26,7 @@ public class ProfessionalProfileRepositoryAdapter implements ProfessionalProfile
 
     @Override
     public Optional<ProfessionalProfile> findById(String id) {
-        return professionalProfileRepository.findById(id);
+        return professionalProfileRepository.findByIdWithDetails(id);
     }
 
     @Override

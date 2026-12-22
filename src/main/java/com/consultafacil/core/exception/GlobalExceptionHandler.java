@@ -4,6 +4,7 @@ import com.consultafacil.domain.exception.DomainException;
 import com.consultafacil.domain.exception.PaymentRequiredException;
 import com.consultafacil.domain.exception.RateLimitException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -12,8 +13,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 
+import jakarta.validation.ConstraintViolationException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
@@ -138,14 +141,54 @@ public class GlobalExceptionHandler {
 
         ErrorResponse error = ErrorResponse.builder()
                 .timestamp(java.time.LocalDateTime.now())
-                .status(HttpStatus.BAD_REQUEST)
-                .statusCode(HttpStatus.BAD_REQUEST.value())
+                .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .statusCode(HttpStatus.UNPROCESSABLE_ENTITY.value())
                 .message("Validation error")
                 .path(request.getDescription(false).replace("uri=", ""))
                 .errors(errors)
                 .build();
 
-        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(error, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(
+            ConstraintViolationException ex,
+            WebRequest request) {
+        log.warn("Constraint violation: {}", ex.getMessage());
+        List<String> errors = ex.getConstraintViolations()
+                .stream()
+                .map(violation -> {
+                    String path = violation.getPropertyPath().toString();
+                    int dot = path.lastIndexOf('.');
+                    String field = dot >= 0 ? path.substring(dot + 1) : path;
+                    return field + ": " + violation.getMessage();
+                })
+                .collect(Collectors.toList());
+
+        ErrorResponse error = ErrorResponse.builder()
+                .timestamp(java.time.LocalDateTime.now())
+                .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .statusCode(HttpStatus.UNPROCESSABLE_ENTITY.value())
+                .message("Validation error")
+                .path(request.getDescription(false).replace("uri=", ""))
+                .errors(errors)
+                .build();
+
+        return new ResponseEntity<>(error, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex,
+            WebRequest request) {
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.CONFLICT,
+                "Resource conflict",
+                request.getDescription(false).replace("uri=", "")
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

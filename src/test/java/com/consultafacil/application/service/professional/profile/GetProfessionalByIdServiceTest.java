@@ -7,7 +7,6 @@ import com.consultafacil.domain.enums.ProfessionalProfileStatus;
 import com.consultafacil.domain.enums.ProfessionalType;
 import com.consultafacil.domain.enums.Specialty;
 import com.consultafacil.domain.enums.UserRole;
-import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,8 +14,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,7 +23,7 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class GetProfessionalByIdServiceTest {
 
-    @Mock ProfessionalProfileRepositoryPort professionalProfileRepository;
+    @Mock ProfessionalProfileWithCollectionsFinder finder;
 
     GetProfessionalByIdService service;
     ProfessionalProfile profile;
@@ -47,13 +44,13 @@ class GetProfessionalByIdServiceTest {
 
         ProfessionalRatingCalculator ratingCalculator = new ProfessionalRatingCalculator();
         ProfessionalConsultationCountCalculator consultationCountCalculator = new ProfessionalConsultationCountCalculator();
-        service = new GetProfessionalByIdService(professionalProfileRepository,
+        service = new GetProfessionalByIdService(finder,
                 new ProfessionalProfileMapper(ratingCalculator, consultationCountCalculator));
     }
 
     @Test
     void execute_found_returnsDTO() {
-        when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(profile));
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
 
         var result = service.execute("prof-1");
 
@@ -63,7 +60,8 @@ class GetProfessionalByIdServiceTest {
 
     @Test
     void execute_notFound_throwsNotFound() {
-        when(professionalProfileRepository.findById("bad")).thenReturn(Optional.empty());
+        when(finder.findWithAllCollections("bad"))
+                .thenThrow(new ResourceNotFoundException("Professional", "bad"));
 
         assertThatThrownBy(() -> service.execute("bad"))
                 .isInstanceOf(ResourceNotFoundException.class);

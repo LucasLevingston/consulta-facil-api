@@ -12,6 +12,7 @@ import com.consultafacil.core.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -47,7 +48,7 @@ public class AppointmentClinicalController {
     public ResponseEntity<MedicalHistoryResponseDTO> saveAnamnesis(
             @PathVariable String appointmentId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody SaveMedicalHistoryDTO dto) {
+            @Valid @RequestBody SaveMedicalHistoryDTO dto) {
         return ResponseEntity.ok(saveMedicalHistoryUseCase.execute(appointmentId, userDetails.getUserId(), dto));
     }
 
@@ -68,7 +69,7 @@ public class AppointmentClinicalController {
     public ResponseEntity<ClinicalNoteResponseDTO> saveClinicalNote(
             @PathVariable String appointmentId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody SaveClinicalNoteDTO dto) {
+            @Valid @RequestBody SaveClinicalNoteDTO dto) {
         return ResponseEntity.ok(saveClinicalNoteUseCase.execute(appointmentId, userDetails.getUserId(), dto));
     }
 }

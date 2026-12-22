@@ -82,7 +82,7 @@ class MagicLinkIntegrationTest {
         mockMvc.perform(post("/auth/magic-link")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"not-an-email\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -117,7 +117,7 @@ class MagicLinkIntegrationTest {
 
         mockMvc.perform(get("/auth/magic-link/verify")
                 .param("token", expired.getToken()))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -131,7 +131,7 @@ class MagicLinkIntegrationTest {
 
         mockMvc.perform(get("/auth/magic-link/verify")
                 .param("token", usedToken.getToken()))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -160,6 +160,6 @@ class MagicLinkIntegrationTest {
 
         // second use: rejected
         mockMvc.perform(get("/auth/magic-link/verify").param("token", rawToken))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 }

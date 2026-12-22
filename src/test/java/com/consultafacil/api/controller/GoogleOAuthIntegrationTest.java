@@ -92,6 +92,6 @@ class GoogleOAuthIntegrationTest {
         mockMvc.perform(post("/auth/google")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"idToken\":\"\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 }

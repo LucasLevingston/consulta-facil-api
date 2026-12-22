@@ -16,6 +16,14 @@ import java.util.Optional;
 @Repository
 public interface ProfessionalProfileRepository extends JpaRepository<ProfessionalProfile, String> {
     Optional<ProfessionalProfile> findByUserId(String userId);
+
+    @Query("""
+            SELECT DISTINCT p FROM ProfessionalProfile p
+            LEFT JOIN FETCH p.user
+            LEFT JOIN FETCH p.appointments
+            WHERE p.id = :id
+            """)
+    Optional<ProfessionalProfile> findByIdWithDetails(@Param("id") String id);
     Page<ProfessionalProfile> findByStatus(ProfessionalProfileStatus status, Pageable pageable);
     boolean existsByLicenseNumber(String licenseNumber);
 

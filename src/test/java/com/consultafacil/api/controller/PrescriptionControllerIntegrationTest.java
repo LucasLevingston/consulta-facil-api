@@ -64,7 +64,7 @@ class PrescriptionControllerIntegrationTest extends PrescriptionControllerTestBa
                         .header("Authorization", "Bearer " + professionalToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -77,7 +77,7 @@ class PrescriptionControllerIntegrationTest extends PrescriptionControllerTestBa
                         .header("Authorization", "Bearer " + professionalToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test

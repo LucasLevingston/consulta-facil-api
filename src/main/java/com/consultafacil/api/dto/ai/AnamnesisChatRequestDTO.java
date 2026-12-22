@@ -1,5 +1,10 @@
 package com.consultafacil.api.dto.ai;
 
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
-public record AnamnesisChatRequestDTO(List<ChatMessage> messages) {}
+public record AnamnesisChatRequestDTO(
+    @NotNull(message = "messages não pode ser nulo")
+    @NotEmpty(message = "messages não pode estar vazio")
+    List<ChatMessage> messages) {}

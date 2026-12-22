@@ -52,7 +52,7 @@ class ProfessionalInsuranceControllerIntegrationTest extends ProfessionalInsuran
                         .header("Authorization", "Bearer " + professionalToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test

@@ -78,7 +78,7 @@ class ProfessionalEducationExperienceControllerIntegrationTest
                         .header("Authorization", "Bearer " + professionalToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bad)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -89,7 +89,7 @@ class ProfessionalEducationExperienceControllerIntegrationTest
                         .header("Authorization", "Bearer " + professionalToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bad)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -188,7 +188,7 @@ class ProfessionalEducationExperienceControllerIntegrationTest
                         .header("Authorization", "Bearer " + professionalToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bad)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
