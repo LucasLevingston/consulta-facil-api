@@ -42,6 +42,15 @@ public class CarePolicy {
         return checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN);
     }
 
+    public boolean canViewPatientProfileById(Authentication auth, String userId) {
+        if (checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN)) return true;
+        if (auth == null || !auth.isAuthenticated()) return false;
+        if (auth.getPrincipal() instanceof CustomUserDetails principal) {
+            return principal.getUserId().equals(userId);
+        }
+        return false;
+    }
+
     public boolean canAdminListPatients(Authentication auth) {
         return checker.is(auth, UserRole.ADMIN);
     }
@@ -51,7 +60,7 @@ public class CarePolicy {
     }
 
     public boolean canViewPatientMedicalRecords(Authentication auth) {
-        return checker.is(auth, UserRole.PATIENT);
+        return checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN);
     }
 
     // ── Professional Services & Dependents ──────────────────────────────

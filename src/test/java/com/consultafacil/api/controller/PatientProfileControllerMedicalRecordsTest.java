@@ -15,9 +15,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PatientProfileControllerMedicalRecordsTest extends PatientProfileControllerTestBase {
 
     @Test
-    void testGetPatientMedicalRecordsReturnsEmptyWhenNoProfile() throws Exception {
+    void testGetPatientMedicalRecords_forbiddenForPatient() throws Exception {
+        // PHI endpoint restricted to PROFESSIONAL/ADMIN
         mockMvc.perform(get("/patients/" + patientUserId + "/medical-records")
                 .header("Authorization", "Bearer " + patientToken)
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void testGetPatientMedicalRecords_okForDoctor() throws Exception {
+        mockMvc.perform(get("/patients/" + patientUserId + "/medical-records")
+                .header("Authorization", "Bearer " + doctorToken)
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
     }

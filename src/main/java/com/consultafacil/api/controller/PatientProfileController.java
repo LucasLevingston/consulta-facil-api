@@ -88,6 +88,7 @@ public class PatientProfileController {
     }
 
     @GetMapping("/{userId}")
+    @PreAuthorize("@carePolicy.canViewPatientProfileById(authentication, #userId)")
     @Operation(summary = "Get patient profile by user ID")
     public ResponseEntity<?> getPatientProfile(@PathVariable String userId) {
         return ResponseEntity.ok(getPatientProfile.execute(userId));
@@ -102,6 +103,7 @@ public class PatientProfileController {
     }
 
     @GetMapping("/{userId}/medical-records")
+    @PreAuthorize("@carePolicy.canViewPatientMedicalRecords(authentication)")
     @Operation(summary = "Get patient medical records")
     public ResponseEntity<?> getPatientMedicalRecords(@PathVariable String userId) {
         return ResponseEntity.ok(getPatientMedicalRecords.execute(userId));
