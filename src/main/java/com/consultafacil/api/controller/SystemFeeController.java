@@ -5,6 +5,7 @@ import com.consultafacil.api.dto.billing.systemfee.UpdateSystemFeeDTO;
 import com.consultafacil.application.port.in.systemfee.GetSystemFeeByIdUseCase;
 import com.consultafacil.application.port.in.systemfee.ListSystemFeesUseCase;
 import com.consultafacil.application.port.in.systemfee.UpdateSystemFeeUseCase;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,7 +36,7 @@ public class SystemFeeController {
 
     @PatchMapping("/{id}")
     @PreAuthorize("@adminPolicy.canManagePlans(authentication)")
-    public ResponseEntity<SystemFeeResponseDTO> update(@PathVariable String id, @RequestBody UpdateSystemFeeDTO dto) {
+    public ResponseEntity<SystemFeeResponseDTO> update(@PathVariable String id, @Valid @RequestBody UpdateSystemFeeDTO dto) {
         return ResponseEntity.ok(updateSystemFeeUseCase.execute(id, dto));
     }
 }

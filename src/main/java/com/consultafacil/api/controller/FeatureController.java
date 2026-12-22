@@ -47,7 +47,7 @@ public class FeatureController {
 
     @PatchMapping("/{id}")
     @PreAuthorize("@adminPolicy.canManagePlans(authentication)")
-    public ResponseEntity<FeatureResponseDTO> update(@PathVariable String id, @RequestBody UpdateFeatureDTO dto) {
+    public ResponseEntity<FeatureResponseDTO> update(@PathVariable String id, @Valid @RequestBody UpdateFeatureDTO dto) {
         return ResponseEntity.ok(updateFeatureUseCase.execute(id, dto));
     }
 
