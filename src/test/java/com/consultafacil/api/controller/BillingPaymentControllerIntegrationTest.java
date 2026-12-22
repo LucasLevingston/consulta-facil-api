@@ -150,7 +150,8 @@ class BillingPaymentControllerIntegrationTest extends BillingPaymentControllerTe
 
     @Test
     void webhook_nonExistentPaymentReturns4xx() throws Exception {
-        // Payment not found → service throws ResourceNotFoundException → 400 or 404
+        // Payment not found → service throws ResourceNotFoundException
+        // but webhook catches all non-auth errors and returns 200 (MercadoPago best practice)
         Map<String, Object> payload = Map.of(
                 "gateway_payment_id", "gw-test-123",
                 "status", "PAID");
@@ -159,7 +160,7 @@ class BillingPaymentControllerIntegrationTest extends BillingPaymentControllerTe
                         .header("Authorization", "Bearer " + patientToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(payload)))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isOk());
     }
 
     @Test

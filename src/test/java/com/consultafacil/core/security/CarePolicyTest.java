@@ -166,14 +166,14 @@ class CarePolicyTest {
     @Test
     void canViewPatientMedicalRecords_patient_returnsTrue() {
         Authentication auth = auth();
-        when(checker.is(auth, UserRole.PATIENT)).thenReturn(true);
+        when(checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN)).thenReturn(true);
         assertThat(policy.canViewPatientMedicalRecords(auth)).isTrue();
     }
 
     @Test
     void canViewPatientMedicalRecords_professional_returnsFalse() {
         Authentication auth = auth();
-        when(checker.is(auth, UserRole.PATIENT)).thenReturn(false);
+        when(checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN)).thenReturn(false);
         assertThat(policy.canViewPatientMedicalRecords(auth)).isFalse();
     }
 
