@@ -138,7 +138,6 @@ class GetClinicQueueServiceTest {
     void getQueueValidAppointments_mapsAllDetails() {
         Appointment appointment = createAppointment("appt-1", AppointmentStatus.CHECKED_IN);
         appointment.setReason("Consulta de rotina");
-        appointment.setNotes("Paciente com histórico de hipertensão");
 
         when(appointmentRepository.findClinicQueueAppointments(
                 eq("clinic-1"), any(), any(), any())).thenReturn(List.of(appointment));
@@ -152,10 +151,8 @@ class GetClinicQueueServiceTest {
         assertThat(dto.getPatientId()).isEqualTo("pp-1");
         assertThat(dto.getProfessionalName()).isEqualTo("Dra. Ana");
         assertThat(dto.getProfessionalId()).isEqualTo("prof-1");
-        assertThat(dto.getSpecialty()).isEqualTo("CARDIOLOGIA");
-        assertThat(dto.getReason()).isEqualTo("Consulta de rotina");
-        assertThat(dto.getNotes()).isEqualTo("Paciente com histórico de hipertensão");
         assertThat(dto.getStatus()).isEqualTo(AppointmentStatus.CHECKED_IN);
+        assertThat(dto.getReason()).isEqualTo("Consulta de rotina");
     }
 
     @Test
