@@ -42,142 +42,139 @@ class GetPatientProfileServiceTest {
     }
 
     @Test
-    void execute_returnsPatientProfile_whenBothUserAndProfileExist() {
-        LocalDateTime now = LocalDateTime.now();
+    void execute_returnsPatientProfileSuccessfully() {
+        String userId = "user-123";
 
         User user = User.builder()
-                .id("user-1")
+                .id(userId)
                 .name("João Silva")
                 .email("joao@example.com")
                 .phone("11999999999")
                 .cpf("12345678901")
                 .birthDate(LocalDate.of(1990, 5, 15))
                 .gender(Gender.MALE)
-                .imageUrl("https://example.com/avatar.jpg")
-                .createdAt(now)
-                .updatedAt(now)
+                .createdAt(LocalDateTime.now())
                 .build();
 
         PatientProfile patientProfile = PatientProfile.builder()
-                .id("pat-1")
+                .id("pat-123")
                 .user(user)
                 .occupation("Engineer")
                 .build();
 
-        when(userRepository.findById("user-1")).thenReturn(Optional.of(user));
-        when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(patientProfile));
-
-        Map<String, Object> expectedMap = Map.of(
-                "id", "pat-1",
-                "userId", "user-1",
+        Map<String, Object> expectedResponse = Map.of(
+                "id", "pat-123",
+                "userId", userId,
                 "name", "João Silva",
                 "email", "joao@example.com",
-                "phone", "11999999999",
-                "cpf", "12345678901",
                 "occupation", "Engineer"
         );
 
-        when(patientProfileMapper.toResponseMap(user, patientProfile)).thenReturn(expectedMap);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(patientProfileRepository.findByUserId(userId)).thenReturn(Optional.of(patientProfile));
+        when(patientProfileMapper.toResponseMap(user, patientProfile)).thenReturn(expectedResponse);
 
-        Map<String, Object> result = service.execute("user-1");
+        Map<String, Object> result = service.execute(userId);
 
         assertThat(result).isNotNull();
-        assertThat(result.get("id")).isEqualTo("pat-1");
+        assertThat(result.get("id")).isEqualTo("pat-123");
+        assertThat(result.get("userId")).isEqualTo(userId);
         assertThat(result.get("name")).isEqualTo("João Silva");
+        assertThat(result.get("occupation")).isEqualTo("Engineer");
 
-        verify(userRepository).findById("user-1");
-        verify(patientProfileRepository).findByUserId("user-1");
+        verify(userRepository).findById(userId);
+        verify(patientProfileRepository).findByUserId(userId);
         verify(patientProfileMapper).toResponseMap(user, patientProfile);
     }
 
     @Test
-    void execute_userNotFound_throwsResourceNotFoundException() {
-        when(userRepository.findById("unknown")).thenReturn(Optional.empty());
+    void execute_throwsResourceNotFoundException_whenUserNotFound() {
+        String userId = "non-existent-user";
 
-        assertThatThrownBy(() -> service.execute("unknown"))
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.execute(userId))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("User");
+                .hasMessageContaining("User")
+                .hasMessageContaining(userId);
+
+        verify(userRepository).findById(userId);
     }
 
     @Test
-    void execute_patientProfileNotFound_throwsResourceNotFoundException() {
-        User user = User.builder().id("user-1").build();
+    void execute_throwsResourceNotFoundException_whenPatientProfileNotFound() {
+        String userId = "user-456";
 
-        when(userRepository.findById("user-1")).thenReturn(Optional.of(user));
-        when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.empty());
+        User user = User.builder()
+                .id(userId)
+                .name("Maria Santos")
+                .email("maria@example.com")
+                .phone("11988888888")
+                .cpf("98765432109")
+                .birthDate(LocalDate.of(1988, 3, 20))
+                .gender(Gender.FEMALE)
+                .createdAt(LocalDateTime.now())
+                .build();
 
-        assertThatThrownBy(() -> service.execute("user-1"))
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(patientProfileRepository.findByUserId(userId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.execute(userId))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Patient profile not found");
+
+        verify(userRepository).findById(userId);
+        verify(patientProfileRepository).findByUserId(userId);
     }
 
     @Test
     void execute_mapsAllFieldsCorrectly() {
-        LocalDateTime createdAt = LocalDateTime.now();
-        LocalDateTime updatedAt = LocalDateTime.now();
+        String userId = "user-789";
 
+        LocalDateTime createdAt = LocalDateTime.now();
         User user = User.builder()
-                .id("user-100")
+                .id(userId)
                 .name("Test Patient")
                 .email("test@example.com")
                 .phone("11912345678")
                 .cpf("12312312312")
                 .birthDate(LocalDate.of(1995, 7, 10))
-                .gender(Gender.FEMALE)
+                .gender(Gender.OTHER)
                 .imageUrl("https://example.com/avatar.jpg")
                 .createdAt(createdAt)
-                .updatedAt(updatedAt)
                 .build();
 
         PatientProfile patientProfile = PatientProfile.builder()
-                .id("pat-100")
+                .id("pat-789")
                 .user(user)
-                .occupation("Doctor")
+                .occupation("Lawyer")
                 .build();
 
-        when(userRepository.findById("user-100")).thenReturn(Optional.of(user));
-        when(patientProfileRepository.findByUserId("user-100")).thenReturn(Optional.of(patientProfile));
-
         Map<String, Object> expectedMap = Map.of(
-                "id", "pat-100",
-                "userId", "user-100",
+                "id", "pat-789",
+                "userId", userId,
                 "name", "Test Patient",
                 "email", "test@example.com",
                 "phone", "11912345678",
                 "cpf", "12312312312",
-                "occupation", "Doctor",
+                "occupation", "Lawyer",
                 "birthDate", LocalDate.of(1995, 7, 10),
-                "gender", Gender.FEMALE,
-                "imageUrl", "https://example.com/avatar.jpg",
-                "createdAt", createdAt,
-                "updatedAt", updatedAt
+                "gender", Gender.OTHER,
+                "imageUrl", "https://example.com/avatar.jpg"
         );
 
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(patientProfileRepository.findByUserId(userId)).thenReturn(Optional.of(patientProfile));
         when(patientProfileMapper.toResponseMap(user, patientProfile)).thenReturn(expectedMap);
 
-        Map<String, Object> result = service.execute("user-100");
+        Map<String, Object> result = service.execute(userId);
 
-        assertThat(result.get("id")).isEqualTo("pat-100");
-        assertThat(result.get("userId")).isEqualTo("user-100");
+        assertThat(result).isNotNull();
+        assertThat(result.get("id")).isEqualTo("pat-789");
+        assertThat(result.get("userId")).isEqualTo(userId);
         assertThat(result.get("name")).isEqualTo("Test Patient");
         assertThat(result.get("email")).isEqualTo("test@example.com");
-        assertThat(result.get("phone")).isEqualTo("11912345678");
-        assertThat(result.get("occupation")).isEqualTo("Doctor");
-    }
-
-    @Test
-    void execute_calledWithValidUserId_retrievesBothRepositories() {
-        User user = User.builder().id("user-1").build();
-        PatientProfile profile = PatientProfile.builder().id("pat-1").user(user).build();
-
-        when(userRepository.findById("user-1")).thenReturn(Optional.of(user));
-        when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
-        when(patientProfileMapper.toResponseMap(user, profile))
-                .thenReturn(Map.of("id", "pat-1"));
-
-        service.execute("user-1");
-
-        verify(userRepository).findById("user-1");
-        verify(patientProfileRepository).findByUserId("user-1");
+        assertThat(result.get("occupation")).isEqualTo("Lawyer");
+        assertThat(result.get("imageUrl")).isEqualTo("https://example.com/avatar.jpg");
     }
 }
