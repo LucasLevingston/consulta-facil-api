@@ -124,7 +124,7 @@ class AcceptInviteServiceTest {
 
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo("notification-1");
-        assertThat(result.getStatus()).isEqualTo("ACCEPTED");
+        assertThat(result.getStatus()).isEqualTo(NotificationStatus.ACCEPTED);
 
         verify(notificationRepository).findById("notification-1");
         verify(clinicMemberRepository).existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1");

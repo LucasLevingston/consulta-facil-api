@@ -21,6 +21,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -45,7 +46,7 @@ class RequestMagicLinkServiceTest {
     @BeforeEach
     void setUp() {
         service = new RequestMagicLinkService(userRepository, tokenRepository, emailPort);
-        service.appUrl = "http://localhost:3000";
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "appUrl", "http://localhost:3000");
 
         testUser = User.builder()
                 .id("user-123")
@@ -58,8 +59,7 @@ class RequestMagicLinkServiceTest {
     void execute_sendsEmailWithMagicLink_whenValidEmail() {
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(testUser));
-        when(tokenRepository.countByUserIdAndCreatedAtAfter(
-                "user-123", any(LocalDateTime.class)))
+        when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
                 .thenReturn(0L);
 
         service.execute("test@example.com");
@@ -93,8 +93,7 @@ class RequestMagicLinkServiceTest {
     void execute_throwsBadRequestException_whenTooManyRequestsInOneHour() {
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(testUser));
-        when(tokenRepository.countByUserIdAndCreatedAtAfter(
-                "user-123", any(LocalDateTime.class)))
+        when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
                 .thenReturn(3L); // MAX_REQUESTS_PER_HOUR = 3
 
         assertThatThrownBy(() -> service.execute("test@example.com"))
@@ -109,8 +108,7 @@ class RequestMagicLinkServiceTest {
     void execute_throwsBadRequestException_whenExactlyAtLimit() {
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(testUser));
-        when(tokenRepository.countByUserIdAndCreatedAtAfter(
-                "user-123", any(LocalDateTime.class)))
+        when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
                 .thenReturn(3L); // exactly at limit triggers exception
 
         assertThatThrownBy(() -> service.execute("test@example.com"))
@@ -123,8 +121,7 @@ class RequestMagicLinkServiceTest {
     void execute_deletePreviousTokens_beforeIssuingNew() {
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(testUser));
-        when(tokenRepository.countByUserIdAndCreatedAtAfter(
-                "user-123", any(LocalDateTime.class)))
+        when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
                 .thenReturn(0L);
 
         service.execute("test@example.com");
@@ -139,8 +136,7 @@ class RequestMagicLinkServiceTest {
 
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(testUser));
-        when(tokenRepository.countByUserIdAndCreatedAtAfter(
-                "user-123", any(LocalDateTime.class)))
+        when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
                 .thenReturn(0L);
 
         service.execute("test@example.com");
@@ -161,8 +157,7 @@ class RequestMagicLinkServiceTest {
     void execute_allowsRequestWhenJustBelowLimit() {
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(testUser));
-        when(tokenRepository.countByUserIdAndCreatedAtAfter(
-                "user-123", any(LocalDateTime.class)))
+        when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
                 .thenReturn(2L); // Just below limit of 3
 
         service.execute("test@example.com");
@@ -175,8 +170,7 @@ class RequestMagicLinkServiceTest {
     void execute_generatesValidUuidToken() {
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(testUser));
-        when(tokenRepository.countByUserIdAndCreatedAtAfter(
-                "user-123", any(LocalDateTime.class)))
+        when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
                 .thenReturn(0L);
 
         service.execute("test@example.com");
