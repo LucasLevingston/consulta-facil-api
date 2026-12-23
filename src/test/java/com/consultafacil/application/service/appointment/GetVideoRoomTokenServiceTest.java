@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -206,7 +207,7 @@ class GetVideoRoomTokenServiceTest {
 
         service.execute("appointment-1", "patient-user-1");
 
-        verify(videoCallPort).createToken("appointment-1", anyString(), anyLong());
+        verify(videoCallPort).createToken(eq("appointment-1"), anyString(), anyLong());
     }
 
     @Test
@@ -264,6 +265,6 @@ class GetVideoRoomTokenServiceTest {
         assertThatThrownBy(() -> service.execute("appointment-1", thirdPartyUserId))
                 .isInstanceOf(AccessDeniedException.class);
 
-        verify(videoCallPort).getClass(); // No calls to videoCallPort
+        verifyNoInteractions(videoCallPort);
     }
 }

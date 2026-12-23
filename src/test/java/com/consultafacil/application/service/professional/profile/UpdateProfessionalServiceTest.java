@@ -44,13 +44,13 @@ class UpdateProfessionalServiceTest {
     void setUp() {
         professionalProfile = ProfessionalProfile.builder()
                 .id("prof-1")
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("CRM1234567")
                 .build();
 
         validDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("CRM1234567")
                 .build();
@@ -59,7 +59,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_validUpdate_updatesSuccessfully() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.NEUROLOGIA)
                 .licenseNumber("CRM9876543")
                 .build();
@@ -73,8 +73,8 @@ class UpdateProfessionalServiceTest {
 
         ProfessionalResponseDTO expectedResponse = ProfessionalResponseDTO.builder()
                 .id("prof-1")
-                .profession(ProfessionalType.DOCTOR)
-                .specialty(Specialty.NEUROLOGIA)
+                .profession("MEDICO")
+                .specialty("NEUROLOGIA")
                 .licenseNumber("CRM9876543")
                 .build();
 
@@ -110,7 +110,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_duplicateLicenseNumber_throwsDuplicateResourceException() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("DUPLICATE1234567")
                 .build();
@@ -132,7 +132,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_sameLicenseNumber_allowsUpdate() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.NEUROLOGIA)
                 .licenseNumber("CRM1234567")
                 .build();
@@ -160,7 +160,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_updatesProfession() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DENTIST)
+                .profession(ProfessionalType.DENTISTA)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("CRM1234567")
                 .build();
@@ -179,13 +179,13 @@ class UpdateProfessionalServiceTest {
         verify(professionalProfileRepository).save(captor.capture());
 
         ProfessionalProfile saved = captor.getValue();
-        assertThat(saved.getProfession()).isEqualTo(ProfessionalType.DENTIST);
+        assertThat(saved.getProfession()).isEqualTo(ProfessionalType.DENTISTA);
     }
 
     @Test
     void execute_updatesSpecialty() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.OFTALMOLOGIA)
                 .licenseNumber("CRM1234567")
                 .build();
@@ -210,7 +210,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_updatesLicenseNumber() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("CRM9999999")
                 .build();
@@ -237,7 +237,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_mapsResponseDTO() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("CRM1234567")
                 .build();
@@ -249,8 +249,8 @@ class UpdateProfessionalServiceTest {
 
         ProfessionalResponseDTO expectedResponse = ProfessionalResponseDTO.builder()
                 .id("prof-1")
-                .profession(ProfessionalType.DOCTOR)
-                .specialty(Specialty.CARDIOLOGIA)
+                .profession("MEDICO")
+                .specialty("CARDIOLOGIA")
                 .licenseNumber("CRM1234567")
                 .build();
 
@@ -261,8 +261,8 @@ class UpdateProfessionalServiceTest {
 
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo("prof-1");
-        assertThat(result.getProfession()).isEqualTo(ProfessionalType.DOCTOR);
-        assertThat(result.getSpecialty()).isEqualTo(Specialty.CARDIOLOGIA);
+        assertThat(result.getProfession()).isEqualTo("MEDICO");
+        assertThat(result.getSpecialty()).isEqualTo("CARDIOLOGIA");
         assertThat(result.getLicenseNumber()).isEqualTo("CRM1234567");
 
         verify(professionalProfileMapper).toResponseDTO(any(ProfessionalProfile.class));
@@ -271,7 +271,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_licenseNumberCheckSkippedWhenSame() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("CRM1234567")
                 .build();
@@ -293,7 +293,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_licenseNumberCheckPerformedWhenDifferent() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("CRM5555555")
                 .build();
@@ -317,7 +317,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_allFieldsUpdatedTogether() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.PSYCHOLOGIST)
+                .profession(ProfessionalType.PSICOLOGO)
                 .specialty(Specialty.CLINICA_GERAL)
                 .licenseNumber("CRPALL123")
                 .build();
@@ -332,8 +332,8 @@ class UpdateProfessionalServiceTest {
         when(professionalProfileMapper.toResponseDTO(any(ProfessionalProfile.class)))
                 .thenReturn(ProfessionalResponseDTO.builder()
                         .id("prof-1")
-                        .profession(ProfessionalType.PSYCHOLOGIST)
-                        .specialty(Specialty.CLINICA_GERAL)
+                        .profession("PSICOLOGO")
+                        .specialty("CLINICA_GERAL")
                         .licenseNumber("CRPALL123")
                         .build());
 
@@ -343,7 +343,7 @@ class UpdateProfessionalServiceTest {
         verify(professionalProfileRepository).save(captor.capture());
 
         ProfessionalProfile saved = captor.getValue();
-        assertThat(saved.getProfession()).isEqualTo(ProfessionalType.PSYCHOLOGIST);
+        assertThat(saved.getProfession()).isEqualTo(ProfessionalType.PSICOLOGO);
         assertThat(saved.getSpecialty()).isEqualTo(Specialty.CLINICA_GERAL);
         assertThat(saved.getLicenseNumber()).isEqualTo("CRPALL123");
     }
@@ -351,7 +351,7 @@ class UpdateProfessionalServiceTest {
     @Test
     void execute_triggersCacheEviction() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.DOCTOR)
+                .profession(ProfessionalType.MEDICO)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("CRM1234567")
                 .build();

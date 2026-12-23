@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -25,6 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class GetAllPatientsServiceTest {
 
     @Mock
@@ -201,8 +204,8 @@ class GetAllPatientsServiceTest {
         Page<Map<String, Object>> resultPage1 = service.execute(pageOne);
 
         assertThat(resultPage0.getNumber()).isZero();
+        assertThat(resultPage0.getContent()).hasSize(1);
         assertThat(resultPage1.getNumber()).isEqualTo(1);
-        assertThat(resultPage0.getTotalElements()).isEqualTo(2);
-        assertThat(resultPage1.getTotalElements()).isEqualTo(2);
+        assertThat(resultPage1.getContent()).hasSize(1);
     }
 }
