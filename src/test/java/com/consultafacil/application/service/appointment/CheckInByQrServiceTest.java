@@ -117,7 +117,7 @@ class CheckInByQrServiceTest {
         String token = generateValidCheckInToken("appt-1");
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
 
-        AppointmentResponseDTO result = service.execute(token);
+        AppointmentResponseDTO result = service.execute(token, "u-patient-1", "ROLE_PATIENT");
 
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo("appt-1");
@@ -130,7 +130,7 @@ class CheckInByQrServiceTest {
     void checkInInvalidToken_throwsBadRequestException() {
         String invalidToken = generateInvalidToken();
 
-        assertThatThrownBy(() -> service.execute(invalidToken))
+        assertThatThrownBy(() -> service.execute(invalidToken, "u-patient-1", "ROLE_PATIENT"))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Invalid or expired QR code token");
     }
@@ -140,7 +140,7 @@ class CheckInByQrServiceTest {
     void checkInWrongTokenType_throwsBadRequestException() {
         String wrongTypeToken = generateTokenWithWrongType("appt-1");
 
-        assertThatThrownBy(() -> service.execute(wrongTypeToken))
+        assertThatThrownBy(() -> service.execute(wrongTypeToken, "u-patient-1", "ROLE_PATIENT"))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Token is not a check-in token");
     }
@@ -151,7 +151,7 @@ class CheckInByQrServiceTest {
         String token = generateValidCheckInToken("non-existent-appt");
         when(appointmentRepository.findById("non-existent-appt")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute(token))
+        assertThatThrownBy(() -> service.execute(token, "u-patient-1", "ROLE_PATIENT"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Appointment")
                 .hasMessageContaining("non-existent-appt");
@@ -163,7 +163,7 @@ class CheckInByQrServiceTest {
         String token = generateValidCheckInToken("appt-1");
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
 
-        AppointmentResponseDTO result = service.execute(token);
+        AppointmentResponseDTO result = service.execute(token, "u-patient-1", "ROLE_PATIENT");
 
         assertThat(result.getId()).isEqualTo("appt-1");
         assertThat(result.getPatientName()).isEqualTo("João da Silva");
@@ -186,7 +186,7 @@ class CheckInByQrServiceTest {
                 .signWith(key)
                 .compact();
 
-        assertThatThrownBy(() -> service.execute(expiredToken))
+        assertThatThrownBy(() -> service.execute(expiredToken, "u-patient-1", "ROLE_PATIENT"))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Invalid or expired QR code token");
     }
@@ -197,8 +197,18 @@ class CheckInByQrServiceTest {
         String token = generateValidCheckInToken("appt-1");
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
 
-        service.execute(token);
+        service.execute(token, "u-patient-1", "ROLE_PATIENT");
 
         assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CHECKED_IN);
+    }
+
+    @Test
+    @DisplayName("should not let a patient check in someone else's appointment")
+    void rejectsOtherPatient() {
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+
+        assertThatThrownBy(() -> service.execute(generateValidCheckInToken("appt-1"), "u-other", "ROLE_PATIENT"))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        verify(appointmentRepository, never()).save(any());
     }
 }

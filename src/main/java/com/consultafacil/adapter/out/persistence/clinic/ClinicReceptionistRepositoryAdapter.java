@@ -46,6 +46,11 @@ public class ClinicReceptionistRepositoryAdapter implements ClinicReceptionistRe
     }
 
     @Override
+    public List<ClinicReceptionist> findByUserId(String userId) {
+        return clinicReceptionistRepository.findByUserId(userId);
+    }
+
+    @Override
     public void delete(ClinicReceptionist receptionist) {
         clinicReceptionistRepository.delete(receptionist);
     }

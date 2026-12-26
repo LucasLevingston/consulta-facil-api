@@ -19,5 +19,7 @@ public interface ClinicReceptionistRepositoryPort {
 
     boolean existsByUserId(String userId);
 
+    List<ClinicReceptionist> findByUserId(String userId);
+
     void delete(ClinicReceptionist receptionist);
 }

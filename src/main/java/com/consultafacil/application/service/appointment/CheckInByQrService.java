@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.appointment;
 
+import org.springframework.security.access.AccessDeniedException;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.application.port.in.appointment.CheckInByQrUseCase;
 import com.consultafacil.core.exception.BadRequestException;
@@ -28,7 +29,7 @@ public class CheckInByQrService implements CheckInByQrUseCase {
     private String jwtSecret;
 
     @Transactional
-    public AppointmentResponseDTO execute(String token) {
+    public AppointmentResponseDTO execute(String token, String userId, String role) {
         SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
 
         Claims claims;
@@ -45,6 +46,10 @@ public class CheckInByQrService implements CheckInByQrUseCase {
         String appointmentId = claims.getSubject();
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", appointmentId));
+
+        if ("ROLE_PATIENT".equals(role) && !appointment.getPatient().getUser().getId().equals(userId)) {
+            throw new AccessDeniedException("Appointment does not belong to this patient");
+        }
 
         appointment.checkIn();
         Appointment saved = appointmentRepository.save(appointment);

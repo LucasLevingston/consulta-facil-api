@@ -17,4 +17,6 @@ public interface ClinicReceptionistRepository extends JpaRepository<ClinicRecept
     boolean existsByClinicIdAndUserId(String clinicId, String userId);
 
     boolean existsByUserId(String userId);
+
+    List<ClinicReceptionist> findByUserId(String userId);
 }
