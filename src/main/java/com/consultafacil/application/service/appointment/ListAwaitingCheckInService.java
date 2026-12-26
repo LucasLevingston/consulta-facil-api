@@ -7,7 +7,7 @@ import com.consultafacil.domain.entity.Appointment;
 import com.consultafacil.domain.enums.AppointmentStatus;
 import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.consultafacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
-import com.consultafacil.domain.port.out.professional.ProfessionalProfileRepositoryPort;
+import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

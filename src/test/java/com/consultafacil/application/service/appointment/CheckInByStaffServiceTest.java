@@ -5,7 +5,7 @@ import com.consultafacil.domain.entity.*;
 import com.consultafacil.domain.enums.AppointmentStatus;
 import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.consultafacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
-import com.consultafacil.domain.port.out.professional.ProfessionalProfileRepositoryPort;
+import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
