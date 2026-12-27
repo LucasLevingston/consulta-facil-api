@@ -48,7 +48,12 @@ public class AppointmentPolicy {
         return checker.is(auth, UserRole.PATIENT);
     }
 
+    // Patients may check in only their own appointment; ownership enforced at service layer.
     public boolean canCheckIn(Authentication auth) {
+        return checker.is(auth, UserRole.PATIENT, UserRole.RECEPTIONIST, UserRole.PROFESSIONAL, UserRole.ADMIN);
+    }
+
+    public boolean canManageCheckIn(Authentication auth) {
         return checker.is(auth, UserRole.RECEPTIONIST, UserRole.PROFESSIONAL, UserRole.ADMIN);
     }
 

@@ -1,5 +1,7 @@
 package com.consultafacil.api.controller;
 
+import com.consultafacil.application.port.in.appointment.CheckInByStaffUseCase;
+import com.consultafacil.application.port.in.appointment.ListAwaitingCheckInUseCase;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.api.dto.appointment.QrCheckInTokenDTO;
 import com.consultafacil.api.dto.appointment.SetModalityDTO;
@@ -35,6 +37,8 @@ public class AppointmentQueueController {
     private final CallNextPatientUseCase callNextPatient;
     private final SetAppointmentModalityUseCase setModality;
     private final GenerateMeetLinkUseCase generateMeetLink;
+    private final ListAwaitingCheckInUseCase listAwaitingCheckIn;
+    private final CheckInByStaffUseCase checkInByStaff;
 
     @GetMapping("/{appointmentId}/checkin-token")
     @PreAuthorize("@appointmentPolicy.canGenerateCheckInToken(authentication)")
@@ -48,8 +52,28 @@ public class AppointmentQueueController {
     @PostMapping("/checkin")
     @PreAuthorize("@appointmentPolicy.canCheckIn(authentication)")
     @Operation(summary = "Check in patient via QR token")
-    public ResponseEntity<AppointmentResponseDTO> checkInByQr(@RequestParam String token) {
-        return ResponseEntity.ok(checkInByQr.execute(token));
+    public ResponseEntity<AppointmentResponseDTO> checkInByQr(
+            @RequestParam String token,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(checkInByQr.execute(token, userDetails.getUserId(), roleOf(userDetails)));
+    }
+
+    @GetMapping("/awaiting-checkin")
+    @PreAuthorize("@appointmentPolicy.canManageCheckIn(authentication)")
+    @Operation(summary = "Today's appointments not yet in the queue")
+    public ResponseEntity<List<AppointmentResponseDTO>> getAwaitingCheckIn(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(listAwaitingCheckIn.execute(userDetails.getUserId(), roleOf(userDetails)));
+    }
+
+    @PostMapping("/{appointmentId}/checkin")
+    @PreAuthorize("@appointmentPolicy.canManageCheckIn(authentication)")
+    @Operation(summary = "Put a patient in the queue (front desk)")
+    public ResponseEntity<AppointmentResponseDTO> checkInAtFrontDesk(
+            @PathVariable String appointmentId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(
+                checkInByStaff.execute(appointmentId, userDetails.getUserId(), roleOf(userDetails)));
     }
 
     @GetMapping("/queue")
@@ -57,11 +81,7 @@ public class AppointmentQueueController {
     @Operation(summary = "Get today's queue for the professional")
     public ResponseEntity<List<AppointmentResponseDTO>> getQueue(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        String role = userDetails.getAuthorities().stream()
-                .findFirst()
-                .map(a -> a.getAuthority())
-                .orElse("");
-        return ResponseEntity.ok(getQueue.execute(userDetails.getUserId(), role));
+        return ResponseEntity.ok(getQueue.execute(userDetails.getUserId(), roleOf(userDetails)));
     }
 
     @PutMapping("/{appointmentId}/call")
@@ -90,5 +110,12 @@ public class AppointmentQueueController {
             @PathVariable String appointmentId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.ok(generateMeetLink.execute(appointmentId, userDetails.getUserId()));
+    }
+
+    private String roleOf(CustomUserDetails userDetails) {
+        return userDetails.getAuthorities().stream()
+                .findFirst()
+                .map(a -> a.getAuthority())
+                .orElse("");
     }
 }
