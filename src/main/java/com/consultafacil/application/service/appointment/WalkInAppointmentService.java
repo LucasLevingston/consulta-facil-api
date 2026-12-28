@@ -172,7 +172,7 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
         PatientProfile profile = patientProfileRepository.save(
                 PatientProfile.builder().user(user).build());
 
-        log.info("[WalkIn] Created minimal patient userId={} cpf={}", user.getId(), cpf);
+        log.info("[WalkIn] Created minimal patient userId={}", user.getId());
         return profile;
     }
 
