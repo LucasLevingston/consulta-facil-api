@@ -33,6 +33,7 @@ class RescheduleAppointmentServiceTest {
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock OwnershipValidator ownershipValidator;
     @Mock AppointmentAvailabilityValidator availabilityValidator;
+    @Mock com.consultafacil.domain.port.out.appointment.AppointmentNotificationPort appointmentNotification;
     @InjectMocks RescheduleAppointmentService service;
 
     Appointment appointment;
@@ -76,5 +77,13 @@ class RescheduleAppointmentServiceTest {
 
         assertThatThrownBy(() -> service.execute(new RescheduleAppointmentCommand("bad", "u-1", newDate, null)))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test void execute_validReschedule_notifiesBothParties() {
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+
+        service.execute(new RescheduleAppointmentCommand("appt-1", "u-1", newDate, null));
+
+        org.mockito.Mockito.verify(appointmentNotification).notifyRescheduled(appointment);
     }
 }

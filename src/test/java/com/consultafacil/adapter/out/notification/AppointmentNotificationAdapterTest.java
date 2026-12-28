@@ -97,4 +97,11 @@ class AppointmentNotificationAdapterTest {
         assertThat(event.getValue().professionalPhone()).isNull();
         assertThat(event.getValue().patientPhone()).isEqualTo("+5511911110000");
     }
+
+    @Test
+    void rescheduled_savesAnInAppNoticeForPatientAndProfessional() {
+        adapter.notifyRescheduled(appointment);
+
+        verify(notificationRepository, times(2)).save(any(Notification.class));
+    }
 }
