@@ -25,6 +25,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -51,10 +53,7 @@ class GetPatientAppointmentsServiceTest {
 
     @Test
     void execute_userViewsOwnAppointments_returnsAppointments() {
-        // Given
         String userId = "u-1";
-        String authenticatedUserId = "u-1";
-        boolean isAdminOrProfessional = false;
         Pageable pageable = PageRequest.of(0, 10);
 
         Appointment appointment = createMockAppointment("appt-1", patient);
@@ -69,10 +68,8 @@ class GetPatientAppointmentsServiceTest {
         when(appointmentRepository.findByPatientId(patient.getId(), pageable)).thenReturn(appointmentPage);
         when(mapper.toResponseDTO(appointment)).thenReturn(dto);
 
-        // When
-        Page<AppointmentResponseDTO> result = service.execute(userId, authenticatedUserId, isAdminOrProfessional, pageable);
+        Page<AppointmentResponseDTO> result = service.execute(userId, "u-1", false, false, pageable);
 
-        // Then
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0)).isEqualTo(dto);
         verify(patientProfileRepository).findByUserId(userId);
@@ -80,11 +77,8 @@ class GetPatientAppointmentsServiceTest {
     }
 
     @Test
-    void execute_adminViewsOtherUserAppointments_returnsAppointments() {
-        // Given
+    void execute_adminViewsOtherUserAppointments_returnsAllAppointments() {
         String userId = "u-999";
-        String authenticatedAdminId = "u-admin";
-        boolean isAdminOrProfessional = true;
         Pageable pageable = PageRequest.of(0, 10);
 
         Appointment appointment = createMockAppointment("appt-1", patient);
@@ -95,43 +89,71 @@ class GetPatientAppointmentsServiceTest {
         when(appointmentRepository.findByPatientId(patient.getId(), pageable)).thenReturn(appointmentPage);
         when(mapper.toResponseDTO(appointment)).thenReturn(dto);
 
-        // When
-        Page<AppointmentResponseDTO> result = service.execute(userId, authenticatedAdminId, isAdminOrProfessional, pageable);
+        Page<AppointmentResponseDTO> result = service.execute(userId, "u-admin", true, false, pageable);
 
-        // Then
         assertThat(result.getContent()).hasSize(1);
         verify(patientProfileRepository).findByUserId(userId);
         verify(appointmentRepository).findByPatientId(patient.getId(), pageable);
+        verify(appointmentRepository, never()).findByPatientIdAndProfessionalUserId(
+                anyString(), anyString(), any());
+    }
+
+    @Test
+    void execute_professionalViewsPatient_restrictsToAppointmentsWithThemselves() {
+        String userId = "u-1";
+        String professionalUserId = "u-2";
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Appointment appointment = createMockAppointment("appt-1", patient);
+        Page<Appointment> appointmentPage = new PageImpl<>(List.of(appointment), pageable, 1);
+        AppointmentResponseDTO dto = AppointmentResponseDTO.builder().id("appt-1").build();
+
+        when(patientProfileRepository.findByUserId(userId)).thenReturn(Optional.of(patient));
+        when(appointmentRepository.findByPatientIdAndProfessionalUserId(patient.getId(), professionalUserId, pageable))
+                .thenReturn(appointmentPage);
+        when(mapper.toResponseDTO(appointment)).thenReturn(dto);
+
+        Page<AppointmentResponseDTO> result = service.execute(userId, professionalUserId, false, true, pageable);
+
+        assertThat(result.getContent()).containsExactly(dto);
+        verify(appointmentRepository).findByPatientIdAndProfessionalUserId(patient.getId(), professionalUserId, pageable);
+        verify(appointmentRepository, never()).findByPatientId(patient.getId(), pageable);
+    }
+
+    @Test
+    void execute_professionalWithoutSharedAppointments_returnsEmptyPageNotError() {
+        String userId = "u-1";
+        String professionalUserId = "u-2";
+        Pageable pageable = PageRequest.of(0, 10);
+
+        when(patientProfileRepository.findByUserId(userId)).thenReturn(Optional.of(patient));
+        when(appointmentRepository.findByPatientIdAndProfessionalUserId(patient.getId(), professionalUserId, pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        Page<AppointmentResponseDTO> result = service.execute(userId, professionalUserId, false, true, pageable);
+
+        assertThat(result.getContent()).isEmpty();
+        assertThat(result.getTotalElements()).isZero();
     }
 
     @Test
     void execute_regularUserViewsOtherUserAppointments_throwsAccessDeniedException() {
-        // Given
-        String userId = "u-999";
-        String authenticatedUserId = "u-1";
-        boolean isAdminOrProfessional = false;
         Pageable pageable = PageRequest.of(0, 10);
 
-        // When & Then
-        assertThatThrownBy(() -> service.execute(userId, authenticatedUserId, isAdminOrProfessional, pageable))
+        assertThatThrownBy(() -> service.execute("u-999", "u-1", false, false, pageable))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining("only view your own appointments");
     }
 
     @Test
     void execute_patientNotFound_returnsEmptyPage() {
-        // Given
         String userId = "non-existent";
-        String authenticatedUserId = "non-existent";
-        boolean isAdminOrProfessional = false;
         Pageable pageable = PageRequest.of(0, 10);
 
         when(patientProfileRepository.findByUserId(userId)).thenReturn(Optional.empty());
 
-        // When
-        Page<AppointmentResponseDTO> result = service.execute(userId, authenticatedUserId, isAdminOrProfessional, pageable);
+        Page<AppointmentResponseDTO> result = service.execute(userId, "non-existent", false, false, pageable);
 
-        // Then
         assertThat(result.getContent()).isEmpty();
         assertThat(result.getTotalElements()).isZero();
         verify(patientProfileRepository).findByUserId(userId);
@@ -139,10 +161,7 @@ class GetPatientAppointmentsServiceTest {
 
     @Test
     void execute_emptyAppointmentList_returnsEmptyPage() {
-        // Given
         String userId = "u-1";
-        String authenticatedUserId = "u-1";
-        boolean isAdminOrProfessional = false;
         Pageable pageable = PageRequest.of(0, 10);
 
         Page<Appointment> emptyPage = new PageImpl<>(List.of(), pageable, 0);
@@ -150,20 +169,15 @@ class GetPatientAppointmentsServiceTest {
         when(patientProfileRepository.findByUserId(userId)).thenReturn(Optional.of(patient));
         when(appointmentRepository.findByPatientId(patient.getId(), pageable)).thenReturn(emptyPage);
 
-        // When
-        Page<AppointmentResponseDTO> result = service.execute(userId, authenticatedUserId, isAdminOrProfessional, pageable);
+        Page<AppointmentResponseDTO> result = service.execute(userId, "u-1", false, false, pageable);
 
-        // Then
         assertThat(result.getContent()).isEmpty();
         assertThat(result.getTotalElements()).isZero();
     }
 
     @Test
     void execute_multipleAppointments_mapsAll() {
-        // Given
         String userId = "u-1";
-        String authenticatedUserId = "u-1";
-        boolean isAdminOrProfessional = false;
         Pageable pageable = PageRequest.of(0, 10);
 
         Appointment appt1 = createMockAppointment("appt-1", patient);
@@ -178,20 +192,15 @@ class GetPatientAppointmentsServiceTest {
         when(mapper.toResponseDTO(appt1)).thenReturn(dto1);
         when(mapper.toResponseDTO(appt2)).thenReturn(dto2);
 
-        // When
-        Page<AppointmentResponseDTO> result = service.execute(userId, authenticatedUserId, isAdminOrProfessional, pageable);
+        Page<AppointmentResponseDTO> result = service.execute(userId, "u-1", false, false, pageable);
 
-        // Then
         assertThat(result.getContent()).hasSize(2);
         assertThat(result.getContent()).containsExactly(dto1, dto2);
     }
 
     @Test
     void execute_respectsPagination() {
-        // Given
         String userId = "u-1";
-        String authenticatedUserId = "u-1";
-        boolean isAdminOrProfessional = false;
         Pageable pageable = PageRequest.of(1, 5);
 
         Appointment appointment = createMockAppointment("appt-1", patient);
@@ -202,13 +211,34 @@ class GetPatientAppointmentsServiceTest {
         when(appointmentRepository.findByPatientId(patient.getId(), pageable)).thenReturn(appointmentPage);
         when(mapper.toResponseDTO(appointment)).thenReturn(dto);
 
-        // When
-        Page<AppointmentResponseDTO> result = service.execute(userId, authenticatedUserId, isAdminOrProfessional, pageable);
+        Page<AppointmentResponseDTO> result = service.execute(userId, "u-1", false, false, pageable);
 
-        // Then
         assertThat(result.getNumber()).isEqualTo(1);
         assertThat(result.getSize()).isEqualTo(5);
         assertThat(result.getTotalElements()).isEqualTo(15);
+    }
+
+    @Test
+    void execute_professionalViewsOwnPatientHistory_returnsAllAsPatient() {
+        // A professional who is also a patient asks for their own userId: all of their appointments
+        // as a patient, not only those booked with themselves as the professional.
+        String professionalUserId = "u-2";
+        PatientProfile ownPatient = createMockPatient("pp-2", professionalUserId);
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Appointment appointment = createMockAppointment("appt-9", ownPatient);
+        Page<Appointment> appointmentPage = new PageImpl<>(List.of(appointment), pageable, 1);
+        AppointmentResponseDTO dto = AppointmentResponseDTO.builder().id("appt-9").build();
+
+        when(patientProfileRepository.findByUserId(professionalUserId)).thenReturn(Optional.of(ownPatient));
+        when(appointmentRepository.findByPatientId("pp-2", pageable)).thenReturn(appointmentPage);
+        when(mapper.toResponseDTO(appointment)).thenReturn(dto);
+
+        Page<AppointmentResponseDTO> result = service.execute(professionalUserId, professionalUserId, false, true, pageable);
+
+        assertThat(result.getContent()).containsExactly(dto);
+        verify(appointmentRepository).findByPatientId("pp-2", pageable);
+        verify(appointmentRepository, never()).findByPatientIdAndProfessionalUserId(anyString(), anyString(), any());
     }
 
     private PatientProfile createMockPatient(String id, String userId) {

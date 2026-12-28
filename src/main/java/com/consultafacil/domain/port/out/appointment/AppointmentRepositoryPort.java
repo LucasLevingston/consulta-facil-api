@@ -26,13 +26,18 @@ public interface AppointmentRepositoryPort {
 
     Page<Appointment> findByProfessionalIdAndSource(String professionalId, AppointmentSource source, Pageable pageable);
 
+    /** Appointments of one patient (profile id) that were booked with one professional (user id). */
+    Page<Appointment> findByPatientIdAndProfessionalUserId(
+            String patientId, String professionalUserId, Pageable pageable);
+
     List<Appointment> findByPatientIdAndStatus(String patientId, AppointmentStatus status);
 
     /**
      * True when the professional (by user id) has at least one appointment with the patient
-     * (by user id) whose status is not CANCELED. Used for care-relationship authorization.
+     * (by user id) that is neither CANCELED nor a WALK_IN. Used for care-relationship authorization:
+     * walk-in registrations must not grant access to the patient's profile or records.
      */
-    boolean existsNonCancelledAppointmentBetweenUsers(String professionalUserId, String patientUserId);
+    boolean existsCareRelationshipBetweenUsers(String professionalUserId, String patientUserId);
 
     List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetween(
             String professionalId, AppointmentStatus status, LocalDateTime start, LocalDateTime end);

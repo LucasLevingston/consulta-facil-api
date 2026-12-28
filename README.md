@@ -142,8 +142,8 @@ APP_URL=http://localhost:3000
 |---|---|---|
 | POST | `/appointments` | PATIENT |
 | GET | `/appointments/{id}` | PATIENT / PROFESSIONAL (próprias) |
-| GET | `/appointments/patient/{userId}` | PATIENT (próprias) / ADMIN |
-| GET | `/appointments/professional/{id}` | PROFESSIONAL / ADMIN |
+| GET | `/appointments/patient/{userId}` | PATIENT (próprias) / PROFESSIONAL (só as consultas com ele) / ADMIN (todas) |
+| GET | `/appointments/professional/{id}` | PROFESSIONAL (próprio perfil, ou membro ativo de clínica de que é dono) / ADMIN |
 | PUT | `/appointments/{id}/confirm` | PROFESSIONAL (própria consulta) |
 | PUT | `/appointments/{id}/reschedule` | PATIENT / PROFESSIONAL (própria) |
 | PUT | `/appointments/{id}/cancel` | PATIENT / PROFESSIONAL (própria) |
@@ -216,7 +216,7 @@ Fluxo: `UNPAID → PENDING_PAYMENT → PAID`
 | POST | `/clinics` | PROFESSIONAL / ADMIN |
 | PUT | `/clinics/{id}` | PROFESSIONAL / ADMIN |
 | GET | `/clinics/my` | PROFESSIONAL / ADMIN |
-| POST | `/clinics/{id}/members/{professionalId}` | PROFESSIONAL / ADMIN |
+| POST | `/clinics/{id}/members/{professionalId}` | ADMIN (adição direta; membros entram por convite) |
 | DELETE | `/clinics/{id}/members/{professionalId}` | PROFESSIONAL / ADMIN |
 | POST | `/clinics/{id}/receptionists` | PROFESSIONAL / ADMIN |
 | DELETE | `/clinics/{id}/receptionists/{id}` | PROFESSIONAL / ADMIN |

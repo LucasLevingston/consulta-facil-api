@@ -95,10 +95,12 @@ public class AppointmentController {
             @PathVariable String userId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             Pageable pageable) {
-        boolean isAdminOrProfessional = userDetails.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_PROFESSIONAL"));
+        boolean isAdmin = userDetails.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isProfessional = userDetails.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_PROFESSIONAL"));
         return ResponseEntity.ok(
-                getPatientAppointments.execute(userId, userDetails.getUserId(), isAdminOrProfessional, pageable));
+                getPatientAppointments.execute(userId, userDetails.getUserId(), isAdmin, isProfessional, pageable));
     }
 
     @GetMapping
@@ -109,7 +111,7 @@ public class AppointmentController {
     }
 
     @GetMapping("/professional/{professionalId}")
-    @PreAuthorize("@appointmentPolicy.canViewProfessionalAppointments(authentication)")
+    @PreAuthorize("@appointmentPolicy.canViewProfessionalAppointments(authentication, #professionalId)")
     @Operation(summary = "List professional appointments")
     public ResponseEntity<Page<AppointmentResponseDTO>> getProfessionalAppointments(
             @PathVariable String professionalId,

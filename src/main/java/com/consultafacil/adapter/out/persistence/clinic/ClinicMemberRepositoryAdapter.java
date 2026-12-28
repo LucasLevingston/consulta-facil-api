@@ -36,6 +36,11 @@ public class ClinicMemberRepositoryAdapter implements ClinicMemberRepositoryPort
     }
 
     @Override
+    public boolean isMemberOfClinicOwnedBy(String professionalProfileId, String ownerUserId) {
+        return clinicMemberRepository.countMembershipsInClinicsOwnedBy(professionalProfileId, ownerUserId) > 0;
+    }
+
+    @Override
     public void deleteById(ClinicMemberId id) {
         clinicMemberRepository.deleteById(id);
     }

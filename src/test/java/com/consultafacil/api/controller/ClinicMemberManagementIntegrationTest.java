@@ -6,14 +6,18 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/**
+ * Direct add (POST /clinics/{id}/members/{profileId}) is ADMIN only: it bypasses the invite and
+ * accept consent flow. Owners add members only through invites (covered elsewhere).
+ */
 class ClinicMemberManagementIntegrationTest extends ClinicControllerTestBase {
 
     @Test
-    void testAddMember_ownerAddsDoctor() throws Exception {
+    void testAddMember_adminAddsDoctor() throws Exception {
         String clinicId = createClinicAndGetId(doctorToken, "Multi Clinic");
 
         mockMvc.perform(post("/clinics/" + clinicId + "/members/" + secondProfessionalProfileId)
-                .header("Authorization", "Bearer " + doctorToken))
+                .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/clinics/" + clinicId))
@@ -22,12 +26,38 @@ class ClinicMemberManagementIntegrationTest extends ClinicControllerTestBase {
     }
 
     @Test
+    void testAddMember_ownerCannotDirectAdd() throws Exception {
+        String clinicId = createClinicAndGetId(doctorToken, "Consent Clinic");
+
+        mockMvc.perform(post("/clinics/" + clinicId + "/members/" + secondProfessionalProfileId)
+                .header("Authorization", "Bearer " + doctorToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/clinics/" + clinicId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members", hasSize(1)));
+    }
+
+    @Test
+    void testDirectAdd_ownerIsDeniedVictimAppointmentsWithoutConsent() throws Exception {
+        String clinicId = createClinicAndGetId(doctorToken, "Victim Clinic");
+
+        mockMvc.perform(post("/clinics/" + clinicId + "/members/" + secondProfessionalProfileId)
+                .header("Authorization", "Bearer " + doctorToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/appointments/professional/" + secondProfessionalProfileId)
+                .header("Authorization", "Bearer " + doctorToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void testAddMember_nonOwnerCannotAdd() throws Exception {
         String clinicId = createClinicAndGetId(doctorToken, "Protected Clinic");
 
         mockMvc.perform(post("/clinics/" + clinicId + "/members/" + secondProfessionalProfileId)
                 .header("Authorization", "Bearer " + secondDoctorToken))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -36,7 +66,7 @@ class ClinicMemberManagementIntegrationTest extends ClinicControllerTestBase {
 
         // Owner already added as OWNER member on creation — adding again should fail
         mockMvc.perform(post("/clinics/" + clinicId + "/members/" + professionalProfileId)
-                .header("Authorization", "Bearer " + doctorToken))
+                .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isBadRequest());
     }
 
@@ -45,7 +75,7 @@ class ClinicMemberManagementIntegrationTest extends ClinicControllerTestBase {
         String clinicId = createClinicAndGetId(doctorToken, "Remove Test Clinic");
 
         mockMvc.perform(post("/clinics/" + clinicId + "/members/" + secondProfessionalProfileId)
-                .header("Authorization", "Bearer " + doctorToken))
+                .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(delete("/clinics/" + clinicId + "/members/" + secondProfessionalProfileId)
@@ -62,7 +92,7 @@ class ClinicMemberManagementIntegrationTest extends ClinicControllerTestBase {
         String clinicId = createClinicAndGetId(doctorToken, "Non-Owner Remove Test");
 
         mockMvc.perform(post("/clinics/" + clinicId + "/members/" + secondProfessionalProfileId)
-                .header("Authorization", "Bearer " + doctorToken))
+                .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(delete("/clinics/" + clinicId + "/members/" + secondProfessionalProfileId)

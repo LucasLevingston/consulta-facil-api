@@ -109,9 +109,9 @@ public class ClinicController {
     }
 
     @PostMapping("/{clinicId}/members/{professionalProfileId}")
-    @PreAuthorize("@carePolicy.canManageClinic(authentication)")
+    @PreAuthorize("@carePolicy.canAdminManageProfessional(authentication)")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Add a professional to clinic")
+    @Operation(summary = "Directly add a professional to a clinic (admin only; members normally join via invite)")
     public ResponseEntity<Void> addMember(
             @PathVariable String clinicId,
             @PathVariable String professionalProfileId,

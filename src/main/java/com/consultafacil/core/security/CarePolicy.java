@@ -53,7 +53,7 @@ public class CarePolicy {
 
     /**
      * Patient profile by user id: admin; the patient themself; or a professional with a
-     * non-cancelled appointment with that patient.
+     * non-cancelled, non-walk-in appointment with that patient.
      */
     public boolean canViewPatientProfileById(Authentication auth, String patientUserId) {
         if (checker.is(auth, UserRole.ADMIN)) return true;
@@ -78,8 +78,9 @@ public class CarePolicy {
     }
 
     /**
-     * Patient medical records: admin, or a professional with a non-cancelled appointment with
-     * that patient. Patients are not granted access to this endpoint, even for their own record.
+     * Patient medical records: admin, or a professional with a non-cancelled, non-walk-in
+     * appointment with that patient. Patients are not granted access to this endpoint, even for
+     * their own record.
      */
     public boolean canViewPatientMedicalRecords(Authentication auth, String patientUserId) {
         if (checker.is(auth, UserRole.ADMIN)) return true;
@@ -91,7 +92,7 @@ public class CarePolicy {
 
     private boolean hasCareLink(String professionalUserId, String patientUserId) {
         return patientUserId != null
-                && appointmentRepository.existsNonCancelledAppointmentBetweenUsers(professionalUserId, patientUserId);
+                && appointmentRepository.existsCareRelationshipBetweenUsers(professionalUserId, patientUserId);
     }
 
     private static String currentUserId(Authentication auth) {
