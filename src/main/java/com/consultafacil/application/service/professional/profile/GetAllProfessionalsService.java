@@ -1,5 +1,9 @@
 package com.consultafacil.application.service.professional.profile;
 
+import java.util.List;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.api.dto.professional.ProfessionalResponseDTO;
 import com.consultafacil.application.port.in.professional.profile.GetAllProfessionalsUseCase;
 import com.consultafacil.domain.enums.ProfessionalType;
@@ -28,8 +32,26 @@ public class GetAllProfessionalsService implements GetAllProfessionalsUseCase {
         String serviceParam = Objects.toString(serviceTitle, "").trim();
         String stateParam = Objects.toString(state, "").trim();
         return professionalProfileRepository
-                .findActiveWithFilters(profParam, specParam, nameParam, serviceParam, stateParam, pageable)
+                .findActiveWithFilters(profParam, specParam, nameParam, serviceParam, stateParam, toColumnSort(pageable))
                 .map(summaryMapper::toListSummaryDTO);
+    }
+
+    /** The listing is a native query: the sort is appended to the SQL, so it must name real columns. */
+    private Pageable toColumnSort(Pageable pageable) {
+        if (pageable.getSort().isUnsorted()) return pageable;
+        List<Sort.Order> orders = pageable.getSort().stream()
+                .map(order -> order.withProperty(column(order.getProperty())))
+                .toList();
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
+    }
+
+    private String column(String property) {
+        return switch (property) {
+            case "name" -> "u.name";
+            case "consultationPrice" -> "consultation_price";
+            case "id", "specialty", "city", "state" -> property;
+            default -> throw new BadRequestException("Unknown sort field: " + property);
+        };
     }
 
     private <T extends Enum<T>> String resolveEnumName(Class<T> enumClass, String value) {

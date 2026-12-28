@@ -26,7 +26,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -123,6 +122,15 @@ class ErrorResponsesIntegrationTest {
     }
 
     @Test
+    void professionalsCanBeSortedByNameAndPrice() throws Exception {
+        for (String sort : new String[] {"name,asc", "consultationPrice,desc"}) {
+            mockMvc.perform(get("/professionals").param("sort", sort)
+                            .header("Authorization", "Bearer " + adminToken))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @Test
     void wrongValueTypeInProfileUpdatesIsBadRequest() throws Exception {
         mockMvc.perform(json(put("/patients/me"), Map.of("occupation", 10))
                         .header("Authorization", "Bearer " + patientToken))
@@ -150,7 +158,6 @@ class ErrorResponsesIntegrationTest {
     private void assertUnknownSortIsBadRequest(String path) throws Exception {
         mockMvc.perform(get(path).param("sort", "naoExiste")
                         .header("Authorization", "Bearer " + adminToken))
-                .andDo(print())
                 .andExpect(status().isBadRequest());
     }
 
