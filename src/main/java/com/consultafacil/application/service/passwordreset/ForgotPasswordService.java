@@ -30,10 +30,8 @@ public class ForgotPasswordService implements ForgotPasswordUseCase {
     private String appUrl;
 
     @Override
-    public void execute(String email) { requestReset(email); }
-
     @Transactional
-    public void requestReset(String email) {
+    public void execute(String email) {
         Optional<User> userOpt = userRepository.findByEmail(email);
         if (userOpt.isEmpty()) {
             // Don't reveal whether email exists

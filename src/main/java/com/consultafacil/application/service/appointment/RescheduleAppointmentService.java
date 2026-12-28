@@ -3,7 +3,6 @@ package com.consultafacil.application.service.appointment;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.application.port.in.appointment.RescheduleAppointmentUseCase;
 import com.consultafacil.application.port.in.command.RescheduleAppointmentCommand;
-import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.core.security.OwnershipValidator;
 import com.consultafacil.domain.entity.Appointment;
@@ -18,6 +17,7 @@ public class RescheduleAppointmentService implements RescheduleAppointmentUseCas
 
     private final AppointmentRepositoryPort appointmentRepository;
     private final OwnershipValidator ownershipValidator;
+    private final AppointmentAvailabilityValidator availabilityValidator;
 
     @Override
     @Transactional
@@ -27,10 +27,12 @@ public class RescheduleAppointmentService implements RescheduleAppointmentUseCas
 
         ownershipValidator.verifyAppointmentAccess(appointment, command.authenticatedUserId());
 
-        if (appointmentRepository.existsByProfessionalIdAndScheduledAt(
-                appointment.getProfessional().getId(), command.newScheduledAt())) {
-            throw new BadRequestException("Professional already has an appointment scheduled at this time");
+        Integer duration = appointment.getDurationMinutes();
+        if (duration == null && appointment.getService() != null) {
+            duration = appointment.getService().getDurationMinutes();
         }
+        appointment.setDurationMinutes(availabilityValidator.validate(new BookingSlot(
+                appointment.getProfessional().getId(), command.newScheduledAt(), duration, appointment.getId())));
 
         appointment.reschedule(command.newScheduledAt(), command.newReason());
 

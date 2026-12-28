@@ -71,6 +71,9 @@ public class Subscription {
     @Column(name = "discount_applied", precision = 10, scale = 2)
     private java.math.BigDecimal discountApplied;
 
+    @Embedded
+    private PendingCheckout pendingCheckout;
+
     @Column(name = "created_at", updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -78,4 +81,29 @@ public class Subscription {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    /** Stores a new checkout. A subscription that is not active becomes PENDING; an active one is untouched. */
+    public void startCheckout(PendingCheckout checkout) {
+        this.pendingCheckout = checkout;
+        if (status != SubscriptionStatus.ACTIVE) {
+            this.planId = checkout.getPlanId();
+            this.status = SubscriptionStatus.PENDING;
+        }
+    }
+
+    public boolean isAwaitingAuthorization(String preapprovalId) {
+        return pendingCheckout != null && preapprovalId.equals(pendingCheckout.getPreapprovalId());
+    }
+
+    /** Moves the authorized checkout into the subscription itself. */
+    public void promotePendingCheckout() {
+        this.planId = pendingCheckout.getPlanId();
+        this.mpPreapprovalId = pendingCheckout.getPreapprovalId();
+        this.couponId = pendingCheckout.getCouponId();
+        this.discountApplied = pendingCheckout.getDiscountApplied();
+        if (pendingCheckout.getReferralSlug() != null) {
+            this.referralSlug = pendingCheckout.getReferralSlug();
+        }
+        this.pendingCheckout = null;
+    }
 }

@@ -10,6 +10,7 @@ import com.consultafacil.application.port.in.subscription.GetMySubscriptionUseCa
 import com.consultafacil.application.port.in.subscription.HandlePaymentApprovedUseCase;
 import com.consultafacil.application.port.in.subscription.HandlePreapprovalWebhookUseCase;
 import com.consultafacil.application.port.in.subscription.ListSubscriptionPlansUseCase;
+import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.core.security.CustomUserDetails;
 import com.consultafacil.core.security.MercadoPagoWebhookValidator;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,6 +19,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -100,9 +102,11 @@ public class SubscriptionController {
         } catch (com.consultafacil.core.exception.WebhookAuthenticationException e) {
             log.warn("[SubscriptionWebhook] Invalid signature: {}", e.getMessage());
             return ResponseEntity.status(401).build();
+        } catch (MercadoPagoLookupException e) {
+            log.error("[SubscriptionWebhook] MercadoPago unavailable, asking for retry: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
         } catch (Exception e) {
             log.error("[SubscriptionWebhook] Processing error: {}", e.getMessage());
-            // Webhooks must always return 200 for non-auth errors
         }
         return ResponseEntity.ok().build();
     }

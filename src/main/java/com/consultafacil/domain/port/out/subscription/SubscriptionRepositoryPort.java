@@ -18,6 +18,8 @@ public interface SubscriptionRepositoryPort {
 
     Optional<Subscription> findByMpPreapprovalId(String mpPreapprovalId);
 
+    Optional<Subscription> findByPendingPreapprovalId(String preapprovalId);
+
     List<Subscription> findActiveExpiredBefore(LocalDateTime now);
 
     List<Subscription> findActiveExpiringBetween(LocalDateTime from, LocalDateTime to);

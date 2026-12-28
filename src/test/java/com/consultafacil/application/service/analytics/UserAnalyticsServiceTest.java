@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.analytics;
 
+import com.consultafacil.domain.enums.AnalyticsPeriod;
 import com.consultafacil.api.dto.analytics.KpiDTO;
 import com.consultafacil.api.dto.analytics.UserAnalyticsDTO;
 import com.consultafacil.domain.enums.UserRole;
@@ -39,7 +40,7 @@ class UserAnalyticsServiceTest {
 
     @Test
     void execute_buildsKpisPerRoleAndNewUsersThisMonth() {
-        UserAnalyticsDTO result = service.getUserAnalytics();
+        UserAnalyticsDTO result = service.getUserAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.kpis()).extracting(KpiDTO::label)
                 .containsExactly("Total de Usuários", "Pacientes", "Profissionais", "Novos este Mês");
@@ -49,7 +50,7 @@ class UserAnalyticsServiceTest {
 
     @Test
     void execute_countsNewUsersFromTheStartOfTheCurrentMonth() {
-        service.getUserAnalytics();
+        service.getUserAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         ArgumentCaptor<LocalDateTime> since = ArgumentCaptor.forClass(LocalDateTime.class);
         verify(repo).countNewSince(since.capture());
@@ -69,7 +70,7 @@ class UserAnalyticsServiceTest {
                 new Object[]{UserRole.PATIENT, 15L},
                 new Object[]{UserRole.PROFESSIONAL, 5L}));
 
-        UserAnalyticsDTO result = service.getUserAnalytics();
+        UserAnalyticsDTO result = service.getUserAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.growthSeries()).extracting(p -> p.label()).containsExactly("09/2026", "10/2026");
         assertThat(result.growthSeries().get(1).value()).isEqualByComparingTo("7");

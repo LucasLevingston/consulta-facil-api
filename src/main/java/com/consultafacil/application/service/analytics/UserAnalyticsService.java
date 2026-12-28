@@ -5,6 +5,7 @@ import com.consultafacil.api.dto.analytics.KpiDTO;
 import com.consultafacil.api.dto.analytics.TimeSeriesDTO;
 import com.consultafacil.api.dto.analytics.UserAnalyticsDTO;
 import com.consultafacil.application.port.in.analytics.UserAnalyticsUseCase;
+import com.consultafacil.domain.enums.AnalyticsPeriod;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.analytics.UserAnalyticsPort;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +24,8 @@ public class UserAnalyticsService implements UserAnalyticsUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public UserAnalyticsDTO getUserAnalytics() {
-        LocalDateTime since = LocalDateTime.now().minusMonths(12);
+    public UserAnalyticsDTO getUserAnalytics(AnalyticsPeriod period) {
+        LocalDateTime since = period.startFrom(LocalDateTime.now());
         LocalDateTime startOfMonth = LocalDateTime.now().withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0);
 
         long total = repo.count();

@@ -39,6 +39,11 @@ public interface ProfessionalProfileRepository extends JpaRepository<Professiona
               AND ('' = :profession OR p.profession = :profession)
               AND ('' = :specialty OR p.specialty = :specialty)
               AND ('' = :name OR LOWER(u.name) LIKE LOWER(CONCAT('%', :name, '%')))
+              AND ('' = :state OR UPPER(p.state) = UPPER(:state))
+              AND ('' = :serviceTitle OR EXISTS (
+                    SELECT 1 FROM professional_services s
+                    WHERE s.professional_id = p.id AND s.active = TRUE
+                      AND LOWER(s.name) LIKE LOWER(CONCAT('%', :serviceTitle, '%'))))
             """,
            countQuery = """
             SELECT COUNT(*) FROM professional_profiles p
@@ -47,12 +52,19 @@ public interface ProfessionalProfileRepository extends JpaRepository<Professiona
               AND ('' = :profession OR p.profession = :profession)
               AND ('' = :specialty OR p.specialty = :specialty)
               AND ('' = :name OR LOWER(u.name) LIKE LOWER(CONCAT('%', :name, '%')))
+              AND ('' = :state OR UPPER(p.state) = UPPER(:state))
+              AND ('' = :serviceTitle OR EXISTS (
+                    SELECT 1 FROM professional_services s
+                    WHERE s.professional_id = p.id AND s.active = TRUE
+                      AND LOWER(s.name) LIKE LOWER(CONCAT('%', :serviceTitle, '%'))))
             """,
            nativeQuery = true)
     Page<ProfessionalProfile> findActiveWithFilters(
             @Param("profession") String profession,
             @Param("specialty") String specialty,
             @Param("name") String name,
+            @Param("serviceTitle") String serviceTitle,
+            @Param("state") String state,
             Pageable pageable);
 
     @Query(value = """

@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.appointment;
 
+import java.time.Clock;
 import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.domain.entity.*;
 import com.consultafacil.domain.enums.AppointmentStatus;
@@ -33,7 +34,8 @@ class CheckInByStaffServiceTest {
 
     @BeforeEach
     void setUp() {
-        list = new ListAwaitingCheckInService(appointmentRepository, receptionistRepository, professionalRepository);
+        list = new ListAwaitingCheckInService(appointmentRepository, receptionistRepository, professionalRepository,
+                Clock.systemDefaultZone());
         service = new CheckInByStaffService(list, appointmentRepository);
         User user = User.builder().id("u-1").name("Paciente Fictício").build();
         PatientProfile patient = new PatientProfile();

@@ -45,8 +45,11 @@ public class ProfessionalController {
             @RequestParam(required = false) String profession,
             @RequestParam(required = false) String specialty,
             @RequestParam(required = false) String name,
+            @RequestParam(required = false) String serviceTitle,
+            @RequestParam(required = false) String state,
             Pageable pageable) {
-        return ResponseEntity.ok(getAllProfessionals.execute(profession, specialty, name, pageable));
+        return ResponseEntity.ok(
+                getAllProfessionals.execute(profession, specialty, name, serviceTitle, state, pageable));
     }
 
     @GetMapping("/search")
@@ -85,9 +88,9 @@ public class ProfessionalController {
     }
 
     @PutMapping("/{professionalId}")
-    @PreAuthorize("@carePolicy.canViewOwnProfessionalProfile(authentication)")
+    @PreAuthorize("@carePolicy.canUpdateProfessionalProfile(authentication, #professionalId)")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Update professional profile")
+    @Operation(summary = "Update professional profile (owner or admin)")
     public ResponseEntity<ProfessionalResponseDTO> updateProfessional(
             @PathVariable String professionalId,
             @Valid @RequestBody CreateProfessionalDTO dto) {

@@ -5,6 +5,7 @@ import com.consultafacil.api.dto.analytics.BreakdownDTO;
 import com.consultafacil.api.dto.analytics.KpiDTO;
 import com.consultafacil.api.dto.analytics.TimeSeriesDTO;
 import com.consultafacil.application.port.in.analytics.AppointmentAnalyticsUseCase;
+import com.consultafacil.domain.enums.AnalyticsPeriod;
 import com.consultafacil.domain.enums.AppointmentStatus;
 import com.consultafacil.domain.port.out.analytics.AppointmentAnalyticsPort;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +25,8 @@ public class AppointmentAnalyticsService implements AppointmentAnalyticsUseCase 
 
     @Override
     @Transactional(readOnly = true)
-    public AppointmentAnalyticsDTO getAppointmentAnalytics() {
-        LocalDateTime since = LocalDateTime.now().minusMonths(12);
+    public AppointmentAnalyticsDTO getAppointmentAnalytics(AnalyticsPeriod period) {
+        LocalDateTime since = period.startFrom(LocalDateTime.now());
 
         long total = repo.count();
         long completed = repo.countByStatus(AppointmentStatus.COMPLETED);

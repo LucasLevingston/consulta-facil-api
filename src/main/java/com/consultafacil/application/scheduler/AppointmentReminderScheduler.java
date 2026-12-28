@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -25,14 +26,15 @@ public class AppointmentReminderScheduler {
     private final AppointmentRepositoryPort appointmentRepository;
     private final EmailPort emailService;
     private final WhatsAppService whatsAppService;
+    private final Clock clock;
 
     private static final DateTimeFormatter FMT =
             DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("pt-BR"));
 
-    // Every day at 11:00 BRT (America/Sao_Paulo)
-    @Scheduled(cron = "0 0 11 * * *", zone = "America/Sao_Paulo")
+    // Every day at 11:00 in the business timezone
+    @Scheduled(cron = "0 0 11 * * *", zone = "${app.business-timezone:America/Fortaleza}")
     public void sendDailyReminders() {
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        LocalDate tomorrow = LocalDate.now(clock).plusDays(1);
         LocalDateTime start = tomorrow.atStartOfDay();
         LocalDateTime end = tomorrow.atTime(23, 59, 59);
 

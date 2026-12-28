@@ -8,6 +8,7 @@ import com.consultafacil.domain.event.PaymentSucceededEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -15,9 +16,12 @@ import org.springframework.stereotype.Component;
 public class EventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
+    private final ApplicationEventPublisher localEvents;
 
-    public EventPublisher(@Autowired(required = false) RabbitTemplate rabbitTemplate) {
+    public EventPublisher(@Autowired(required = false) RabbitTemplate rabbitTemplate,
+                          ApplicationEventPublisher localEvents) {
         this.rabbitTemplate = rabbitTemplate;
+        this.localEvents = localEvents;
     }
 
     public void publishAppointmentCreated(AppointmentCreatedEvent event) {
@@ -42,7 +46,7 @@ public class EventPublisher {
 
     private void publish(String routingKey, Object event) {
         if (rabbitTemplate == null) {
-            log.debug("[Messaging] RabbitMQ not configured — event skipped: {}", routingKey);
+            deliverInProcess(routingKey, event);
             return;
         }
         try {
@@ -50,6 +54,15 @@ public class EventPublisher {
             log.debug("[Messaging] Published: {}", routingKey);
         } catch (Exception e) {
             log.error("[Messaging] Failed to publish {}: {}", routingKey, e.getMessage());
+            deliverInProcess(routingKey, event);
+        }
+    }
+
+    private void deliverInProcess(String routingKey, Object event) {
+        try {
+            localEvents.publishEvent(event);
+        } catch (Exception e) {
+            log.error("[Messaging] In-process delivery of {} failed: {}", routingKey, e.getMessage());
         }
     }
 }

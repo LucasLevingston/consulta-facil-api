@@ -8,7 +8,8 @@ import com.consultafacil.application.port.in.wallet.GetWalletUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import com.consultafacil.core.security.CustomUserDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,14 +24,14 @@ public class WalletController {
 
     @GetMapping("/wallet/me")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<WalletDTO> myWallet(Authentication authentication) {
-        return ResponseEntity.ok(getWalletUseCase.execute(authentication.getName()));
+    public ResponseEntity<WalletDTO> myWallet(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(getWalletUseCase.execute(userDetails.getUserId()));
     }
 
     @GetMapping("/wallet/me/transactions")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<WalletTransactionDTO>> myTransactions(Authentication authentication) {
-        return ResponseEntity.ok(getWalletTransactionsUseCase.execute(authentication.getName()));
+    public ResponseEntity<List<WalletTransactionDTO>> myTransactions(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(getWalletTransactionsUseCase.execute(userDetails.getUserId()));
     }
 
     @GetMapping("/admin/billing/wallets")

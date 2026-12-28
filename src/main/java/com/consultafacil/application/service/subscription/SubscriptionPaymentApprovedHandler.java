@@ -1,6 +1,7 @@
 package com.consultafacil.application.service.subscription;
 
 import com.consultafacil.application.port.in.subscription.HandlePaymentApprovedUseCase;
+import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.domain.entity.Plan;
 import com.consultafacil.domain.entity.Subscription;
 import com.consultafacil.domain.enums.SubscriptionStatus;
@@ -38,15 +39,11 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
             log.info("[Subscription] Payment {} already applied — ignoring duplicate notification", paymentId);
             return;
         }
-        String ref;
-        try {
-            Payment payment = new PaymentClient().get(Long.parseLong(paymentId));
-            if (!"approved".equals(payment.getStatus())) return;
-            ref = payment.getExternalReference();
-        } catch (Exception e) {
-            log.error("Erro ao buscar pagamento MP {}: {}", paymentId, e.getMessage());
-            return;
-        }
+        Long numericId = parseId(paymentId);
+        if (numericId == null) return;
+        Payment payment = fetchPayment(numericId);
+        if (!"approved".equals(payment.getStatus())) return;
+        String ref = payment.getExternalReference();
         if (ref == null || !ref.contains("|")) return;
 
         String[] parts = ref.split("\\|");
@@ -61,13 +58,10 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
                 .map(u -> Subscription.builder().user(u).planId(planId).build()).orElse(null));
         if (subscription == null) return;
 
-        LocalDateTime base = (subscription.getExpiresAt() != null
-                && subscription.getExpiresAt().isAfter(LocalDateTime.now()))
-                ? subscription.getExpiresAt()
-                : LocalDateTime.now();
-        LocalDateTime newExpiry = base.plusDays(plan.durationDays());
+        LocalDateTime newExpiry = nextExpiry(subscription, plan);
 
         subscription.setPlanId(planId);
+        subscription.setPlan(plan.subscriptionPlan());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
         subscription.setMpPaymentId(paymentId);
         subscription.setExpiresAt(newExpiry);
@@ -76,5 +70,35 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
 
         paymentRecorder.recordPayment(subscription.getId(), paymentId, plan.getPrice(), "CREDIT_CARD");
         renewalNotifier.sendRenewalEmail(subscription.getUser(), plan, newExpiry);
+    }
+
+    private Long parseId(String paymentId) {
+        try {
+            return Long.parseLong(paymentId);
+        } catch (NumberFormatException e) {
+            log.warn("[Subscription] Ignoring non-numeric payment id {}", paymentId);
+            return null;
+        }
+    }
+
+    private Payment fetchPayment(Long paymentId) {
+        try {
+            return new PaymentClient().get(paymentId);
+        } catch (Exception e) {
+            throw new MercadoPagoLookupException("Could not fetch payment " + paymentId + " from MercadoPago", e);
+        }
+    }
+
+    private LocalDateTime nextExpiry(Subscription subscription, Plan plan) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime current = subscription.getExpiresAt() != null && subscription.getExpiresAt().isAfter(now)
+                ? subscription.getExpiresAt()
+                : now;
+        // First charge of a just-authorized preapproval pays for the period granted on authorization.
+        boolean firstCharge = subscription.getMpPreapprovalId() != null
+                && subscription.getMpPreapprovalId().equals(subscription.getMpPaymentId());
+        if (!firstCharge) return current.plusDays(plan.durationDays());
+        LocalDateTime fromNow = now.plusDays(plan.durationDays());
+        return fromNow.isAfter(current) ? fromNow : current;
     }
 }

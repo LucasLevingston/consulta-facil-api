@@ -6,5 +6,5 @@ import org.springframework.data.domain.Pageable;
 
 public interface GetAllProfessionalsUseCase {
 
-    Page<ProfessionalResponseDTO> execute(String profession, String specialty, String name, Pageable pageable);
+    Page<ProfessionalResponseDTO> execute(String profession, String specialty, String name, String serviceTitle, String state, Pageable pageable);
 }

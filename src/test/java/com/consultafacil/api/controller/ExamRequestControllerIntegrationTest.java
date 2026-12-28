@@ -104,7 +104,7 @@ class ExamRequestControllerIntegrationTest {
         ProfessionalProfile profile = ProfessionalProfile.builder()
                 .user(profUser)
                 .specialty(Specialty.ORTOPEDIA)
-                .licenseNumber("CRM-SP-47700")
+                .licenseNumber("CRM-SP-47700").status(com.consultafacil.domain.enums.ProfessionalProfileStatus.ACTIVE)
                 .build();
         professionalProfileId = professionalProfileRepository.saveAndFlush(profile).getId();
 

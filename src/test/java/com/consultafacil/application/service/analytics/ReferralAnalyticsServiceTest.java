@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.analytics;
 
+import com.consultafacil.domain.enums.AnalyticsPeriod;
 import com.consultafacil.api.dto.analytics.KpiDTO;
 import com.consultafacil.api.dto.analytics.ReferralAnalyticsDTO;
 import com.consultafacil.domain.port.out.analytics.ReferralAnalyticsPort;
@@ -36,7 +37,7 @@ class ReferralAnalyticsServiceTest {
         when(repo.countByMonth(any())).thenReturn(List.of());
         when(repo.groupByStatus()).thenReturn(List.of());
 
-        ReferralAnalyticsDTO result = service.getReferralAnalytics();
+        ReferralAnalyticsDTO result = service.getReferralAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.kpis()).extracting(KpiDTO::label)
                 .containsExactly("Total de Indicações", "Comissões Disponíveis", "Total em Comissões");
@@ -54,7 +55,7 @@ class ReferralAnalyticsServiceTest {
         when(repo.countByMonth(any())).thenReturn(List.of());
         when(repo.groupByStatus()).thenReturn(List.of());
 
-        ReferralAnalyticsDTO result = service.getReferralAnalytics();
+        ReferralAnalyticsDTO result = service.getReferralAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.kpis().get(2).value()).isEqualByComparingTo(BigDecimal.ZERO);
     }
@@ -69,7 +70,7 @@ class ReferralAnalyticsServiceTest {
                 new Object[]{"PENDING", 1L},
                 new Object[]{"CONVERTED", 1L}));
 
-        ReferralAnalyticsDTO result = service.getReferralAnalytics();
+        ReferralAnalyticsDTO result = service.getReferralAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.referralSeries()).singleElement().satisfies(point -> {
             assertThat(point.label()).isEqualTo("12/2025");

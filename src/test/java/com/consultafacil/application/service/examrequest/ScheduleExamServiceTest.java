@@ -171,4 +171,20 @@ class ScheduleExamServiceTest {
         assertThatThrownBy(() -> service.execute("u-patient", dto))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void execute_rebookingCancelledExam_reusesTheSameRow() {
+        ExamScheduling cancelled = ExamScheduling.builder()
+                .id("sched-old").examRequest(examRequest).status(ExamSchedulingStatus.CANCELLED).build();
+        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examLabRepository.findById("lab-1")).thenReturn(Optional.of(examLab));
+        when(examSchedulingRepository.findByExamRequestId("exam-1")).thenReturn(List.of(cancelled));
+        when(examSchedulingRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var result = service.execute("u-patient", dto);
+
+        assertThat(result.getId()).isEqualTo("sched-old");
+        assertThat(result.getStatus()).isEqualTo(ExamSchedulingStatus.SCHEDULED);
+        assertThat(result.getScheduledTime()).isEqualTo(time);
+    }
 }

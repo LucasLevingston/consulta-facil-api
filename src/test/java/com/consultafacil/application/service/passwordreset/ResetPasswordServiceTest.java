@@ -4,6 +4,7 @@ import com.consultafacil.domain.entity.PasswordResetToken;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
+import com.consultafacil.domain.port.out.auth.RefreshTokenRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,6 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -27,6 +29,7 @@ class ResetPasswordServiceTest {
 
     @Mock PasswordResetTokenRepositoryPort tokenRepository;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock RefreshTokenRepositoryPort refreshTokenRepository;
 
     @InjectMocks ResetPasswordService service;
 
@@ -59,7 +62,7 @@ class ResetPasswordServiceTest {
         when(tokenRepository.findByToken("valid-raw-token")).thenReturn(Optional.of(validToken));
         when(passwordEncoder.encode("newPassword123")).thenReturn("new-hashed");
 
-        service.reset("valid-raw-token", "newPassword123");
+        service.execute("valid-raw-token", "newPassword123");
 
         assertThat(user.getPassword()).isEqualTo("new-hashed");
     }
@@ -69,7 +72,7 @@ class ResetPasswordServiceTest {
         when(tokenRepository.findByToken("valid-raw-token")).thenReturn(Optional.of(validToken));
         when(passwordEncoder.encode(anyString())).thenReturn("hashed");
 
-        service.reset("valid-raw-token", "newPassword123");
+        service.execute("valid-raw-token", "newPassword123");
 
         assertThat(validToken.isUsed()).isTrue();
         verify(tokenRepository).save(validToken);
@@ -79,7 +82,7 @@ class ResetPasswordServiceTest {
     void reset_invalidToken_shouldThrow400() {
         when(tokenRepository.findByToken("bad-token")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.reset("bad-token", "newPassword"))
+        assertThatThrownBy(() -> service.execute("bad-token", "newPassword"))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Invalid reset token");
     }
@@ -89,7 +92,7 @@ class ResetPasswordServiceTest {
         validToken.setUsed(true);
         when(tokenRepository.findByToken("valid-raw-token")).thenReturn(Optional.of(validToken));
 
-        assertThatThrownBy(() -> service.reset("valid-raw-token", "newPassword"))
+        assertThatThrownBy(() -> service.execute("valid-raw-token", "newPassword"))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Token has already been used");
     }
@@ -104,7 +107,7 @@ class ResetPasswordServiceTest {
                 .build();
         when(tokenRepository.findByToken("expired-token")).thenReturn(Optional.of(expiredToken));
 
-        assertThatThrownBy(() -> service.reset("expired-token", "newPassword"))
+        assertThatThrownBy(() -> service.execute("expired-token", "newPassword"))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Reset token has expired");
     }
@@ -114,9 +117,28 @@ class ResetPasswordServiceTest {
         when(tokenRepository.findByToken("valid-raw-token")).thenReturn(Optional.of(validToken));
         when(passwordEncoder.encode(anyString())).thenReturn("hashed");
 
-        service.reset("valid-raw-token", "newPassword123");
+        service.execute("valid-raw-token", "newPassword123");
 
         verify(tokenRepository, times(1)).save(any());
         verifyNoMoreInteractions(tokenRepository);
+    }
+
+    @Test
+    void reset_validToken_shouldRevokeRefreshTokensAndResetLockout() {
+        user.recordFailedLogin(1, 15);
+        when(tokenRepository.findByToken("valid-raw-token")).thenReturn(Optional.of(validToken));
+        when(passwordEncoder.encode(anyString())).thenReturn("hashed");
+
+        service.execute("valid-raw-token", "newPassword123");
+
+        verify(refreshTokenRepository).deleteByUserId("user-1");
+        assertThat(user.getFailedLoginAttempts()).isZero();
+        assertThat(user.isCurrentlyLocked()).isFalse();
+    }
+
+    @Test
+    void execute_isTransactionalOnPublicEntryPoint() throws NoSuchMethodException {
+        assertThat(ResetPasswordService.class.getMethod("execute", String.class, String.class)
+                .isAnnotationPresent(Transactional.class)).isTrue();
     }
 }

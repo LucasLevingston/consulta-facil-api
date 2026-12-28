@@ -52,13 +52,17 @@ public class ScheduleExamService implements ScheduleExamUseCase {
             throw new BadRequestException("The selected time slot is no longer available");
         }
 
-        ExamScheduling scheduling = examSchedulingRepository.save(ExamScheduling.builder()
-                .examRequest(examRequest)
-                .examLab(examLab)
-                .scheduledDate(dto.getScheduledDate())
-                .scheduledTime(dto.getScheduledTime())
-                .notes(dto.getNotes())
-                .build());
+        // ExamRequest has a one-to-one scheduling: rebooking a cancelled exam reuses its row.
+        ExamScheduling scheduling = examSchedulingRepository.findByExamRequestId(examRequest.getId())
+                .stream()
+                .findFirst()
+                .orElseGet(() -> ExamScheduling.builder().examRequest(examRequest).build());
+        scheduling.setExamLab(examLab);
+        scheduling.setScheduledDate(dto.getScheduledDate());
+        scheduling.setScheduledTime(dto.getScheduledTime());
+        scheduling.setNotes(dto.getNotes());
+        scheduling.setStatus(ExamSchedulingStatus.SCHEDULED);
+        scheduling = examSchedulingRepository.save(scheduling);
 
         examRequest.setStatus(ExamRequestStatus.SCHEDULED);
         examRequestRepository.save(examRequest);

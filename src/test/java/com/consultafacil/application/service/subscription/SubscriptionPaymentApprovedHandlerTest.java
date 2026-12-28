@@ -1,5 +1,7 @@
 package com.consultafacil.application.service.subscription;
 
+import com.consultafacil.core.exception.MercadoPagoLookupException;
+import com.consultafacil.domain.enums.SubscriptionPlan;
 import com.consultafacil.domain.entity.Plan;
 import com.consultafacil.domain.entity.Subscription;
 import com.consultafacil.domain.entity.User;
@@ -29,6 +31,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -177,10 +180,11 @@ class SubscriptionPaymentApprovedHandlerTest {
     }
 
     @Test
-    void mercadoPagoFailure_isSwallowed() {
+    void mercadoPagoFailure_propagatesSoTheWebhookIsRetried() {
         try (var mp = mockConstruction(PaymentClient.class,
                 (client, ctx) -> when(client.get(anyLong())).thenThrow(new RuntimeException("timeout")))) {
-            assertThatCode(() -> handler.execute("1001")).doesNotThrowAnyException();
+            assertThatThrownBy(() -> handler.execute("1001"))
+                    .isInstanceOf(MercadoPagoLookupException.class);
         }
 
         verify(subscriptionRepository, never()).save(any());
@@ -191,5 +195,35 @@ class SubscriptionPaymentApprovedHandlerTest {
         assertThatCode(() -> handler.execute("not-a-number")).doesNotThrowAnyException();
 
         verify(subscriptionRepository, never()).save(any());
+    }
+
+    @Test
+    void firstChargeOfAnAuthorizedPreapproval_doesNotAddASecondPeriod() {
+        LocalDateTime granted = LocalDateTime.now().plusDays(30);
+        subscription.setMpPreapprovalId("pa-1");
+        subscription.setMpPaymentId("pa-1");
+        subscription.setExpiresAt(granted);
+        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(subscription));
+
+        try (var mp = mercadoPagoReturns("approved", "u-1|monthly")) {
+            handler.execute("1001");
+        }
+
+        assertThat(subscription.getExpiresAt()).isBefore(granted.plusDays(1));
+        assertThat(subscription.getPlan()).isEqualTo(SubscriptionPlan.PROFESSIONAL);
+    }
+
+    @Test
+    void firstChargeAfterAShortPeriod_extendsToAFullPeriodFromNow() {
+        subscription.setMpPreapprovalId("pa-1");
+        subscription.setMpPaymentId("pa-1");
+        subscription.setExpiresAt(LocalDateTime.now().plusDays(1));
+        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(subscription));
+
+        try (var mp = mercadoPagoReturns("approved", "u-1|monthly")) {
+            handler.execute("1001");
+        }
+
+        assertThat(subscription.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
     }
 }

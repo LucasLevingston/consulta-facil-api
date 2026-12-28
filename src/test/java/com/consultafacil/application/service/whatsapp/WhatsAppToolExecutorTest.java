@@ -75,7 +75,7 @@ class WhatsAppToolExecutorTest {
         Page<ProfessionalProfile> page = new PageImpl<>(List.of(
                 professional("p1", "Dra. Ana", Specialty.CARDIOLOGIA),
                 professional("p2", "Dr. Beto", null)));
-        when(professionalProfileRepository.findActiveWithFilters("", "CARDIOLOGIA", "", PageRequest.of(0, 5)))
+        when(professionalProfileRepository.findActiveWithFilters("", "CARDIOLOGIA", "", "", "", PageRequest.of(0, 5)))
                 .thenReturn(page);
 
         String result = executor.execute(null, "search_professionals", json("{\"specialty\":\"CARDIOLOGIA\"}"));
@@ -88,7 +88,7 @@ class WhatsAppToolExecutorTest {
 
     @Test
     void searchProfessionals_withoutResults() throws Exception {
-        when(professionalProfileRepository.findActiveWithFilters(eq(""), eq(""), eq(""), any()))
+        when(professionalProfileRepository.findActiveWithFilters(eq(""), eq(""), eq(""), eq(""), eq(""), any()))
                 .thenReturn(Page.empty());
 
         assertThat(executor.execute(null, "search_professionals", json("{}")))

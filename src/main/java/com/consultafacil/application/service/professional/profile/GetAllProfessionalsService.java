@@ -10,6 +10,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
+
 @Service
 @RequiredArgsConstructor
 public class GetAllProfessionalsService implements GetAllProfessionalsUseCase {
@@ -18,11 +20,15 @@ public class GetAllProfessionalsService implements GetAllProfessionalsUseCase {
     private final ProfessionalProfileSummaryMapper summaryMapper;
 
     @Override
-    public Page<ProfessionalResponseDTO> execute(String profession, String specialty, String name, Pageable pageable) {
+    public Page<ProfessionalResponseDTO> execute(String profession, String specialty, String name,
+                                                 String serviceTitle, String state, Pageable pageable) {
         String profParam = resolveEnumName(ProfessionalType.class, profession);
         String specParam = resolveEnumName(Specialty.class, specialty);
         String nameParam = (name != null && !name.isBlank()) ? name : "";
-        return professionalProfileRepository.findActiveWithFilters(profParam, specParam, nameParam, pageable)
+        String serviceParam = Objects.toString(serviceTitle, "").trim();
+        String stateParam = Objects.toString(state, "").trim();
+        return professionalProfileRepository
+                .findActiveWithFilters(profParam, specParam, nameParam, serviceParam, stateParam, pageable)
                 .map(summaryMapper::toListSummaryDTO);
     }
 

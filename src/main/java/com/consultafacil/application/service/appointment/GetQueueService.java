@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,10 +22,11 @@ public class GetQueueService implements GetQueueUseCase {
 
     private final AppointmentRepositoryPort appointmentRepository;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> execute(String userId, String role) {
-        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        LocalDateTime startOfDay = LocalDate.now(clock).atStartOfDay();
         LocalDateTime endOfDay = startOfDay.plusDays(1);
         List<AppointmentStatus> statuses = List.of(AppointmentStatus.CHECKED_IN, AppointmentStatus.IN_PROGRESS);
 

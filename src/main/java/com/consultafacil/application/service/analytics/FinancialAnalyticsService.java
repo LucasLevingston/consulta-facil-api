@@ -5,6 +5,7 @@ import com.consultafacil.api.dto.analytics.FinancialAnalyticsDTO;
 import com.consultafacil.api.dto.analytics.KpiDTO;
 import com.consultafacil.api.dto.analytics.TimeSeriesDTO;
 import com.consultafacil.application.port.in.analytics.FinancialAnalyticsUseCase;
+import com.consultafacil.domain.enums.AnalyticsPeriod;
 import com.consultafacil.domain.enums.BillingPaymentStatus;
 import com.consultafacil.domain.port.out.analytics.FinancialAnalyticsPort;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +24,8 @@ public class FinancialAnalyticsService implements FinancialAnalyticsUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public FinancialAnalyticsDTO getFinancialAnalytics() {
-        LocalDateTime since = LocalDateTime.now().minusMonths(12);
+    public FinancialAnalyticsDTO getFinancialAnalytics(AnalyticsPeriod period) {
+        LocalDateTime since = period.startFrom(LocalDateTime.now());
 
         BigDecimal totalRevenue = coalesce(repo.sumAmountByStatus(BillingPaymentStatus.PAID));
         BigDecimal netRevenue = coalesce(repo.sumNetAmountByStatus(BillingPaymentStatus.PAID));

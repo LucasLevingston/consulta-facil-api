@@ -29,7 +29,7 @@ public interface ProfessionalProfileRepositoryPort {
             Specialty specialty, ProfessionalProfileStatus status, Pageable pageable);
 
     Page<ProfessionalProfile> findActiveWithFilters(
-            String profession, String specialty, String name, Pageable pageable);
+            String profession, String specialty, String name, String serviceTitle, String state, Pageable pageable);
 
     List<ProfessionalProfile> findNearby(
             double lat, double lng, double radiusKm, String specialty, String profession);

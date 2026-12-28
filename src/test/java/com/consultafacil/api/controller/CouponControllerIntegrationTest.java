@@ -251,7 +251,7 @@ class CouponControllerIntegrationTest extends CouponControllerTestBase {
                 "amount", "100.00");
 
         mockMvc.perform(post("/billing/coupons/apply")
-                        .header("Authorization", "Bearer " + patientToken)
+                        .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isOk())

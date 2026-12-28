@@ -104,7 +104,7 @@ class AppointmentModalityIntegrationTest {
         doctorUser.setRole(UserRole.PROFESSIONAL);
         userRepository.saveAndFlush(doctorUser);
 
-        ProfessionalProfile profile = ProfessionalProfile.builder()
+        ProfessionalProfile profile = ProfessionalProfile.builder().status(com.consultafacil.domain.enums.ProfessionalProfileStatus.ACTIVE)
                 .user(doctorUser)
                 .specialty(Specialty.CLINICA_GERAL)
                 .licenseNumber("CRM-SP-77700")

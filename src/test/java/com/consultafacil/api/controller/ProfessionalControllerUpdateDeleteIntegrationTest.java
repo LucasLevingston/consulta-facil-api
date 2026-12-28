@@ -4,6 +4,7 @@ import com.consultafacil.api.dto.professional.CreateProfessionalDTO;
 import com.consultafacil.api.dto.user.CreateUserDTO;
 import com.consultafacil.domain.enums.Gender;
 import com.consultafacil.domain.enums.ProfessionalType;
+import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.enums.Specialty;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -34,6 +35,26 @@ class ProfessionalControllerUpdateDeleteIntegrationTest extends ProfessionalCont
                 .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.specialty", equalTo("ORTOPEDIA")));
+    }
+
+    @Test
+    void testUpdateProfessionalProfile_otherProfessionalForbidden() throws Exception {
+        String otherUserId = registerUser("Other Professional", "other.pro@example.com", "otherpro12",
+                "11122233344", "11777777777", LocalDate.of(1980, 1, 1), Gender.MALE);
+        promoteRole(otherUserId, UserRole.PROFESSIONAL);
+        String otherToken = loginAndGetToken("other.pro@example.com", "otherpro12");
+
+        CreateProfessionalDTO dto = CreateProfessionalDTO.builder()
+                .profession(ProfessionalType.MEDICO)
+                .specialty(Specialty.ORTOPEDIA)
+                .licenseNumber("CRM-SP-12345")
+                .build();
+
+        mockMvc.perform(put("/professionals/" + professionalProfileId)
+                .header("Authorization", "Bearer " + otherToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isForbidden());
     }
 
     @Test

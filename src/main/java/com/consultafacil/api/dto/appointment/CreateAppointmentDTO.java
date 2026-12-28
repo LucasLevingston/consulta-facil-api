@@ -2,7 +2,6 @@ package com.consultafacil.api.dto.appointment;
 
 import com.consultafacil.domain.enums.AppointmentModality;
 import com.consultafacil.domain.enums.PaymentMethod;
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -21,7 +20,6 @@ public class CreateAppointmentDTO {
     private String professionalId;
 
     @NotNull(message = "Data e hora são obrigatórias")
-    @Future(message = "A data deve ser no futuro")
     private LocalDateTime scheduledAt;
 
     private String reason;

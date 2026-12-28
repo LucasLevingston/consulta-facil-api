@@ -100,7 +100,7 @@ class AppointmentPaymentIntegrationTest {
         doctorUser.setRole(UserRole.PROFESSIONAL);
         userRepository.saveAndFlush(doctorUser);
 
-        ProfessionalProfile profile = ProfessionalProfile.builder()
+        ProfessionalProfile profile = ProfessionalProfile.builder().status(com.consultafacil.domain.enums.ProfessionalProfileStatus.ACTIVE)
                 .user(doctorUser)
                 .specialty(Specialty.CARDIOLOGIA)
                 .licenseNumber("CRM-SP-88800")
@@ -165,7 +165,7 @@ class AppointmentPaymentIntegrationTest {
     }
 
     @Test
-    void webhook_shouldReturn200Regardless() throws Exception {
+    void webhook_paymentLookupFailure_shouldReturn502SoMercadoPagoRetries() throws Exception {
         Map<String, Object> webhookBody = Map.of(
                 "type", "payment",
                 "data", Map.of("id", "999999999")
@@ -174,7 +174,7 @@ class AppointmentPaymentIntegrationTest {
         mockMvc.perform(post("/payments/webhook")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(webhookBody)))
-                .andExpect(status().isOk());
+                .andExpect(status().isBadGateway());
     }
 
     @Test

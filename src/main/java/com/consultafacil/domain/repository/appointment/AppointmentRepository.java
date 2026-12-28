@@ -2,16 +2,19 @@ package com.consultafacil.domain.repository.appointment;
 
 import com.consultafacil.domain.PatientSummary;
 import com.consultafacil.domain.entity.Appointment;
+import com.consultafacil.domain.entity.ProfessionalProfile;
 import com.consultafacil.domain.enums.AppointmentSource;
 import com.consultafacil.domain.enums.AppointmentStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -74,7 +77,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     @EntityGraph(attributePaths = {"service"})
     List<Appointment> findByProfessionalIdAndScheduledAtBetween(
             String professionalId, LocalDateTime start, LocalDateTime end);
-    boolean existsByProfessionalIdAndScheduledAt(String professionalId, LocalDateTime scheduledAt);
+    /** Row lock (SELECT ... FOR UPDATE) that serialises bookings of one professional until commit. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM ProfessionalProfile p WHERE p.id = :professionalId")
+    Optional<ProfessionalProfile> lockProfessionalAgenda(@Param("professionalId") String professionalId);
 
     @EntityGraph(attributePaths = {"patient.user", "professional.user"})
     List<Appointment> findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(

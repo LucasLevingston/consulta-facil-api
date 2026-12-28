@@ -1,7 +1,6 @@
 package com.consultafacil.api.dto.procedurerequest;
 
 import com.consultafacil.domain.enums.AppointmentModality;
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,7 +16,6 @@ import java.time.LocalDateTime;
 public class ScheduleProcedureRequestDTO {
 
     @NotNull(message = "Data e hora são obrigatórias")
-    @Future(message = "A data deve ser no futuro")
     private LocalDateTime scheduledAt;
 
     private AppointmentModality modality;

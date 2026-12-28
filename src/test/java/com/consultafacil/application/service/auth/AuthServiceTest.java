@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.springframework.transaction.annotation.Transactional;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -127,5 +128,12 @@ class AuthServiceTest {
         service.execute(req("j@e.com", "pass123"));
 
         assertThat(user.getFailedLoginAttempts()).isEqualTo(0);
+    }
+
+    @Test
+    void execute_keepsFailedLoginCounterOnUnauthorized() throws NoSuchMethodException {
+        Transactional tx = AuthService.class.getMethod("execute", LoginRequestDTO.class)
+                .getAnnotation(Transactional.class);
+        assertThat(tx.noRollbackFor()).contains(UnauthorizedException.class);
     }
 }

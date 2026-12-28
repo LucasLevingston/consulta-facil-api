@@ -72,4 +72,14 @@ class GetEffectivePlanServiceTest {
         when(subscriptionRepository.findByUserId("u1")).thenReturn(Optional.of(sub));
         assertEquals(SubscriptionPlan.CLINIC, service.execute("u1"));
     }
+
+    @Test
+    void pendingSubscription_returnsFree() {
+        Subscription sub = Subscription.builder()
+                .plan(SubscriptionPlan.CLINIC)
+                .status(SubscriptionStatus.PENDING)
+                .build();
+        when(subscriptionRepository.findByUserId("u1")).thenReturn(Optional.of(sub));
+        assertEquals(SubscriptionPlan.FREE, service.execute("u1"));
+    }
 }

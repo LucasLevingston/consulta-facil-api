@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.appointment;
 
+import java.time.Clock;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.domain.entity.Appointment;
 import com.consultafacil.domain.entity.PatientProfile;
@@ -44,7 +45,7 @@ class GetClinicQueueServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GetClinicQueueService(appointmentRepository);
+        service = new GetClinicQueueService(appointmentRepository, Clock.systemDefaultZone());
 
         User patientUser = User.builder()
                 .id("u-patient-1")

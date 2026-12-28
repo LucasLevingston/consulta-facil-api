@@ -57,8 +57,9 @@ public class ProfessionalProfileRepositoryAdapter implements ProfessionalProfile
 
     @Override
     public Page<ProfessionalProfile> findActiveWithFilters(
-            String profession, String specialty, String name, Pageable pageable) {
-        return professionalProfileRepository.findActiveWithFilters(profession, specialty, name, pageable);
+            String profession, String specialty, String name, String serviceTitle, String state, Pageable pageable) {
+        return professionalProfileRepository.findActiveWithFilters(
+                profession, specialty, name, serviceTitle, state, pageable);
     }
 
     @Override
