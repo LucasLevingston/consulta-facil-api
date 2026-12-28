@@ -16,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,7 +40,7 @@ class CarePolicyProfessionalUpdateTest {
         User owner = User.builder().id(OWNER_ID).email("owner@email.com").name("Owner")
                 .password("hashed").role(UserRole.PROFESSIONAL).build();
         ProfessionalProfile profile = ProfessionalProfile.builder().id(PROFILE_ID).user(owner).build();
-        when(professionalProfileRepository.findById(PROFILE_ID)).thenReturn(Optional.of(profile));
+        lenient().when(professionalProfileRepository.findById(PROFILE_ID)).thenReturn(Optional.of(profile));
     }
 
     private Authentication authFor(String userId, UserRole role) {

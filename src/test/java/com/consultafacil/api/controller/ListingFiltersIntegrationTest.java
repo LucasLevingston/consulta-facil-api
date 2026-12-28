@@ -39,8 +39,10 @@ class ListingFiltersIntegrationTest {
     @WithMockUser(roles = "ADMIN")
     void adminAnalytics_acceptThePeriodSentByTheWeb() throws Exception {
         for (String path : new String[]{"financial", "users", "appointments", "referrals"}) {
-            mockMvc.perform(get("/admin/analytics/" + path).param("period", "30d"))
-                    .andExpect(status().isOk());
+            var result = mockMvc.perform(get("/admin/analytics/" + path).param("period", "30d")).andReturn();
+            assertThat(result.getResponse().getStatus())
+                    .as("%s: %s %s", path, result.getResolvedException(), result.getResponse().getContentAsString())
+                    .isEqualTo(200);
         }
     }
 
