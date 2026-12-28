@@ -34,6 +34,7 @@ class CancelAppointmentServiceTest {
     @Mock AppointmentNotificationPort appointmentNotification;
     @Mock OwnershipValidator ownershipValidator;
     @Mock BusinessMetrics businessMetrics;
+    @Mock com.consultafacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort procedureRequestRepository;
 
     CancelAppointmentService service;
     Appointment appointment;
@@ -59,7 +60,8 @@ class CancelAppointmentServiceTest {
         appointment.setScheduledAt(LocalDateTime.now().plusDays(5));
 
         service = new CancelAppointmentService(appointmentRepository, appointmentNotification,
-                ownershipValidator, businessMetrics, new AppointmentMapper());
+                ownershipValidator, businessMetrics, new AppointmentMapper(),
+                procedureRequestRepository);
 
         when(appointmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         doNothing().when(ownershipValidator).verifyAppointmentAccess(any(), any());
@@ -91,5 +93,23 @@ class CancelAppointmentServiceTest {
 
         verify(appointmentNotification).notifyCanceled(any());
         verify(businessMetrics).recordAppointmentCanceled();
+    }
+
+    @Test
+    void cancel_releasesTheProcedureRequestSoItCanBeRebooked() {
+        var request = com.consultafacil.domain.entity.ProcedureRequest.builder()
+                .id("req-1")
+                .appointment(appointment)
+                .status(com.consultafacil.domain.enums.ProcedureRequestStatus.SCHEDULED)
+                .build();
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        when(procedureRequestRepository.findByAppointmentId("appt-1")).thenReturn(Optional.of(request));
+
+        service.execute(new CancelAppointmentCommand("appt-1", "u-1", "reason"));
+
+        assertThat(request.getStatus())
+                .isEqualTo(com.consultafacil.domain.enums.ProcedureRequestStatus.PENDING);
+        assertThat(request.getAppointment()).isNull();
+        verify(procedureRequestRepository).save(request);
     }
 }

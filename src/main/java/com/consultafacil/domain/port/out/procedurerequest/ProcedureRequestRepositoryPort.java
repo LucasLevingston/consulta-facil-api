@@ -11,6 +11,8 @@ public interface ProcedureRequestRepositoryPort {
 
     Optional<ProcedureRequest> findById(String id);
 
+    Optional<ProcedureRequest> findByAppointmentId(String appointmentId);
+
     List<ProcedureRequest> findByPatientId(String patientId);
 
     List<ProcedureRequest> findByProfessionalId(String professionalId);

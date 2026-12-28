@@ -1,5 +1,7 @@
 package com.consultafacil.application.service.appointment;
 
+import com.consultafacil.domain.enums.ProcedureRequestStatus;
+import com.consultafacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.application.observability.BusinessMetrics;
 import com.consultafacil.application.port.in.appointment.CancelAppointmentUseCase;
@@ -21,6 +23,7 @@ public class CancelAppointmentService implements CancelAppointmentUseCase {
     private final OwnershipValidator ownershipValidator;
     private final BusinessMetrics businessMetrics;
     private final AppointmentMapper mapper;
+    private final ProcedureRequestRepositoryPort procedureRequestRepository;
 
     @Override
     @Transactional
@@ -30,8 +33,20 @@ public class CancelAppointmentService implements CancelAppointmentUseCase {
         ownershipValidator.verifyAppointmentAccess(appointment, command.authenticatedUserId());
         appointment.cancel(command.cancellationReason());
         Appointment updated = appointmentRepository.save(appointment);
+        releaseProcedureRequest(updated.getId());
         appointmentNotification.notifyCanceled(updated);
         businessMetrics.recordAppointmentCanceled();
         return mapper.toResponseDTO(updated);
+    }
+
+    // As with exams: a canceled booking must not leave the request stuck as SCHEDULED.
+    private void releaseProcedureRequest(String appointmentId) {
+        procedureRequestRepository.findByAppointmentId(appointmentId)
+                .filter(request -> request.getStatus() == ProcedureRequestStatus.SCHEDULED)
+                .ifPresent(request -> {
+                    request.setAppointment(null);
+                    request.setStatus(ProcedureRequestStatus.PENDING);
+                    procedureRequestRepository.save(request);
+                });
     }
 }
