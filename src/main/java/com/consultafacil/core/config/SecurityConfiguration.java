@@ -77,9 +77,6 @@ public class SecurityConfiguration {
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/docs/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                // Own-profile routes need the principal: keep them ahead of the public catalogue.
-                .requestMatchers("/professionals/me", "/professionals/me/**",
-                        "/professionals/application-status").authenticated()
                 .requestMatchers("/professionals/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/professional-services/**").permitAll()
                 .requestMatchers("/clinics", "/clinics/nearby", "/clinics/{id}").permitAll()
