@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -39,52 +40,32 @@ public class UpdatePatientMedicalRecordsService implements UpdatePatientMedicalR
         return mapper.toResponseMap(medicalRecordRepository.save(medicalRecord));
     }
 
+    /** A missing, null or blank value keeps what is stored: saving a form never erases data. */
     private void applyUpdates(MedicalRecord medicalRecord, Map<String, Object> updates) {
-        if (updates.containsKey("allergies")) {
-            medicalRecord.setAllergies(text(updates, "allergies"));
-        }
-        if (updates.containsKey("currentMedication")) {
-            medicalRecord.setCurrentMedication(text(updates, "currentMedication"));
-        }
-        if (updates.containsKey("familyMedicalHistory")) {
-            medicalRecord.setFamilyMedicalHistory(text(updates, "familyMedicalHistory"));
-        }
-        if (updates.containsKey("pastMedicalHistory")) {
-            medicalRecord.setPastMedicalHistory(text(updates, "pastMedicalHistory"));
-        }
-        if (updates.containsKey("privacyConsent")) {
-            medicalRecord.setPrivacyConsent(typed(updates, "privacyConsent", Boolean.class));
-        }
-        if (updates.containsKey("treatmentConsent")) {
-            medicalRecord.setTreatmentConsent(typed(updates, "treatmentConsent", Boolean.class));
-        }
-        if (updates.containsKey("disclosureConsent")) {
-            medicalRecord.setDisclosureConsent(typed(updates, "disclosureConsent", Boolean.class));
-        }
-        if (updates.containsKey("bloodType") && updates.get("bloodType") != null) {
-            medicalRecord.setBloodType(BloodType.valueOf(text(updates, "bloodType")));
-        } else if (updates.containsKey("bloodType")) {
-            medicalRecord.setBloodType(null);
-        }
-        if (updates.containsKey("height")) {
-            Object h = updates.get("height");
-            medicalRecord.setHeight(h != null ? new BigDecimal(h.toString()) : null);
-        }
-        if (updates.containsKey("weight")) {
-            Object w = updates.get("weight");
-            medicalRecord.setWeight(w != null ? new BigDecimal(w.toString()) : null);
-        }
+        PatientUpdatesUtils.text(updates, "allergies").ifPresent(medicalRecord::setAllergies);
+        PatientUpdatesUtils.text(updates, "currentMedication").ifPresent(medicalRecord::setCurrentMedication);
+        PatientUpdatesUtils.text(updates, "familyMedicalHistory").ifPresent(medicalRecord::setFamilyMedicalHistory);
+        PatientUpdatesUtils.text(updates, "pastMedicalHistory").ifPresent(medicalRecord::setPastMedicalHistory);
+        consent(updates, "privacyConsent").ifPresent(medicalRecord::setPrivacyConsent);
+        consent(updates, "treatmentConsent").ifPresent(medicalRecord::setTreatmentConsent);
+        consent(updates, "disclosureConsent").ifPresent(medicalRecord::setDisclosureConsent);
+        PatientUpdatesUtils.text(updates, "bloodType").map(BloodType::valueOf).ifPresent(medicalRecord::setBloodType);
+        decimal(updates, "height").ifPresent(medicalRecord::setHeight);
+        decimal(updates, "weight").ifPresent(medicalRecord::setWeight);
     }
 
-    private String text(Map<String, Object> updates, String field) {
-        return typed(updates, field, String.class);
-    }
-
-    private <T> T typed(Map<String, Object> updates, String field, Class<T> type) {
+    private Optional<Boolean> consent(Map<String, Object> updates, String field) {
         Object value = updates.get(field);
-        if (value != null && !type.isInstance(value)) {
+        if (value != null && !(value instanceof Boolean)) {
             throw new BadRequestException("Invalid value for " + field);
         }
-        return type.cast(value);
+        return Optional.ofNullable((Boolean) value);
+    }
+
+    private Optional<BigDecimal> decimal(Map<String, Object> updates, String field) {
+        return Optional.ofNullable(updates.get(field))
+                .map(Object::toString)
+                .filter(value -> !value.isBlank())
+                .map(BigDecimal::new);
     }
 }
