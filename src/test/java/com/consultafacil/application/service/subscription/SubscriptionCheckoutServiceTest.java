@@ -149,6 +149,21 @@ class SubscriptionCheckoutServiceTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
+    @Test
+    void createCheckout_byPlanId_usesTheSlug() {
+        when(planRepository.findById("plan-pro-m")).thenReturn(Optional.of(monthlyPlan));
+        when(userRepository.findById("u-1")).thenReturn(Optional.of(user));
+        Preapproval preapproval = mock(Preapproval.class);
+        try (var mp = mockConstruction(PreapprovalClient.class,
+                (client, ctx) -> when(client.create(any(PreapprovalCreateRequest.class))).thenReturn(preapproval))) {
+            service.execute("u-1", "plan-pro-m", null, "");
+        }
+
+        var saved = org.mockito.ArgumentCaptor.forClass(Subscription.class);
+        verify(subscriptionRepository).save(saved.capture());
+        assertThat(saved.getValue().getPendingCheckout().getPlanId()).isEqualTo("monthly");
+    }
+
     private Subscription checkoutOver(SubscriptionStatus status) {
         Subscription existing = Subscription.builder()
                 .id("sub-1").user(user).planId("old-plan")

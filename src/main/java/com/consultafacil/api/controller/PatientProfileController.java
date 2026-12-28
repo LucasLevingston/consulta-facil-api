@@ -120,8 +120,9 @@ public class PatientProfileController {
     @GetMapping
     @PreAuthorize("@carePolicy.canAdminListPatients(authentication)")
     @Operation(summary = "List all patients (admin)")
-    public ResponseEntity<Page<Map<String, Object>>> getAllPatients(Pageable pageable) {
-        return ResponseEntity.ok(getAllPatients.execute(pageable));
+    public ResponseEntity<Page<Map<String, Object>>> getAllPatients(
+            @RequestParam(defaultValue = "") String search, Pageable pageable) {
+        return ResponseEntity.ok(getAllPatients.execute(search, pageable));
     }
 
     // ── Emergency Contacts ────────────────────────────────────────────────

@@ -138,4 +138,9 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     public Double findAverageRatingByProfessionalId(String professionalId) {
         return appointmentRepository.findAverageRatingByProfessionalId(professionalId);
     }
+
+    @Override
+    public List<PatientSummary> summarizeByPatientUserIds(List<String> userIds) {
+        return appointmentRepository.summarizeByPatientUserIds(userIds);
+    }
 }

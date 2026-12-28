@@ -15,4 +15,6 @@ public interface PatientProfileRepositoryPort {
     Optional<PatientProfile> findByUserId(String userId);
 
     Page<PatientProfile> findAll(Pageable pageable);
+
+    Page<PatientProfile> search(String term, Pageable pageable);
 }

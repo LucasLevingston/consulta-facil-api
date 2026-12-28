@@ -71,4 +71,7 @@ public interface AppointmentRepositoryPort {
     List<Object[]> findRatingDistributionByProfessionalId(String professionalId);
 
     Double findAverageRatingByProfessionalId(String professionalId);
+
+    /** Appointment count and latest date per patient user; patients without appointments are absent. */
+    List<PatientSummary> summarizeByPatientUserIds(List<String> userIds);
 }

@@ -21,6 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import com.consultafacil.domain.enums.Specialty;
@@ -45,6 +46,7 @@ class AppointmentPaymentIntegrationTest {
     @Autowired private UserRepository userRepository;
     @Autowired private ProfessionalProfileRepository professionalProfileRepository;
     @Autowired private AppointmentRepository appointmentRepository;
+    @Autowired private com.consultafacil.core.config.MercadoPagoConfig mercadoPagoConfig;
 
     private String patientToken;
     private String professionalToken;
@@ -162,6 +164,22 @@ class AppointmentPaymentIntegrationTest {
         mockMvc.perform(post("/appointments/" + appointmentId + "/payment")
                 .header("Authorization", "Bearer " + patientToken))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createPayment_withoutMercadoPago_shouldReturn503() throws Exception {
+        Appointment appt = appointmentRepository.findById(appointmentId).orElseThrow();
+        appt.setPaymentAmount(new java.math.BigDecimal("150.00"));
+        appointmentRepository.saveAndFlush(appt);
+        Object token = ReflectionTestUtils.getField(mercadoPagoConfig, "accessToken");
+        ReflectionTestUtils.setField(mercadoPagoConfig, "accessToken", "");
+        try {
+            mockMvc.perform(post("/appointments/" + appointmentId + "/payment")
+                    .header("Authorization", "Bearer " + patientToken))
+                    .andExpect(status().isServiceUnavailable());
+        } finally {
+            ReflectionTestUtils.setField(mercadoPagoConfig, "accessToken", token);
+        }
     }
 
     @Test

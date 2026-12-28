@@ -3,6 +3,7 @@ package com.consultafacil.application.service.patient;
 import com.consultafacil.domain.entity.PatientProfile;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.Gender;
+import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.consultafacil.domain.port.out.patient.PatientProfileRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,11 +37,14 @@ class GetAllPatientsServiceTest {
     @Mock
     PatientProfileMapper patientProfileMapper;
 
+    @Mock
+    AppointmentRepositoryPort appointmentRepository;
+
     GetAllPatientsService service;
 
     @BeforeEach
     void setUp() {
-        service = new GetAllPatientsService(patientProfileRepository, patientProfileMapper);
+        service = new GetAllPatientsService(patientProfileRepository, patientProfileMapper, appointmentRepository);
     }
 
     @Test
@@ -102,7 +106,7 @@ class GetAllPatientsServiceTest {
         when(patientProfileMapper.toResponseMap(user1, patient1)).thenReturn(map1);
         when(patientProfileMapper.toResponseMap(user2, patient2)).thenReturn(map2);
 
-        Page<Map<String, Object>> result = service.execute(pageable);
+        Page<Map<String, Object>> result = service.execute("", pageable);
 
         assertThat(result).isNotNull();
         assertThat(result.getContent()).hasSize(2);
@@ -119,7 +123,7 @@ class GetAllPatientsServiceTest {
 
         when(patientProfileRepository.findAll(pageable)).thenReturn(emptyPage);
 
-        Page<Map<String, Object>> result = service.execute(pageable);
+        Page<Map<String, Object>> result = service.execute("", pageable);
 
         assertThat(result).isNotNull();
         assertThat(result.getContent()).isEmpty();
@@ -168,7 +172,7 @@ class GetAllPatientsServiceTest {
 
         when(patientProfileMapper.toResponseMap(user, patient)).thenReturn(expectedMap);
 
-        Page<Map<String, Object>> result = service.execute(pageable);
+        Page<Map<String, Object>> result = service.execute("", pageable);
 
         assertThat(result.getContent()).hasSize(1);
         Map<String, Object> responseMap = result.getContent().get(0);
@@ -200,8 +204,8 @@ class GetAllPatientsServiceTest {
         when(patientProfileMapper.toResponseMap(user2, p2))
                 .thenReturn(Map.of("id", "pat-2", "name", "Patient 2"));
 
-        Page<Map<String, Object>> resultPage0 = service.execute(pageZero);
-        Page<Map<String, Object>> resultPage1 = service.execute(pageOne);
+        Page<Map<String, Object>> resultPage0 = service.execute("", pageZero);
+        Page<Map<String, Object>> resultPage1 = service.execute("", pageOne);
 
         assertThat(resultPage0.getNumber()).isZero();
         assertThat(resultPage0.getContent()).hasSize(1);

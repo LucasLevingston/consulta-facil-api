@@ -29,11 +29,11 @@ public class AddressSeeder {
             List<String> randomPatientIds) {
         List<AddressDef> fixed = new ArrayList<>();
         if (patientUserId != null)
-            fixed.add(new AddressDef(patientUserId, "58000-000", "Rua das Flores", "123", "Centro", "João Pessoa", "PB"));
+            fixed.add(new AddressDef(patientUserId, "58000000", "Rua das Flores", "123", "Centro", "João Pessoa", "PB"));
         if (professionalUserId != null)
-            fixed.add(new AddressDef(professionalUserId, "01310-100", "Av. Paulista", "1578", "Bela Vista", "São Paulo", "SP"));
+            fixed.add(new AddressDef(professionalUserId, "01310100", "Av. Paulista", "1578", "Bela Vista", "São Paulo", "SP"));
         if (adminUserId != null)
-            fixed.add(new AddressDef(adminUserId, "70040-010", "SCS Quadra 2", "Bloco C", "Asa Sul", "Brasília", "DF"));
+            fixed.add(new AddressDef(adminUserId, "70040010", "SCS Quadra 2", "Bloco C", "Asa Sul", "Brasília", "DF"));
 
         for (AddressDef def : fixed) {
             saveAddressIfMissing(def.userId(), def.zip(), def.street(), def.number(), def.district(), def.city(), def.state());
