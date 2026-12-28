@@ -23,7 +23,9 @@ class VoiceBookingExtractionServiceTest {
     @BeforeEach
     void setUp() {
         service = new VoiceBookingExtractionService(
-                new AnthropicChatRequestBuilder(new ObjectMapper()), anthropicClient, new ObjectMapper());
+                new AnthropicChatRequestBuilder(new ObjectMapper()), anthropicClient, new ObjectMapper(),
+                java.time.Clock.fixed(java.time.Instant.parse("2030-01-01T01:00:00Z"),
+                        java.time.ZoneId.of("America/Fortaleza")));
     }
 
     @Test
@@ -46,5 +48,15 @@ class VoiceBookingExtractionServiceTest {
 
         assertThatThrownBy(() -> service.execute("transcript qualquer"))
                 .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void process_promptUsesTheBusinessDate() throws Exception {
+        when(anthropicClient.send(any())).thenReturn("{}");
+
+        service.execute("amanhã de manhã");
+
+        org.mockito.Mockito.verify(anthropicClient)
+                .send(org.mockito.ArgumentMatchers.contains("31/12/2029"));
     }
 }

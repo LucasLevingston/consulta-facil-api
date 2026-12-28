@@ -50,7 +50,9 @@ class WhatsAppAgentServiceTest {
                 new WhatsAppToolSchemaBuilder(objectMapper), toolExecutor,
                 new WhatsAppHistoryDeserializer(objectMapper), new WhatsAppHistoryTrimmer(),
                 new WhatsAppHistorySerializer(objectMapper), new WhatsAppSystemPromptBuilder(),
-                new WhatsAppResponseTextExtractor(), objectMapper);
+                new WhatsAppResponseTextExtractor(), objectMapper,
+                java.time.Clock.fixed(java.time.Instant.parse("2030-01-01T01:00:00Z"),
+                        java.time.ZoneId.of("America/Fortaleza")));
     }
 
     private JsonNode json(String raw) throws Exception {
@@ -136,5 +138,17 @@ class WhatsAppAgentServiceTest {
 
         assertThat(reply).isEqualTo("Desculpe, ocorreu um erro. Tente novamente em instantes.");
         verify(conversationRepository, never()).save(any());
+    }
+
+    @Test
+    void processMessage_tellsClaudeTheBusinessDate_notTheServerDate() throws Exception {
+        when(userRepository.findByPhone("+5511999990000")).thenReturn(Optional.empty());
+        when(conversationRepository.findByPhoneNumber("+5511999990000")).thenReturn(Optional.empty());
+        when(anthropicClient.send(anyString(), anyList(), notNull()))
+                .thenReturn(json("{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}"));
+
+        service.processMessage("whatsapp:+5511999990000", "oi");
+
+        verify(anthropicClient).send(org.mockito.ArgumentMatchers.contains("31/12/2029 22:00"), anyList(), notNull());
     }
 }

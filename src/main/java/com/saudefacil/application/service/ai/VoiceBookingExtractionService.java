@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.ai;
 
+import java.time.Clock;
 import com.saudefacil.api.dto.ai.ChatMessage;
 import com.saudefacil.api.dto.ai.VoiceBookingResponseDTO;
 import com.saudefacil.application.port.in.ai.VoiceBookingExtractionUseCase;
@@ -26,10 +27,11 @@ public class VoiceBookingExtractionService implements VoiceBookingExtractionUseC
     private final AnthropicChatRequestBuilder requestBuilder;
     private final AnthropicSyncClient anthropicClient;
     private final ObjectMapper objectMapper;
+    private final Clock clock;
 
     @Override
     public VoiceBookingResponseDTO execute(String transcript) {
-        String today = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String today = LocalDate.now(clock).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         String userMessage = buildPrompt(today, transcript);
 
         try {
