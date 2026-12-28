@@ -98,7 +98,7 @@ variable "web_desired_count" {
 # ─── ALB / DNS ───────────────────────────────────────────────────────────────
 
 variable "domain_name" {
-  description = "Base domain (e.g. consulta-facil.com). Leave empty for HTTP-only ALB."
+  description = "Base domain (e.g. app.example.com). Leave empty for HTTP-only ALB."
   type        = string
   default     = ""
 }
