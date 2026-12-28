@@ -209,25 +209,29 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MercadoPagoLookupException.class)
-    public ResponseEntity<ErrorResponse> handleMercadoPago(MercadoPagoLookupException ex, WebRequest request) {
+    public ResponseEntity<ErrorResponse> handleMercadoPago(
+            MercadoPagoLookupException ex, WebRequest request) {
         log.error("MercadoPago call failed: {}", ex.getMessage());
         return respond(HttpStatus.BAD_GATEWAY, HttpStatus.BAD_GATEWAY.getReasonPhrase(), request);
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleEntityNotFound(EntityNotFoundException ex, WebRequest request) {
+    public ResponseEntity<ErrorResponse> handleEntityNotFound(
+            EntityNotFoundException ex, WebRequest request) {
         log.warn("Entity not found: {}", ex.getMessage());
         return respond(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex, WebRequest request) {
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(
+            IllegalArgumentException ex, WebRequest request) {
         log.warn("Invalid argument", ex);
         return respond(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
-    public ResponseEntity<ErrorResponse> handleUnreadableRequest(Exception ex, WebRequest request) {
+    public ResponseEntity<ErrorResponse> handleUnreadableRequest(
+            Exception ex, WebRequest request) {
         log.warn("Unreadable request: {}", ex.getMessage());
         return respond(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), request);
     }
