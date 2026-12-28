@@ -6,7 +6,7 @@ plugins {
 	id 'jacoco'
 }
 
-group = 'com.consultafacil'
+group = 'com.saudefacil'
 version = '0.0.1-SNAPSHOT'
 
 java {
@@ -138,7 +138,7 @@ jacocoTestReport {
 	afterEvaluate {
 		classDirectories.setFrom(files(classDirectories.files.collect {
 			fileTree(dir: it, exclude: [
-				'com/consultafacil/demo/**',
+				'com/saudefacil/demo/**',
 				'**/dto/**',
 				'**/config/**',
 				'**/seeder/**',
@@ -168,7 +168,7 @@ jacocoTestCoverageVerification {
 	afterEvaluate {
 		classDirectories.setFrom(files(classDirectories.files.collect {
 			fileTree(dir: it, exclude: [
-				'com/consultafacil/demo/**',
+				'com/saudefacil/demo/**',
 				'**/dto/**',
 				'**/config/**',
 				'**/seeder/**',
