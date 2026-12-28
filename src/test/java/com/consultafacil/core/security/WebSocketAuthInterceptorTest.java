@@ -1,7 +1,9 @@
 package com.consultafacil.core.security;
 
+import com.consultafacil.application.service.conversation.ConversationAccessValidator;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.UserRole;
+import com.consultafacil.domain.port.out.auth.JwtBlacklistPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,34 +14,34 @@ import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class WebSocketAuthInterceptorTest {
 
-    @Mock
-    JwtTokenProvider jwtTokenProvider;
-
-    @Mock
-    CustomUserDetailsService userDetailsService;
-
-    @Mock
-    MessageChannel channel;
+    @Mock JwtTokenProvider jwtTokenProvider;
+    @Mock CustomUserDetailsService userDetailsService;
+    @Mock JwtBlacklistPort jwtBlacklistPort;
+    @Mock ConversationAccessValidator conversationAccessValidator;
+    @Mock MessageChannel channel;
 
     WebSocketAuthInterceptor interceptor;
 
     private static final String VALID_TOKEN = "valid.jwt.token";
     private static final String USER_ID = "user-abc-123";
+    private static final String CONVERSATION_ID = "conv-1";
+    private static final String CONVERSATION_DESTINATION = "/topic/conversation." + CONVERSATION_ID;
 
     @BeforeEach
     void setUp() {
-        interceptor = new WebSocketAuthInterceptor(jwtTokenProvider, userDetailsService);
+        interceptor = new WebSocketAuthInterceptor(jwtTokenProvider, userDetailsService,
+                jwtBlacklistPort, conversationAccessValidator);
     }
 
     private CustomUserDetails userDetails() {
@@ -53,6 +55,11 @@ class WebSocketAuthInterceptorTest {
         return new CustomUserDetails(user);
     }
 
+    private UsernamePasswordAuthenticationToken authenticatedSession() {
+        CustomUserDetails details = userDetails();
+        return new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities());
+    }
+
     private Message<?> connectMessageWithToken(String bearerToken) {
         StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.CONNECT);
         if (bearerToken != null) {
@@ -62,115 +69,162 @@ class WebSocketAuthInterceptorTest {
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
     }
 
-    private Message<?> nonConnectMessage(StompCommand command) {
+    private Message<?> frame(StompCommand command, String destination, boolean authenticated) {
         StompHeaderAccessor accessor = StompHeaderAccessor.create(command);
+        if (destination != null) {
+            accessor.setDestination(destination);
+        }
+        if (authenticated) {
+            accessor.setUser(authenticatedSession());
+        }
         accessor.setLeaveMutable(true);
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
     }
 
-    // ── CONNECT with valid token ──────────────────────────────────────────
-
-    @Test
-    void preSend_connectWithValidToken_setsUserOnAccessor() {
+    private void stubValidToken() {
         when(jwtTokenProvider.validateToken(VALID_TOKEN)).thenReturn(true);
+        when(jwtBlacklistPort.isBlacklisted(VALID_TOKEN)).thenReturn(false);
         when(jwtTokenProvider.getUserIdFromToken(VALID_TOKEN)).thenReturn(USER_ID);
         when(userDetailsService.loadUserById(USER_ID)).thenReturn(userDetails());
+    }
 
-        Message<?> message = connectMessageWithToken("Bearer " + VALID_TOKEN);
-        Message<?> result = interceptor.preSend(message, channel);
+    // ── CONNECT ───────────────────────────────────────────────────────────
 
-        assertThat(result).isNotNull();
-        StompHeaderAccessor resultAccessor = StompHeaderAccessor.wrap(result);
-        assertThat(resultAccessor.getUser()).isNotNull();
-        assertThat(resultAccessor.getUser()).isInstanceOf(UsernamePasswordAuthenticationToken.class);
-        Authentication auth = (Authentication) resultAccessor.getUser();
+    @Test
+    void connect_validToken_setsAuthenticatedUser() {
+        stubValidToken();
+
+        Message<?> result = interceptor.preSend(connectMessageWithToken("Bearer " + VALID_TOKEN), channel);
+
+        Authentication auth = (Authentication) StompHeaderAccessor.wrap(result).getUser();
+        assertThat(auth).isInstanceOf(UsernamePasswordAuthenticationToken.class);
         assertThat(auth.isAuthenticated()).isTrue();
     }
 
     @Test
-    void preSend_connectWithValidToken_authoritiesAreSet() {
-        when(jwtTokenProvider.validateToken(VALID_TOKEN)).thenReturn(true);
-        when(jwtTokenProvider.getUserIdFromToken(VALID_TOKEN)).thenReturn(USER_ID);
-        when(userDetailsService.loadUserById(USER_ID)).thenReturn(userDetails());
-
-        Message<?> message = connectMessageWithToken("Bearer " + VALID_TOKEN);
-        interceptor.preSend(message, channel);
-
-        verify(userDetailsService).loadUserById(USER_ID);
-    }
-
-    // ── CONNECT with invalid token ────────────────────────────────────────
-
-    @Test
-    void preSend_connectWithInvalidToken_userNotSet() {
+    void connect_invalidToken_isRejected() {
         when(jwtTokenProvider.validateToken(VALID_TOKEN)).thenReturn(false);
 
-        Message<?> message = connectMessageWithToken("Bearer " + VALID_TOKEN);
-        Message<?> result = interceptor.preSend(message, channel);
-
-        assertThat(result).isNotNull();
-        StompHeaderAccessor resultAccessor = StompHeaderAccessor.wrap(result);
-        assertThat(resultAccessor.getUser()).isNull();
+        assertThatThrownBy(() -> interceptor.preSend(connectMessageWithToken("Bearer " + VALID_TOKEN), channel))
+                .isInstanceOf(AccessDeniedException.class);
         verify(userDetailsService, never()).loadUserById(any());
     }
 
     @Test
-    void preSend_connectWithNoAuthorizationHeader_userNotSet() {
-        Message<?> message = connectMessageWithToken(null);
-        Message<?> result = interceptor.preSend(message, channel);
+    void connect_blacklistedToken_isRejected() {
+        when(jwtTokenProvider.validateToken(VALID_TOKEN)).thenReturn(true);
+        when(jwtBlacklistPort.isBlacklisted(VALID_TOKEN)).thenReturn(true);
 
-        assertThat(result).isNotNull();
-        StompHeaderAccessor resultAccessor = StompHeaderAccessor.wrap(result);
-        assertThat(resultAccessor.getUser()).isNull();
+        assertThatThrownBy(() -> interceptor.preSend(connectMessageWithToken("Bearer " + VALID_TOKEN), channel))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(userDetailsService, never()).loadUserById(any());
+    }
+
+    @Test
+    void connect_withoutAuthorizationHeader_isRejected() {
+        assertThatThrownBy(() -> interceptor.preSend(connectMessageWithToken(null), channel))
+                .isInstanceOf(AccessDeniedException.class);
         verify(jwtTokenProvider, never()).validateToken(any());
     }
 
     @Test
-    void preSend_connectWithBearerPrefixOnly_userNotSet() {
-        // Header value is just "Bearer " with no actual token
-        Message<?> message = connectMessageWithToken("Bearer ");
-        Message<?> result = interceptor.preSend(message, channel);
-
-        assertThat(result).isNotNull();
-        // empty string after "Bearer " is blank, so no validation happens
+    void connect_bearerPrefixWithoutToken_isRejected() {
+        assertThatThrownBy(() -> interceptor.preSend(connectMessageWithToken("Bearer "), channel))
+                .isInstanceOf(AccessDeniedException.class);
         verify(jwtTokenProvider, never()).validateToken(any());
     }
 
     @Test
-    void preSend_connectWithMissingBearerPrefix_tokenNotValidated() {
-        Message<?> message = connectMessageWithToken("Basic dXNlcjpwYXNz");
-        Message<?> result = interceptor.preSend(message, channel);
-
-        assertThat(result).isNotNull();
+    void connect_nonBearerScheme_isRejected() {
+        assertThatThrownBy(() -> interceptor.preSend(connectMessageWithToken("Basic dXNlcjpwYXNz"), channel))
+                .isInstanceOf(AccessDeniedException.class);
         verify(jwtTokenProvider, never()).validateToken(any());
     }
 
-    // ── Non-CONNECT commands pass through without authentication ─────────
+    // ── SUBSCRIBE ─────────────────────────────────────────────────────────
 
     @Test
-    void preSend_subscribeCommand_returnsMessageUnchanged() {
-        Message<?> message = nonConnectMessage(StompCommand.SUBSCRIBE);
-        Message<?> result = interceptor.preSend(message, channel);
+    void subscribe_participantConversation_isAllowed() {
+        Message<?> message = frame(StompCommand.SUBSCRIBE, CONVERSATION_DESTINATION, true);
 
-        assertThat(result).isSameAs(message);
-        verifyNoInteractions(jwtTokenProvider, userDetailsService);
+        assertThat(interceptor.preSend(message, channel)).isSameAs(message);
+        verify(conversationAccessValidator).findAccessibleConversation(CONVERSATION_ID, USER_ID);
     }
 
     @Test
-    void preSend_sendCommand_returnsMessageUnchanged() {
-        Message<?> message = nonConnectMessage(StompCommand.SEND);
-        Message<?> result = interceptor.preSend(message, channel);
+    void subscribe_conversationOfAnotherUser_isDenied() {
+        doThrow(new AccessDeniedException("Access denied"))
+                .when(conversationAccessValidator).findAccessibleConversation(CONVERSATION_ID, USER_ID);
+        Message<?> message = frame(StompCommand.SUBSCRIBE, CONVERSATION_DESTINATION, true);
 
-        assertThat(result).isSameAs(message);
-        verifyNoInteractions(jwtTokenProvider, userDetailsService);
+        assertThatThrownBy(() -> interceptor.preSend(message, channel))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    void preSend_disconnectCommand_returnsMessageUnchanged() {
-        Message<?> message = nonConnectMessage(StompCommand.DISCONNECT);
-        Message<?> result = interceptor.preSend(message, channel);
+    void subscribe_wildcardConversationPattern_isDeniedWithoutLookup() {
+        Message<?> message = frame(StompCommand.SUBSCRIBE, "/topic/conversation.*", true);
 
-        assertThat(result).isSameAs(message);
-        verifyNoInteractions(jwtTokenProvider, userDetailsService);
+        assertThatThrownBy(() -> interceptor.preSend(message, channel))
+                .isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(conversationAccessValidator);
+    }
+
+    @Test
+    void subscribe_unauthenticatedSession_isDenied() {
+        Message<?> message = frame(StompCommand.SUBSCRIBE, CONVERSATION_DESTINATION, false);
+
+        assertThatThrownBy(() -> interceptor.preSend(message, channel))
+                .isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(conversationAccessValidator);
+    }
+
+    @Test
+    void subscribe_ownUserQueue_isAllowed() {
+        Message<?> message = frame(StompCommand.SUBSCRIBE, "/user/queue/notifications", true);
+
+        assertThat(interceptor.preSend(message, channel)).isSameAs(message);
+        verifyNoInteractions(conversationAccessValidator);
+    }
+
+    @Test
+    void subscribe_arbitraryTopic_isDenied() {
+        Message<?> message = frame(StompCommand.SUBSCRIBE, "/topic/anything", true);
+
+        assertThatThrownBy(() -> interceptor.preSend(message, channel))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    // ── SEND ──────────────────────────────────────────────────────────────
+
+    @Test
+    void send_applicationDestination_isAllowed() {
+        Message<?> message = frame(StompCommand.SEND, "/app/chat/" + CONVERSATION_ID, true);
+
+        assertThat(interceptor.preSend(message, channel)).isSameAs(message);
+    }
+
+    @Test
+    void send_topicDestination_isDenied() {
+        Message<?> message = frame(StompCommand.SEND, CONVERSATION_DESTINATION, true);
+
+        assertThatThrownBy(() -> interceptor.preSend(message, channel))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void send_queueDestination_isDenied() {
+        Message<?> message = frame(StompCommand.SEND, "/queue/notifications", true);
+
+        assertThatThrownBy(() -> interceptor.preSend(message, channel))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void disconnect_passesThroughUnchanged() {
+        Message<?> message = frame(StompCommand.DISCONNECT, null, false);
+
+        assertThat(interceptor.preSend(message, channel)).isSameAs(message);
+        verifyNoInteractions(jwtTokenProvider, userDetailsService, conversationAccessValidator);
     }
 }

@@ -92,4 +92,27 @@ class CouponControllerUserIntegrationTest extends CouponControllerTestBase {
                 .andExpect(jsonPath("$", isA(java.util.List.class)))
                 .andExpect(jsonPath("$", hasSize(0)));
     }
+
+    @Test
+    void getCouponHistory_ignoresUserIdParamAndUsesTokenUser() throws Exception {
+        mockMvc.perform(get("/billing/coupons/history")
+                        .header("Authorization", "Bearer " + patientToken)
+                        .param("userId", adminUserId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void applyCoupon_forbiddenForPatient() throws Exception {
+        Map<String, Object> body = Map.of(
+                "code", "SAVE10",
+                "userId", adminUserId,
+                "amount", "100.00");
+
+        mockMvc.perform(post("/billing/coupons/apply")
+                        .header("Authorization", "Bearer " + patientToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isForbidden());
+    }
 }

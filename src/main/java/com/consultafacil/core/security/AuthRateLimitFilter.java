@@ -137,10 +137,15 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         response.getWriter().write("{\"error\":\"Too many requests. Try again later.\",\"status\":429}");
     }
 
+    /**
+     * The leftmost X-Forwarded-For entry is set by the client and is spoofable. The trusted
+     * reverse proxy appends the address it received the request from, so the rightmost entry is used.
+     */
     private String getClientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
+            String[] hops = forwarded.split(",");
+            return hops[hops.length - 1].trim();
         }
         return request.getRemoteAddr();
     }

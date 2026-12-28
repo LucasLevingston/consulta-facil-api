@@ -5,11 +5,12 @@ import com.consultafacil.api.dto.subscription.CheckoutResponseDTO;
 import com.consultafacil.application.port.in.subscription.CreateCheckoutUseCase;
 import com.consultafacil.application.port.in.coupon.ValidateCouponUseCase;
 import com.consultafacil.core.config.MercadoPagoConfig;
+import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
+import com.consultafacil.domain.entity.PendingCheckout;
 import com.consultafacil.domain.entity.Plan;
 import com.consultafacil.domain.entity.Subscription;
 import com.consultafacil.domain.entity.User;
-import com.consultafacil.domain.enums.SubscriptionStatus;
 import com.consultafacil.domain.port.out.plan.PlanRepositoryPort;
 import com.consultafacil.domain.port.out.subscription.SubscriptionRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
@@ -34,6 +35,7 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
     private final SubscriptionRepositoryPort subscriptionRepository;
     private final ValidateCouponUseCase validateCouponUseCase;
     private final MercadoPagoConfig mpConfig;
+    private final SubscriptionPreapprovalCanceller preapprovalCanceller;
 
     @Override
     public CheckoutResponseDTO execute(String userId, String planId, String referralSlug, String couponCode) {
@@ -75,14 +77,15 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
 
             Subscription subscription = subscriptionRepository.findByUserId(userId)
                     .orElse(Subscription.builder().user(user).build());
-            subscription.setPlanId(planId);
-            subscription.setStatus(SubscriptionStatus.PENDING);
-            subscription.setMpPreapprovalId(preapproval.getId());
-            if (referralSlug != null && !referralSlug.isBlank()) {
-                subscription.setReferralSlug(referralSlug.trim().toUpperCase());
-            }
-            subscription.setCouponId(couponId);
-            subscription.setDiscountApplied(discountApplied);
+            abandonPreviousCheckout(subscription);
+            subscription.startCheckout(PendingCheckout.builder()
+                    .planId(planId)
+                    .preapprovalId(preapproval.getId())
+                    .couponId(couponId)
+                    .discountApplied(discountApplied)
+                    .referralSlug(referralSlug != null && !referralSlug.isBlank()
+                            ? referralSlug.trim().toUpperCase() : null)
+                    .build());
             subscriptionRepository.save(subscription);
 
             return CheckoutResponseDTO.builder()
@@ -93,6 +96,15 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
         } catch (Exception e) {
             log.error("Erro ao criar preapproval MP para user {}: {}", userId, e.getMessage());
             throw new RuntimeException("Erro ao processar checkout. Tente novamente.", e);
+        }
+    }
+
+    private void abandonPreviousCheckout(Subscription subscription) {
+        if (subscription.getPendingCheckout() == null) return;
+        try {
+            preapprovalCanceller.cancel(subscription.getPendingCheckout().getPreapprovalId());
+        } catch (MercadoPagoLookupException e) {
+            log.warn("[Subscription] Previous checkout not cancelled: {}", e.getMessage());
         }
     }
 }

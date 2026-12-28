@@ -54,10 +54,10 @@ class GetAllProfessionalsServiceTest {
     @Test
     void execute_delegatesWithNormalizedParams() {
         var pageable = PageRequest.of(0, 10);
-        when(professionalProfileRepository.findActiveWithFilters("", "cardio", "", pageable))
+        when(professionalProfileRepository.findActiveWithFilters("", "cardio", "", "Botox", "SP", pageable))
                 .thenReturn(new PageImpl<>(List.of(profile)));
 
-        var result = service.execute(null, "cardio", null, pageable);
+        var result = service.execute(null, "cardio", null, " Botox ", "SP", pageable);
 
         assertThat(result.getTotalElements()).isEqualTo(1);
     }

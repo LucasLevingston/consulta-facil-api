@@ -33,8 +33,9 @@ public class AuthService implements LoginUseCase {
     @Value("${auth.lockout.duration-minutes:15}")
     private int lockoutDurationMinutes;
 
+    // Failed-login counter must survive the UnauthorizedException thrown after recording it.
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public LoginResponseDTO execute(LoginRequestDTO request) {
         User user = userRepository.findByEmail(request.getEmail()).orElse(null);
 

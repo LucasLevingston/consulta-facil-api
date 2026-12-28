@@ -3,6 +3,7 @@ package com.consultafacil.core.security;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
+import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,11 +38,14 @@ class CarePolicyPatientAccessTest {
     @Mock
     AppointmentRepositoryPort appointmentRepository;
 
+    @Mock
+    ProfessionalProfileRepositoryPort professionalProfileRepository;
+
     CarePolicy policy;
 
     @BeforeEach
     void setUp() {
-        policy = new CarePolicy(new RoleAuthorizationChecker(), appointmentRepository);
+        policy = new CarePolicy(new RoleAuthorizationChecker(), appointmentRepository, professionalProfileRepository);
     }
 
     private static Authentication authFor(String userId, UserRole role) {

@@ -17,6 +17,8 @@ import com.consultafacil.domain.enums.ProfessionalProfileStatus;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.consultafacil.domain.port.out.appointment.ClinicalNoteRepositoryPort;
+import com.consultafacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
+import com.consultafacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
 import com.consultafacil.domain.port.out.patient.PatientProfileRepositoryPort;
 import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
@@ -25,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -37,6 +40,9 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
     private final UserRepositoryPort userRepository;
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
+    private final Clock clock;
+    private final ClinicReceptionistRepositoryPort clinicReceptionistRepository;
+    private final ClinicMemberRepositoryPort clinicMemberRepository;
 
     @Override
     @Transactional
@@ -53,7 +59,7 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
             throw new IllegalArgumentException("Professional is not active");
         }
 
-        checkAuthorization(authUser, professional);
+        checkAuthorization(authUser, professional, dto.getClinicId());
 
         PatientProfile patient = resolvePatient(dto);
 
@@ -86,7 +92,7 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
     // ── Validation ────────────────────────────────────────────────────────
 
     private void validateRequest(CreateWalkInAppointmentDTO dto) {
-        if (dto.getPerformedAt().isAfter(LocalDateTime.now())) {
+        if (dto.getPerformedAt().isAfter(LocalDateTime.now(clock))) {
             throw new IllegalArgumentException("performedAt cannot be in the future");
         }
 
@@ -103,10 +109,14 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
         }
     }
 
-    private void checkAuthorization(User authUser, ProfessionalProfile targetProfessional) {
+    private void checkAuthorization(User authUser, ProfessionalProfile targetProfessional,
+                                    String clinicId) {
         if (authUser.getRole() == UserRole.ADMIN) return;
 
-        if (authUser.getRole() == UserRole.RECEPTIONIST) return;
+        if (authUser.getRole() == UserRole.RECEPTIONIST) {
+            checkReceptionistClinic(authUser, targetProfessional, clinicId);
+            return;
+        }
 
         if (authUser.getRole() == UserRole.PROFESSIONAL) {
             ProfessionalProfile ownProfile = professionalProfileRepository.findByUserId(authUser.getId())
@@ -119,6 +129,18 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
         }
 
         throw new org.springframework.security.access.AccessDeniedException("Insufficient role for walk-in registration");
+    }
+
+    private void checkReceptionistClinic(User receptionist, ProfessionalProfile target, String clinicId) {
+        boolean sharesClinic = clinicReceptionistRepository.findByUserId(receptionist.getId()).stream()
+                .map(r -> r.getClinic().getId())
+                .filter(id -> clinicId == null || clinicId.isBlank() || clinicId.equals(id))
+                .anyMatch(id -> clinicMemberRepository
+                        .existsByClinicIdAndProfessionalProfileId(id, target.getId()));
+        if (!sharesClinic) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Receptionist can only register walk-ins for professionals of their own clinics");
+        }
     }
 
     // ── Patient resolution ────────────────────────────────────────────────

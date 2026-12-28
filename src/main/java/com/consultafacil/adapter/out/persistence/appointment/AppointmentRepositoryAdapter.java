@@ -82,11 +82,6 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     }
 
     @Override
-    public boolean existsByProfessionalIdAndScheduledAt(String professionalId, LocalDateTime scheduledAt) {
-        return appointmentRepository.existsByProfessionalIdAndScheduledAt(professionalId, scheduledAt);
-    }
-
-    @Override
     public List<Appointment> findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
             String professionalId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end) {
         return appointmentRepository.findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
@@ -122,6 +117,11 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     public Page<PatientSummary> findProfessionalPatientsByRecent(
             String professionalId, String search, Pageable pageable) {
         return appointmentRepository.findProfessionalPatientsByRecent(professionalId, search, pageable);
+    }
+
+    @Override
+    public void lockProfessionalAgenda(String professionalId) {
+        appointmentRepository.lockProfessionalAgenda(professionalId);
     }
 
     @Override

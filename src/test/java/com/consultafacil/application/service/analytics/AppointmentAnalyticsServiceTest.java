@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.analytics;
 
+import com.consultafacil.domain.enums.AnalyticsPeriod;
 import com.consultafacil.api.dto.analytics.AppointmentAnalyticsDTO;
 import com.consultafacil.api.dto.analytics.KpiDTO;
 import com.consultafacil.domain.enums.AppointmentStatus;
@@ -47,7 +48,7 @@ class AppointmentAnalyticsServiceTest {
         when(repo.groupByStatus()).thenReturn(List.of());
         when(repo.groupByModality()).thenReturn(List.of());
 
-        AppointmentAnalyticsDTO result = service.getAppointmentAnalytics();
+        AppointmentAnalyticsDTO result = service.getAppointmentAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.kpis()).extracting(KpiDTO::label).containsExactly(
                 "Total de Consultas", "Concluídas", "Canceladas", "Pendentes", "Taxa de Conclusão");
@@ -65,7 +66,7 @@ class AppointmentAnalyticsServiceTest {
         when(repo.groupByStatus()).thenReturn(List.of());
         when(repo.groupByModality()).thenReturn(List.of());
 
-        AppointmentAnalyticsDTO result = service.getAppointmentAnalytics();
+        AppointmentAnalyticsDTO result = service.getAppointmentAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.kpis().get(4).value()).isEqualByComparingTo(BigDecimal.ZERO);
     }
@@ -79,7 +80,7 @@ class AppointmentAnalyticsServiceTest {
         when(repo.groupByStatus()).thenReturn(List.of());
         when(repo.groupByModality()).thenReturn(List.of());
 
-        AppointmentAnalyticsDTO result = service.getAppointmentAnalytics();
+        AppointmentAnalyticsDTO result = service.getAppointmentAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.appointmentSeries()).hasSize(2);
         assertThat(result.appointmentSeries().get(0).label()).isEqualTo("03/2026");
@@ -94,7 +95,7 @@ class AppointmentAnalyticsServiceTest {
         when(repo.groupByStatus()).thenReturn(List.of());
         when(repo.groupByModality()).thenReturn(List.of());
 
-        service.getAppointmentAnalytics();
+        service.getAppointmentAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         ArgumentCaptor<LocalDateTime> since = ArgumentCaptor.forClass(LocalDateTime.class);
         verify(repo).countByMonth(since.capture());
@@ -112,7 +113,7 @@ class AppointmentAnalyticsServiceTest {
                 new Object[]{"ONLINE", 1L},
                 new Object[]{null, 1L}));
 
-        AppointmentAnalyticsDTO result = service.getAppointmentAnalytics();
+        AppointmentAnalyticsDTO result = service.getAppointmentAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.statusBreakdown()).hasSize(2);
         assertThat(result.statusBreakdown().get(0).label()).isEqualTo("COMPLETED");

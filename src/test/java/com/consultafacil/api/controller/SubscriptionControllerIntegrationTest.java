@@ -205,4 +205,18 @@ class SubscriptionControllerIntegrationTest {
 
         org.assertj.core.api.Assertions.assertThat(subscriptionRepository.findByUserId(userId)).isEmpty();
     }
+
+    @Test
+    void testWebhookAsksForRetryWhenMercadoPagoLookupFails() throws Exception {
+        org.mockito.Mockito.doThrow(new com.consultafacil.core.exception.MercadoPagoLookupException(
+                        "down", new RuntimeException()))
+                .when(handlePreapprovalWebhookUseCase).execute("pre-down");
+        Map<String, Object> payload = Map.of("type", "subscription_preapproval",
+                "data", Map.of("id", "pre-down"));
+
+        mockMvc.perform(post("/subscriptions/webhook")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isBadGateway());
+    }
 }

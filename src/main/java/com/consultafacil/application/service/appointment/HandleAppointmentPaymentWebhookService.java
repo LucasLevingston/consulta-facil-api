@@ -1,6 +1,7 @@
 package com.consultafacil.application.service.appointment;
 
 import com.consultafacil.application.observability.BusinessMetrics;
+import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.core.messaging.EventPublisher;
 import com.consultafacil.domain.entity.Appointment;
 import com.consultafacil.domain.enums.AppointmentPaymentStatus;
@@ -42,7 +43,7 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
             String paymentId = idObj != null ? String.valueOf(idObj) : "";
             if (paymentId.isBlank()) return;
 
-            Payment payment = new PaymentClient().get(Long.parseLong(paymentId));
+            Payment payment = fetchPayment(Long.parseLong(paymentId));
 
             String externalRef = payment.getExternalReference();
             if (externalRef == null || !externalRef.startsWith("appointment|")) return;
@@ -86,8 +87,18 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
                 publishPaymentSucceeded(appointment, paymentId);
             });
 
+        } catch (MercadoPagoLookupException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Erro ao processar webhook de pagamento: {}", e.getMessage());
+        }
+    }
+
+    private Payment fetchPayment(long paymentId) {
+        try {
+            return new PaymentClient().get(paymentId);
+        } catch (Exception e) {
+            throw new MercadoPagoLookupException("Could not fetch payment " + paymentId + " from MercadoPago", e);
         }
     }
 

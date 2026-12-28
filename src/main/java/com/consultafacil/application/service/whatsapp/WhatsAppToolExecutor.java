@@ -46,7 +46,7 @@ public class WhatsAppToolExecutor {
 
     private String searchProfessionals(JsonNode input) {
         String specialty = input.path("specialty").asText("");
-        var page = professionalProfileRepository.findActiveWithFilters("", specialty, "", PageRequest.of(0, 5));
+        var page = professionalProfileRepository.findActiveWithFilters("", specialty, "", "", "", PageRequest.of(0, 5));
         if (page.isEmpty()) return "Nenhum profissional encontrado para a especialidade informada.";
         var sb = new StringBuilder("Profissionais encontrados:\n");
         page.getContent().forEach(p -> sb

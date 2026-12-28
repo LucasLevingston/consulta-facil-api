@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
+import org.springframework.transaction.annotation.Transactional;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -50,7 +51,7 @@ class ForgotPasswordServiceTest {
     void requestReset_existingEmail_shouldDeleteOldTokenAndSaveNew() {
         when(userRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(user));
 
-        service.requestReset("joao@email.com");
+        service.execute("joao@email.com");
 
         verify(tokenRepository).deleteByUserId("user-1");
         verify(tokenRepository).save(any(PasswordResetToken.class));
@@ -60,7 +61,7 @@ class ForgotPasswordServiceTest {
     void requestReset_existingEmail_shouldSendResetEmail() {
         when(userRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(user));
 
-        service.requestReset("joao@email.com");
+        service.execute("joao@email.com");
 
         var captor = ArgumentCaptor.forClass(String.class);
         verify(emailService).sendPasswordReset(
@@ -72,7 +73,7 @@ class ForgotPasswordServiceTest {
     void requestReset_existingEmail_resetUrlShouldContainToken() {
         when(userRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(user));
 
-        service.requestReset("joao@email.com");
+        service.execute("joao@email.com");
 
         var urlCaptor = ArgumentCaptor.forClass(String.class);
         verify(emailService).sendPasswordReset(anyString(), anyString(), urlCaptor.capture());
@@ -83,7 +84,7 @@ class ForgotPasswordServiceTest {
     void requestReset_savedTokenShouldExpireInOneHour() {
         when(userRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(user));
 
-        service.requestReset("joao@email.com");
+        service.execute("joao@email.com");
 
         var captor = ArgumentCaptor.forClass(PasswordResetToken.class);
         verify(tokenRepository).save(captor.capture());
@@ -95,7 +96,7 @@ class ForgotPasswordServiceTest {
     void requestReset_unknownEmail_shouldNotSendEmail() {
         when(userRepository.findByEmail("unknown@email.com")).thenReturn(Optional.empty());
 
-        service.requestReset("unknown@email.com");
+        service.execute("unknown@email.com");
 
         verifyNoInteractions(emailService);
         verifyNoInteractions(tokenRepository);
@@ -105,6 +106,12 @@ class ForgotPasswordServiceTest {
     void requestReset_unknownEmail_shouldNotThrow() {
         when(userRepository.findByEmail("unknown@email.com")).thenReturn(Optional.empty());
 
-        service.requestReset("unknown@email.com");
+        service.execute("unknown@email.com");
+    }
+
+    @Test
+    void execute_isTransactionalOnPublicEntryPoint() throws NoSuchMethodException {
+        assertThat(ForgotPasswordService.class.getMethod("execute", String.class)
+                .isAnnotationPresent(Transactional.class)).isTrue();
     }
 }

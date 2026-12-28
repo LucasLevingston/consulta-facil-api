@@ -45,8 +45,6 @@ public interface AppointmentRepositoryPort {
     List<Appointment> findByProfessionalIdAndScheduledAtBetween(
             String professionalId, LocalDateTime start, LocalDateTime end);
 
-    boolean existsByProfessionalIdAndScheduledAt(String professionalId, LocalDateTime scheduledAt);
-
     List<Appointment> findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
             String professionalId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
 
@@ -66,6 +64,9 @@ public interface AppointmentRepositoryPort {
             String professionalId, String search, Pageable pageable);
 
     void delete(Appointment appointment);
+
+    /** Locks the professional's agenda until the current transaction ends. */
+    void lockProfessionalAgenda(String professionalId);
 
     List<Object[]> findRatingDistributionByProfessionalId(String professionalId);
 

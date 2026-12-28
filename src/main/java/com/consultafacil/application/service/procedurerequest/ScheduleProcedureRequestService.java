@@ -3,6 +3,8 @@ package com.consultafacil.application.service.procedurerequest;
 import com.consultafacil.application.observability.BusinessMetrics;
 import com.consultafacil.api.dto.procedurerequest.ProcedureRequestResponseDTO;
 import com.consultafacil.api.dto.procedurerequest.ScheduleProcedureRequestDTO;
+import com.consultafacil.application.service.appointment.AppointmentAvailabilityValidator;
+import com.consultafacil.application.service.appointment.BookingSlot;
 import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.Appointment;
@@ -27,6 +29,7 @@ public class ScheduleProcedureRequestService implements ScheduleProcedureRequest
     private final AppointmentRepositoryPort appointmentRepository;
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final BusinessMetrics businessMetrics;
+    private final AppointmentAvailabilityValidator availabilityValidator;
 
     @Transactional
     public ProcedureRequestResponseDTO execute(String requestId, String patientUserId, ScheduleProcedureRequestDTO dto) {
@@ -44,10 +47,14 @@ public class ScheduleProcedureRequestService implements ScheduleProcedureRequest
             throw new BadRequestException("Only pending procedure requests can be scheduled");
         }
 
+        int duration = availabilityValidator.validate(new BookingSlot(request.getProfessional().getId(),
+                dto.getScheduledAt(), request.getService().getDurationMinutes(), null));
+
         Appointment appointment = Appointment.builder()
                 .patient(request.getPatient())
                 .professional(request.getProfessional())
                 .scheduledAt(dto.getScheduledAt())
+                .durationMinutes(duration)
                 .reason(request.getService().getName())
                 .modality(dto.getModality() != null ? dto.getModality() : AppointmentModality.IN_PERSON)
                 .status(AppointmentStatus.PENDING)

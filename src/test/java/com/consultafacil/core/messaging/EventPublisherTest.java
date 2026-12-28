@@ -1,5 +1,6 @@
 package com.consultafacil.core.messaging;
 
+import org.springframework.context.ApplicationEventPublisher;
 import com.consultafacil.domain.enums.AppointmentModality;
 import com.consultafacil.domain.event.*;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.*;
 class EventPublisherTest {
 
     @Mock RabbitTemplate rabbitTemplate;
+    @Mock ApplicationEventPublisher localEvents;
     @InjectMocks EventPublisher publisher;
 
     private AppointmentCreatedEvent createdEvent() {
@@ -69,13 +71,24 @@ class EventPublisherTest {
     }
 
     @Test void publish_rabbitTemplateNull_doesNotThrow() {
-        EventPublisher publisherNoMq = new EventPublisher(null);
-        assertThatCode(() -> publisherNoMq.publishAppointmentCreated(createdEvent())).doesNotThrowAnyException();
+        EventPublisher publisherNoMq = new EventPublisher(null, localEvents);
+        var event = createdEvent();
+        assertThatCode(() -> publisherNoMq.publishAppointmentCreated(event)).doesNotThrowAnyException();
+        verify(localEvents).publishEvent((Object) event);
     }
 
     @Test void publish_rabbitTemplateThrows_exceptionCaught() {
         doThrow(new RuntimeException("RabbitMQ down")).when(rabbitTemplate)
                 .convertAndSend(anyString(), anyString(), any(Object.class));
         assertThatCode(() -> publisher.publishAppointmentCreated(createdEvent())).doesNotThrowAnyException();
+    }
+
+    @Test void publish_brokerFailure_fallsBackToInProcessDelivery() {
+        doThrow(new RuntimeException("RabbitMQ down")).when(rabbitTemplate)
+                .convertAndSend(anyString(), anyString(), any(Object.class));
+        doThrow(new IllegalStateException("context closed")).when(localEvents).publishEvent(any(Object.class));
+        var event = createdEvent();
+        assertThatCode(() -> publisher.publishAppointmentCreated(event)).doesNotThrowAnyException();
+        verify(localEvents).publishEvent((Object) event);
     }
 }

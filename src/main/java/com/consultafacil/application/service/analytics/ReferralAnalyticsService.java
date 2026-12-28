@@ -5,6 +5,7 @@ import com.consultafacil.api.dto.analytics.KpiDTO;
 import com.consultafacil.api.dto.analytics.ReferralAnalyticsDTO;
 import com.consultafacil.api.dto.analytics.TimeSeriesDTO;
 import com.consultafacil.application.port.in.analytics.ReferralAnalyticsUseCase;
+import com.consultafacil.domain.enums.AnalyticsPeriod;
 import com.consultafacil.domain.port.out.analytics.ReferralAnalyticsPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,8 +23,8 @@ public class ReferralAnalyticsService implements ReferralAnalyticsUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public ReferralAnalyticsDTO getReferralAnalytics() {
-        LocalDateTime since = LocalDateTime.now().minusMonths(12);
+    public ReferralAnalyticsDTO getReferralAnalytics(AnalyticsPeriod period) {
+        LocalDateTime since = period.startFrom(LocalDateTime.now());
 
         long total = repo.count();
         long availableCommissions = repo.countAvailableCommissions();

@@ -82,7 +82,7 @@ abstract class AppointmentControllerIntegrationTestBase {
         userRepository.saveAndFlush(doctorUser);
 
         ProfessionalProfile profile = ProfessionalProfile.builder()
-                .user(doctorUser).specialty(Specialty.CARDIOLOGIA).licenseNumber("CRM-SP-12345").build();
+                .user(doctorUser).specialty(Specialty.CARDIOLOGIA).licenseNumber("CRM-SP-12345").status(com.consultafacil.domain.enums.ProfessionalProfileStatus.ACTIVE).build();
         ProfessionalProfile savedProfile = professionalProfileRepository.saveAndFlush(profile);
         professionalProfileId = savedProfile.getId();
 

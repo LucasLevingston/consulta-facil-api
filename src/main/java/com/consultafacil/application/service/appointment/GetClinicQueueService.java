@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,10 +19,11 @@ import java.util.List;
 public class GetClinicQueueService implements GetClinicQueueUseCase {
 
     private final AppointmentRepositoryPort appointmentRepository;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> execute(String clinicId) {
-        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        LocalDateTime startOfDay = LocalDate.now(clock).atStartOfDay();
         LocalDateTime endOfDay = startOfDay.plusDays(1);
         List<AppointmentStatus> statuses = List.of(
                 AppointmentStatus.CHECKED_IN, AppointmentStatus.IN_PROGRESS);

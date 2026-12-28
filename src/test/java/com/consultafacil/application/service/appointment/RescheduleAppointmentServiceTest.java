@@ -32,6 +32,7 @@ class RescheduleAppointmentServiceTest {
 
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock OwnershipValidator ownershipValidator;
+    @Mock AppointmentAvailabilityValidator availabilityValidator;
     @InjectMocks RescheduleAppointmentService service;
 
     Appointment appointment;
@@ -54,7 +55,6 @@ class RescheduleAppointmentServiceTest {
 
     @Test void execute_validReschedule_updatesDate() {
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
-        when(appointmentRepository.existsByProfessionalIdAndScheduledAt(any(), any())).thenReturn(false);
 
         var result = service.execute(new RescheduleAppointmentCommand("appt-1", "u-1", newDate, "Novo motivo"));
 
@@ -63,7 +63,8 @@ class RescheduleAppointmentServiceTest {
 
     @Test void execute_conflictingSlot_throwsBadRequest() {
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
-        when(appointmentRepository.existsByProfessionalIdAndScheduledAt(any(), any())).thenReturn(true);
+        when(availabilityValidator.validate(any())).thenThrow(
+                new BadRequestException("Professional already has an appointment scheduled at this time"));
 
         assertThatThrownBy(() -> service.execute(new RescheduleAppointmentCommand("appt-1", "u-1", newDate, null)))
                 .isInstanceOf(BadRequestException.class)

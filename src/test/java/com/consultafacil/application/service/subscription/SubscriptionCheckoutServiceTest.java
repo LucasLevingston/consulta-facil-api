@@ -1,5 +1,10 @@
 package com.consultafacil.application.service.subscription;
 
+import com.consultafacil.core.exception.MercadoPagoLookupException;
+import com.consultafacil.domain.entity.PendingCheckout;
+import com.mercadopago.client.preapproval.PreapprovalClient;
+import com.mercadopago.client.preapproval.PreapprovalCreateRequest;
+import com.mercadopago.resources.preapproval.Preapproval;
 import com.consultafacil.api.dto.coupon.CouponValidationResponseDTO;
 import com.consultafacil.application.port.in.coupon.ValidateCouponUseCase;
 import com.consultafacil.core.config.MercadoPagoConfig;
@@ -26,7 +31,11 @@ import org.mockito.quality.Strictness;
 import java.math.BigDecimal;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -42,6 +51,8 @@ class SubscriptionCheckoutServiceTest {
     @Mock SubscriptionRepositoryPort subscriptionRepository;
     @Mock ValidateCouponUseCase couponUseCase;
     @Mock MercadoPagoConfig mpConfig;
+
+    @Mock SubscriptionPreapprovalCanceller preapprovalCanceller;
 
     @InjectMocks SubscriptionCheckoutService service;
 
@@ -136,5 +147,46 @@ class SubscriptionCheckoutServiceTest {
         // MP call fails → verify subscription lookup was attempted
         assertThatThrownBy(() -> service.execute("u-1", "monthly", null, null))
                 .isInstanceOf(RuntimeException.class);
+    }
+
+    private Subscription checkoutOver(SubscriptionStatus status) {
+        Subscription existing = Subscription.builder()
+                .id("sub-1").user(user).planId("old-plan")
+                .mpPreapprovalId("pa-current")
+                .status(status)
+                .pendingCheckout(PendingCheckout.builder().preapprovalId("pa-abandoned").build())
+                .build();
+        when(userRepository.findById("u-1")).thenReturn(Optional.of(user));
+        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(existing));
+        Preapproval preapproval = mock(Preapproval.class);
+        when(preapproval.getId()).thenReturn("pa-new");
+        try (var mp = mockConstruction(PreapprovalClient.class,
+                (client, ctx) -> when(client.create(any(PreapprovalCreateRequest.class))).thenReturn(preapproval))) {
+            service.execute("u-1", "monthly", " abc ", null);
+        }
+        return existing;
+    }
+
+    @Test
+    void createCheckout_activeSubscription_isNotTouchedUntilAuthorized() {
+        Subscription sub = checkoutOver(SubscriptionStatus.ACTIVE);
+
+        assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(sub.getPlanId()).isEqualTo("old-plan");
+        assertThat(sub.getMpPreapprovalId()).isEqualTo("pa-current");
+        assertThat(sub.getPendingCheckout().getPreapprovalId()).isEqualTo("pa-new");
+        assertThat(sub.getPendingCheckout().getReferralSlug()).isEqualTo("ABC");
+        verify(preapprovalCanceller).cancel("pa-abandoned");
+    }
+
+    @Test
+    void createCheckout_inactiveSubscription_becomesPending_evenIfOldCheckoutCannotBeCancelled() {
+        doThrow(new MercadoPagoLookupException("down", new RuntimeException()))
+                .when(preapprovalCanceller).cancel("pa-abandoned");
+
+        Subscription sub = checkoutOver(SubscriptionStatus.EXPIRED);
+
+        assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.PENDING);
+        assertThat(sub.getPlanId()).isEqualTo("monthly");
     }
 }

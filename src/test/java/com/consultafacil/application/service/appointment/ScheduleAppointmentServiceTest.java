@@ -39,6 +39,7 @@ class ScheduleAppointmentServiceTest {
     @Mock AppointmentNotificationPort appointmentNotification;
     @Mock AppointmentCheckoutInitiator checkoutInitiator;
     @Mock BusinessMetrics businessMetrics;
+    @Mock AppointmentAvailabilityValidator availabilityValidator;
 
     ScheduleAppointmentService service;
 
@@ -58,9 +59,11 @@ class ScheduleAppointmentServiceTest {
         professional.setUser(profUser);
         professional.setSpecialty(Specialty.CARDIOLOGIA);
 
-        service = new ScheduleAppointmentService(appointmentRepository, patientProfileRepository,
-                professionalProfileRepository, professionalServiceRepository, appointmentNotification,
-                checkoutInitiator, businessMetrics, new AppointmentMapper());
+        professional.setStatus(ProfessionalProfileStatus.ACTIVE);
+        service = new ScheduleAppointmentService(new AppointmentBookingService(appointmentRepository,
+                patientProfileRepository, professionalProfileRepository, professionalServiceRepository,
+                appointmentNotification, availabilityValidator, businessMetrics, new AppointmentMapper()),
+                checkoutInitiator);
 
         when(appointmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
@@ -77,11 +80,10 @@ class ScheduleAppointmentServiceTest {
         com.consultafacil.domain.entity.ProfessionalService consultationService =
                 com.consultafacil.domain.entity.ProfessionalService.builder()
                 .id("svc-1").name("Limpeza de pele").price(BigDecimal.valueOf(200))
-                .durationMinutes(60).requiresConsultation(true).active(true).build();
+                .durationMinutes(60).requiresConsultation(true).active(true).professional(professional).build();
 
         when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
-        when(appointmentRepository.existsByProfessionalIdAndScheduledAt(any(), any())).thenReturn(false);
         when(professionalServiceRepository.findById("svc-1")).thenReturn(Optional.of(consultationService));
 
         assertThatThrownBy(() -> service.execute(scheduleCmd("svc-1")))
@@ -94,11 +96,10 @@ class ScheduleAppointmentServiceTest {
         com.consultafacil.domain.entity.ProfessionalService directService =
                 com.consultafacil.domain.entity.ProfessionalService.builder()
                 .id("svc-2").name("Retorno").price(BigDecimal.valueOf(100))
-                .durationMinutes(30).requiresConsultation(false).active(true).build();
+                .durationMinutes(30).requiresConsultation(false).active(true).professional(professional).build();
 
         when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
-        when(appointmentRepository.existsByProfessionalIdAndScheduledAt(any(), any())).thenReturn(false);
         when(professionalServiceRepository.findById("svc-2")).thenReturn(Optional.of(directService));
         when(appointmentRepository.save(any())).thenAnswer(inv -> {
             Appointment a = inv.getArgument(0);
@@ -116,10 +117,39 @@ class ScheduleAppointmentServiceTest {
     void schedule_serviceNotFound_throwsNotFound() {
         when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
-        when(appointmentRepository.existsByProfessionalIdAndScheduledAt(any(), any())).thenReturn(false);
         when(professionalServiceRepository.findById("svc-bad")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute(scheduleCmd("svc-bad")))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void schedule_professionalNotActive_throwsBadRequest() {
+        professional.setStatus(ProfessionalProfileStatus.PENDING_REVIEW);
+        when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
+        when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
+
+        assertThatThrownBy(() -> service.execute(scheduleCmd(null)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("not accepting");
+    }
+
+    @Test
+    void schedule_serviceOfAnotherProfessionalOrInactive_throwsBadRequest() {
+        ProfessionalProfile other = new ProfessionalProfile();
+        other.setId("prof-2");
+        when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
+        when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
+        when(professionalServiceRepository.findById("foreign")).thenReturn(Optional.of(
+                com.consultafacil.domain.entity.ProfessionalService.builder()
+                        .id("foreign").professional(other).build()));
+        when(professionalServiceRepository.findById("inactive")).thenReturn(Optional.of(
+                com.consultafacil.domain.entity.ProfessionalService.builder()
+                        .id("inactive").professional(professional).active(false).build()));
+
+        assertThatThrownBy(() -> service.execute(scheduleCmd("foreign")))
+                .hasMessageContaining("does not belong");
+        assertThatThrownBy(() -> service.execute(scheduleCmd("inactive")))
+                .hasMessageContaining("no longer available");
     }
 }

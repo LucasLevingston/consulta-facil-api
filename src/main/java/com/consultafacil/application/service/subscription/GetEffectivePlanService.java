@@ -20,7 +20,7 @@ public class GetEffectivePlanService {
                     if (sub.getTrialEndsAt() != null && sub.getTrialEndsAt().isAfter(LocalDateTime.now())) {
                         return SubscriptionPlan.PROFESSIONAL;
                     }
-                    if (sub.getStatus() == SubscriptionStatus.ACTIVE || sub.getStatus() == SubscriptionStatus.PENDING) {
+                    if (sub.getStatus() == SubscriptionStatus.ACTIVE) {
                         return sub.getPlan();
                     }
                     return SubscriptionPlan.FREE;

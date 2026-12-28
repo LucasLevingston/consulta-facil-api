@@ -11,4 +11,5 @@ public interface InvoiceRepositoryPort {
     Optional<Invoice> findByPaymentId(String paymentId);
     Optional<Invoice> findByInvoiceNumber(String invoiceNumber);
     List<Invoice> findAll();
+    List<Invoice> findByPayerId(String payerId);
 }

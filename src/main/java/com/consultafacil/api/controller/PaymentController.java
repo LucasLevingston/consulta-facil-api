@@ -3,6 +3,7 @@ package com.consultafacil.api.controller;
 import com.consultafacil.api.dto.appointment.PaymentResponseDTO;
 import com.consultafacil.application.port.in.appointment.CreateAppointmentPaymentUseCase;
 import com.consultafacil.application.port.in.appointment.HandlePaymentWebhookUseCase;
+import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.core.security.CustomUserDetails;
 import com.consultafacil.core.security.MercadoPagoWebhookValidator;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,6 +11,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -52,6 +54,9 @@ public class PaymentController {
             handleWebhook.execute(body);
         } catch (com.consultafacil.core.exception.WebhookAuthenticationException e) {
             return ResponseEntity.status(401).build();
+        } catch (MercadoPagoLookupException e) {
+            log.error("[PaymentWebhook] MercadoPago unavailable, asking for retry: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
         } catch (Exception e) {
             log.error("[PaymentWebhook] Processing error: {}", e.getMessage());
         }

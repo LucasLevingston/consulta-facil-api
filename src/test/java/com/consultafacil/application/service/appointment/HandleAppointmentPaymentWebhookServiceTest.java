@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.appointment;
 
+import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.application.observability.BusinessMetrics;
 import com.consultafacil.core.messaging.EventPublisher;
 import com.consultafacil.domain.entity.*;
@@ -23,6 +24,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -56,6 +58,12 @@ class HandleAppointmentPaymentWebhookServiceTest {
     }
 
     @Test
+    void execute_nonNumericPaymentId_isIgnored() {
+        assertThatCode(() -> service.execute(Map.of("type", "payment", "data", Map.of("id", "abc"))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void execute_nonPaymentType_doesNothing() {
         service.execute(Map.of("type", "preapproval"));
         verifyNoInteractions(appointmentRepository);
@@ -74,10 +82,10 @@ class HandleAppointmentPaymentWebhookServiceTest {
     }
 
     @Test
-    void execute_exceptionFromPaymentClient_doesNotThrow() {
-        assertThatCode(() ->
+    void execute_exceptionFromPaymentClient_propagatesSoTheWebhookIsRetried() {
+        assertThatThrownBy(() ->
                 service.execute(Map.of("type", "payment", "data", Map.of("id", "12345"))))
-                .doesNotThrowAnyException();
+                .isInstanceOf(MercadoPagoLookupException.class);
     }
 
     private Payment approvedPayment(String transactionAmount) {

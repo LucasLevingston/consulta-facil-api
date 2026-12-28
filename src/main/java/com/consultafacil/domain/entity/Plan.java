@@ -1,5 +1,6 @@
 package com.consultafacil.domain.entity;
 
+import com.consultafacil.domain.enums.SubscriptionPlan;
 import com.consultafacil.domain.enums.BillingPeriod;
 import com.consultafacil.domain.enums.PlanStatus;
 import jakarta.persistence.*;
@@ -69,6 +70,14 @@ public class Plan {
     @Column(name = "created_at", updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    public SubscriptionPlan subscriptionPlan() {
+        return switch (tier.toUpperCase()) {
+            case "FREE" -> SubscriptionPlan.FREE;
+            case "CLINIC" -> SubscriptionPlan.CLINIC;
+            default -> SubscriptionPlan.PROFESSIONAL;
+        };
+    }
 
     public int durationDays() {
         return switch (billingPeriod) {

@@ -42,6 +42,11 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepositoryPort
     }
 
     @Override
+    public Optional<Subscription> findByPendingPreapprovalId(String preapprovalId) {
+        return subscriptionRepository.findByPendingCheckoutPreapprovalId(preapprovalId);
+    }
+
+    @Override
     public List<Subscription> findActiveExpiredBefore(LocalDateTime now) {
         return subscriptionRepository.findActiveExpiredBefore(now);
     }

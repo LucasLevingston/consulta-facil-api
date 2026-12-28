@@ -1,5 +1,8 @@
 package com.consultafacil.application.service.appointment;
 
+import java.time.Clock;
+import com.consultafacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
+import com.consultafacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
 import com.consultafacil.api.dto.appointment.CreateWalkInAppointmentDTO;
 import com.consultafacil.domain.entity.Appointment;
 import com.consultafacil.domain.entity.ClinicalNote;
@@ -19,7 +22,6 @@ import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfil
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -41,7 +43,10 @@ abstract class WalkInAppointmentServiceTestBase {
     @Mock protected PatientProfileRepositoryPort patientProfileRepository;
     @Mock protected ProfessionalProfileRepositoryPort professionalProfileRepository;
 
-    @InjectMocks protected WalkInAppointmentService service;
+    @Mock protected ClinicReceptionistRepositoryPort clinicReceptionistRepository;
+    @Mock protected ClinicMemberRepositoryPort clinicMemberRepository;
+
+    protected WalkInAppointmentService service;
 
     protected User professionalUser;
     protected ProfessionalProfile professional;
@@ -51,6 +56,9 @@ abstract class WalkInAppointmentServiceTestBase {
 
     @BeforeEach
     void baseSetUp() {
+        service = new WalkInAppointmentService(appointmentRepository, clinicalNoteRepository, userRepository,
+                patientProfileRepository, professionalProfileRepository, Clock.systemDefaultZone(),
+                clinicReceptionistRepository, clinicMemberRepository);
         professionalUser = User.builder().id("pro-1").name("Dr. Ana").email("ana@clinic.com")
                 .role(UserRole.PROFESSIONAL).build();
         professional = ProfessionalProfile.builder().id("prof-1").user(professionalUser)

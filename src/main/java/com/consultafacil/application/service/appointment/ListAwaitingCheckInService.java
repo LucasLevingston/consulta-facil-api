@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -31,6 +32,7 @@ public class ListAwaitingCheckInService implements ListAwaitingCheckInUseCase {
     private final AppointmentRepositoryPort appointmentRepository;
     private final ClinicReceptionistRepositoryPort clinicReceptionistRepository;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
@@ -39,7 +41,7 @@ public class ListAwaitingCheckInService implements ListAwaitingCheckInUseCase {
     }
 
     private List<Appointment> awaiting(String userId, String role) {
-        LocalDateTime start = LocalDate.now().atStartOfDay();
+        LocalDateTime start = LocalDate.now(clock).atStartOfDay();
         LocalDateTime end = start.plusDays(1).minusNanos(1000);
 
         List<Appointment> appointments = switch (role) {

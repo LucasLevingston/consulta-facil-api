@@ -45,6 +45,8 @@ class SubscriptionPreapprovalWebhookActivateTest {
     @Mock SubscriptionSellerSaleLinker sellerSaleLinker;
     @Mock SubscriptionPaymentRecorder paymentRecorder;
 
+    @Mock SubscriptionPreapprovalCanceller preapprovalCanceller;
+
     @InjectMocks SubscriptionPreapprovalWebhookHandler handler;
 
     User user;

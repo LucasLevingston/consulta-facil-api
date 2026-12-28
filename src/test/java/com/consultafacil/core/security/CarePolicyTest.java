@@ -2,6 +2,7 @@ package com.consultafacil.core.security;
 
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
+import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,11 +24,14 @@ class CarePolicyTest {
     @Mock
     AppointmentRepositoryPort appointmentRepository;
 
+    @Mock
+    ProfessionalProfileRepositoryPort professionalProfileRepository;
+
     CarePolicy policy;
 
     @BeforeEach
     void setUp() {
-        policy = new CarePolicy(checker, appointmentRepository);
+        policy = new CarePolicy(checker, appointmentRepository, professionalProfileRepository);
     }
 
     private Authentication auth() {
@@ -287,7 +291,6 @@ class CarePolicyTest {
         when(checker.is(auth, UserRole.PROFESSIONAL)).thenReturn(true);
         assertThat(policy.canUpdateOwnAddress(auth)).isTrue();
     }
-
     @Test
     void canUpdateOwnAddress_nonProfessional_returnsFalse() {
         Authentication auth = auth();

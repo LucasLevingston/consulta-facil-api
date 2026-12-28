@@ -10,7 +10,8 @@ import com.consultafacil.application.port.in.referral.RegisterReferralUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import com.consultafacil.core.security.CustomUserDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,20 +28,20 @@ public class ReferralController {
 
     @GetMapping("/referrals/me")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ReferralStatsDTO> myStats(Authentication authentication) {
-        return ResponseEntity.ok(getUserReferralStatsUseCase.execute(authentication.getName()));
+    public ResponseEntity<ReferralStatsDTO> myStats(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(getUserReferralStatsUseCase.execute(userDetails.getUserId()));
     }
 
     @PostMapping("/referrals/me/regenerate")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ReferralCodeDTO> regenerate(Authentication authentication) {
-        return ResponseEntity.ok(regenerateReferralCodeUseCase.execute(authentication.getName()));
+    public ResponseEntity<ReferralCodeDTO> regenerate(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(regenerateReferralCodeUseCase.execute(userDetails.getUserId()));
     }
 
     @PostMapping("/referrals/register")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> register(@RequestBody Map<String, String> body, Authentication authentication) {
-        registerReferralUseCase.execute(authentication.getName(), body.get("code"));
+    public ResponseEntity<Void> register(@RequestBody Map<String, String> body, @AuthenticationPrincipal CustomUserDetails userDetails) {
+        registerReferralUseCase.execute(userDetails.getUserId(), body.get("code"));
         return ResponseEntity.ok().build();
     }
 

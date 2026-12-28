@@ -41,27 +41,30 @@ public class CouponController {
 
     @PostMapping("/billing/coupons/validate")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<CouponValidationResultDTO> validate(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<CouponValidationResultDTO> validate(
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         String code = String.valueOf(body.get("code"));
-        String userId = String.valueOf(body.get("userId"));
         BigDecimal amount = new BigDecimal(String.valueOf(body.get("amount")));
-        return ResponseEntity.ok(validateCouponUsageUseCase.execute(code, userId, amount));
+        return ResponseEntity.ok(validateCouponUsageUseCase.execute(code, userDetails.getUserId(), amount));
     }
 
+    /** Records coupon usage on behalf of the caller; not available to regular users (the web app does not call it). */
     @PostMapping("/billing/coupons/apply")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<CouponUsageResponseDTO> apply(@RequestBody Map<String, Object> body) {
+    @PreAuthorize("@adminPolicy.canManageCoupons(authentication)")
+    public ResponseEntity<CouponUsageResponseDTO> apply(
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         String code = String.valueOf(body.get("code"));
-        String userId = String.valueOf(body.get("userId"));
         String paymentId = body.get("paymentId") != null ? String.valueOf(body.get("paymentId")) : null;
         BigDecimal amount = new BigDecimal(String.valueOf(body.get("amount")));
-        return ResponseEntity.ok(applyCouponUseCase.execute(code, userId, paymentId, amount));
+        return ResponseEntity.ok(applyCouponUseCase.execute(code, userDetails.getUserId(), paymentId, amount));
     }
 
     @GetMapping("/billing/coupons/history")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<CouponUsageResponseDTO>> history(@RequestParam String userId) {
-        return ResponseEntity.ok(getUserCouponHistoryUseCase.execute(userId));
+    public ResponseEntity<List<CouponUsageResponseDTO>> history(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(getUserCouponHistoryUseCase.execute(userDetails.getUserId()));
     }
 
     @GetMapping("/admin/billing/coupons")

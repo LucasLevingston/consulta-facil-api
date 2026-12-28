@@ -45,7 +45,7 @@ class AppointmentListScopeIntegrationTest extends AppointmentControllerIntegrati
         otherDoctorUser.setRole(UserRole.PROFESSIONAL);
         userRepository.saveAndFlush(otherDoctorUser);
         otherProfileId = professionalProfileRepository.saveAndFlush(ProfessionalProfile.builder()
-                .user(otherDoctorUser).specialty(Specialty.NEUROLOGIA).licenseNumber("CRM-RJ-22222").build()).getId();
+                .user(otherDoctorUser).specialty(Specialty.NEUROLOGIA).licenseNumber("CRM-RJ-22222").status(com.consultafacil.domain.enums.ProfessionalProfileStatus.ACTIVE).build()).getId();
         otherToken = login("other.doctor@example.com", "other123");
 
         CreateUserDTO admin = CreateUserDTO.builder()

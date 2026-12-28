@@ -1,5 +1,6 @@
 package com.consultafacil.application.scheduler;
 
+import java.time.Clock;
 import com.consultafacil.application.service.whatsapp.WhatsAppService;
 import com.consultafacil.domain.entity.Appointment;
 import com.consultafacil.domain.entity.PatientProfile;
@@ -41,7 +42,8 @@ class AppointmentReminderSchedulerTest {
 
     @BeforeEach
     void setUp() {
-        scheduler = new AppointmentReminderScheduler(appointmentRepository, emailPort, whatsAppService);
+        scheduler = new AppointmentReminderScheduler(appointmentRepository, emailPort, whatsAppService,
+                Clock.systemDefaultZone());
     }
 
     private Appointment appointmentFor(User patientUser, int hour) {

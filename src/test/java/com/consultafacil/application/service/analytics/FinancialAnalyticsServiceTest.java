@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.analytics;
 
+import com.consultafacil.domain.enums.AnalyticsPeriod;
 import com.consultafacil.api.dto.analytics.FinancialAnalyticsDTO;
 import com.consultafacil.api.dto.analytics.KpiDTO;
 import com.consultafacil.domain.enums.BillingPaymentStatus;
@@ -41,7 +42,7 @@ class FinancialAnalyticsServiceTest {
         when(repo.countByStatusParam(BillingPaymentStatus.PAID)).thenReturn(12L);
         when(repo.revenueByMonth(eq(BillingPaymentStatus.PAID), any())).thenReturn(List.of());
 
-        FinancialAnalyticsDTO result = service.getFinancialAnalytics();
+        FinancialAnalyticsDTO result = service.getFinancialAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.kpis()).extracting(KpiDTO::label).containsExactly(
                 "Receita Total", "Receita Líquida", "Taxas do Sistema", "Total Reembolsado", "Pagamentos Realizados");
@@ -62,7 +63,7 @@ class FinancialAnalyticsServiceTest {
         when(repo.countByStatusParam(BillingPaymentStatus.PAID)).thenReturn(0L);
         when(repo.revenueByMonth(eq(BillingPaymentStatus.PAID), any())).thenReturn(List.of());
 
-        FinancialAnalyticsDTO result = service.getFinancialAnalytics();
+        FinancialAnalyticsDTO result = service.getFinancialAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.kpis().subList(0, 4))
                 .allSatisfy(kpi -> assertThat(kpi.value()).isEqualByComparingTo(BigDecimal.ZERO));
@@ -78,7 +79,7 @@ class FinancialAnalyticsServiceTest {
                 new Object[]{2026, 1, new BigDecimal("300.50")},
                 new Object[]{2026, 2, null}));
 
-        FinancialAnalyticsDTO result = service.getFinancialAnalytics();
+        FinancialAnalyticsDTO result = service.getFinancialAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.revenueSeries()).hasSize(2);
         assertThat(result.revenueSeries().get(0).label()).isEqualTo("01/2026");
@@ -97,7 +98,7 @@ class FinancialAnalyticsServiceTest {
         when(repo.groupByStatus()).thenReturn(List.<Object[]>of(new Object[]{"PAID", 3L}, new Object[]{"PENDING", 1L}));
         when(repo.groupByPaymentType(BillingPaymentStatus.PAID)).thenReturn(List.<Object[]>of(new Object[]{"CONSULTATION", 3L}));
 
-        FinancialAnalyticsDTO result = service.getFinancialAnalytics();
+        FinancialAnalyticsDTO result = service.getFinancialAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
 
         assertThat(result.statusBreakdown()).hasSize(2);
         assertThat(result.statusBreakdown().get(0).percentage()).isEqualByComparingTo("75.0");

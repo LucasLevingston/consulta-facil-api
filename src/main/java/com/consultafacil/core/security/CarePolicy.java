@@ -2,6 +2,7 @@ package com.consultafacil.core.security;
 
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
+import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ public class CarePolicy {
 
     private final RoleAuthorizationChecker checker;
     private final AppointmentRepositoryPort appointmentRepository;
+    private final ProfessionalProfileRepositoryPort professionalProfileRepository;
 
     // ── Clinics ──────────────────────────────────────────────────────────
     public boolean canManageClinic(Authentication auth) {
@@ -29,6 +31,18 @@ public class CarePolicy {
 
     public boolean canViewOwnProfessionalProfile(Authentication auth) {
         return checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN);
+    }
+
+    /**
+     * Professional profile update: admin, or the user who owns the profile (any role).
+     */
+    public boolean canUpdateProfessionalProfile(Authentication auth, String professionalId) {
+        if (checker.is(auth, UserRole.ADMIN)) return true;
+        String callerId = currentUserId(auth);
+        return callerId != null
+                && professionalProfileRepository.findById(professionalId)
+                        .map(profile -> profile.getUser() != null && callerId.equals(profile.getUser().getId()))
+                        .orElse(false);
     }
 
     public boolean canAdminManageProfessional(Authentication auth) {

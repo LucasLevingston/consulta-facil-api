@@ -233,7 +233,7 @@ class AuthRateLimitFilterTest {
     // ── IP extraction: X-Forwarded-For header ─────────────────────────────
 
     @Test
-    void loginPath_xForwardedForHeader_usesFirstIp() throws Exception {
+    void loginPath_xForwardedForHeader_usesLastProxyAppendedIp() throws Exception {
         io.github.bucket4j.distributed.proxy.RemoteBucketBuilder<String> builder =
                 mock(io.github.bucket4j.distributed.proxy.RemoteBucketBuilder.class);
         when(loginProxyManager.builder()).thenReturn(builder);
@@ -247,8 +247,9 @@ class AuthRateLimitFilterTest {
         filter.doFilterInternal(req, res, chain);
 
         verify(chain).doFilter(req, res);
-        // Verify the key used contains the first IP from the forwarded header.
-        verify(builder).build(eq("rate_limit:login:192.168.1.1"), any(Supplier.class));
+        // The rightmost entry is the one appended by the trusted proxy; a client-supplied
+        // leftmost value must not become the rate-limit key.
+        verify(builder).build(eq("rate_limit:login:10.0.0.1"), any(Supplier.class));
     }
 
     @Test

@@ -48,6 +48,9 @@ class ScheduleProcedureRequestServiceTest {
     @Mock
     private BusinessMetrics businessMetrics;
 
+    @Mock
+    private com.consultafacil.application.service.appointment.AppointmentAvailabilityValidator availabilityValidator;
+
     private ScheduleProcedureRequestService service;
 
     private User patientUser;
@@ -63,7 +66,8 @@ class ScheduleProcedureRequestServiceTest {
                 procedureRequestRepository,
                 appointmentRepository,
                 patientProfileRepository,
-                businessMetrics
+                businessMetrics,
+                availabilityValidator
         );
 
         patientUser = User.builder()

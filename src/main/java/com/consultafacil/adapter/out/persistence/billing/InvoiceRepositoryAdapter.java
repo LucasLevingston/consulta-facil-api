@@ -29,4 +29,9 @@ public class InvoiceRepositoryAdapter implements InvoiceRepositoryPort {
 
     @Override
     public List<Invoice> findAll() { return invoiceRepository.findAll(); }
+
+    @Override
+    public List<Invoice> findByPayerId(String payerId) {
+        return invoiceRepository.findByPaymentPayerIdOrderByCreatedAtDesc(payerId);
+    }
 }

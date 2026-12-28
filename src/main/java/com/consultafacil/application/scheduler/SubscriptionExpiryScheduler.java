@@ -32,6 +32,9 @@ public class SubscriptionExpiryScheduler {
             "clinic-monthly", "Plano Clínica Mensal",
             "clinic-yearly",  "Plano Clínica Anual");
 
+    /** Time a recurring subscription waits for its renewal charge before expiring. */
+    private static final int RENEWAL_GRACE_DAYS = 3;
+
     @Scheduled(cron = "0 0 * * * *")
     @Transactional
     public void expireSubscriptions() {
@@ -40,12 +43,20 @@ public class SubscriptionExpiryScheduler {
 
         log.info("[SubscriptionExpiry] Expiring {} subscription(s)", expired.size());
         for (Subscription subscription : expired) {
-            subscription.setStatus(SubscriptionStatus.EXPIRED);
+            if (isAwaitingRenewal(subscription)) continue;
+            subscription.setStatus(subscription.isCancelAtPeriodEnd()
+                    ? SubscriptionStatus.CANCELLED : SubscriptionStatus.EXPIRED);
             subscriptionRepository.save(subscription);
             log.info("[SubscriptionExpiry] Subscription {} expired for userId={}",
                 subscription.getId(), subscription.getUser().getId());
             sendExpiryEmail(subscription);
         }
+    }
+
+    private boolean isAwaitingRenewal(Subscription subscription) {
+        return !subscription.isCancelAtPeriodEnd()
+                && subscription.getMpPreapprovalId() != null
+                && subscription.getExpiresAt().isAfter(LocalDateTime.now().minusDays(RENEWAL_GRACE_DAYS));
     }
 
     private void sendExpiryEmail(Subscription subscription) {

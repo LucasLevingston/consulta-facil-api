@@ -1,5 +1,8 @@
 package com.consultafacil.application.service.appointment;
 
+import com.consultafacil.domain.entity.Clinic;
+import com.consultafacil.domain.entity.ClinicReceptionist;
+import java.util.List;
 import com.consultafacil.api.dto.appointment.CreateWalkInAppointmentDTO;
 import com.consultafacil.domain.entity.ProfessionalProfile;
 import com.consultafacil.domain.entity.User;
@@ -48,14 +51,31 @@ class WalkInAppointmentServiceAuthorizationTest extends WalkInAppointmentService
     }
 
     @Test
-    void create_receptionist_anyProfessional_succeeds() {
+    void create_receptionist_professionalOfOwnClinic_succeeds() {
         User receptionist = User.builder().id("rec-1").role(UserRole.RECEPTIONIST).build();
         when(userRepository.findById("rec-1")).thenReturn(Optional.of(receptionist));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
         when(patientProfileRepository.findById("patprof-1")).thenReturn(Optional.of(patient));
 
+        when(clinicReceptionistRepository.findByUserId("rec-1")).thenReturn(List.of(
+                ClinicReceptionist.builder().clinic(Clinic.builder().id("clinic-1").build()).build()));
+        when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1"))
+                .thenReturn(true);
+
         service.create("rec-1", buildDTO("patprof-1", null, null));
 
         verify(appointmentRepository).save(any());
+    }
+
+    @Test
+    void create_receptionist_professionalOfAnotherClinic_throwsAccessDenied() {
+        User receptionist = User.builder().id("rec-1").role(UserRole.RECEPTIONIST).build();
+        when(userRepository.findById("rec-1")).thenReturn(Optional.of(receptionist));
+        when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
+        when(clinicReceptionistRepository.findByUserId("rec-1")).thenReturn(List.of(
+                ClinicReceptionist.builder().clinic(Clinic.builder().id("clinic-2").build()).build()));
+
+        assertThatThrownBy(() -> service.create("rec-1", buildDTO("patprof-1", null, null)))
+                .isInstanceOf(AccessDeniedException.class);
     }
 }

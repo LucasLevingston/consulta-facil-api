@@ -74,7 +74,7 @@ abstract class PatientProfileControllerTestBase {
         userRepository.saveAndFlush(doctorUser);
 
         ProfessionalProfile profile = ProfessionalProfile.builder()
-                .user(doctorUser).specialty(Specialty.CARDIOLOGIA).licenseNumber("CRM-SP-99999").build();
+                .user(doctorUser).specialty(Specialty.CARDIOLOGIA).licenseNumber("CRM-SP-99999").status(com.consultafacil.domain.enums.ProfessionalProfileStatus.ACTIVE).build();
         professionalProfileId = professionalProfileRepository.saveAndFlush(profile).getId();
         doctorToken = loginAndGetToken("doctor@example.com", "doctor123");
     }

@@ -16,6 +16,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Stri
     Optional<Subscription> findByMpPreferenceId(String preferenceId);
     Optional<Subscription> findByMpPaymentId(String paymentId);
     Optional<Subscription> findByMpPreapprovalId(String mpPreapprovalId);
+    Optional<Subscription> findByPendingCheckoutPreapprovalId(String preapprovalId);
 
     @Query("SELECT s FROM Subscription s WHERE s.status = 'ACTIVE' AND s.expiresAt < :now")
     List<Subscription> findActiveExpiredBefore(@Param("now") LocalDateTime now);

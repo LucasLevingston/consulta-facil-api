@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.subscription;
 
+import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.application.port.in.coupon.RecordCouponUseUseCase;
 import com.consultafacil.domain.entity.Plan;
 import com.consultafacil.domain.entity.Subscription;
@@ -22,6 +23,7 @@ import org.mockito.quality.Strictness;
 import java.math.BigDecimal;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -37,6 +39,8 @@ class SubscriptionPreapprovalWebhookHandlerTest {
     @Mock RecordCouponUseUseCase couponUseCase;
     @Mock SubscriptionSellerSaleLinker sellerSaleLinker;
     @Mock SubscriptionPaymentRecorder paymentRecorder;
+
+    @Mock SubscriptionPreapprovalCanceller preapprovalCanceller;
 
     @InjectMocks SubscriptionPreapprovalWebhookHandler handler;
 
@@ -59,17 +63,18 @@ class SubscriptionPreapprovalWebhookHandlerTest {
     }
 
     @Test
-    void execute_mpClientFails_exceptionIsCaughtAndDoesNotPropagate() {
-        // PreapprovalClient.get() will throw without real MP credentials — exception is caught
-        handler.execute("preapproval-not-found");
-        // No exception propagated; just ensure no repository call
+    void execute_mpClientFails_propagatesSoTheWebhookIsRetried() {
+        // PreapprovalClient.get() throws without real MP credentials
+        assertThatThrownBy(() -> handler.execute("preapproval-not-found"))
+                .isInstanceOf(MercadoPagoLookupException.class);
         verify(subscriptionRepository, never()).save(any());
     }
 
     @Test
-    void execute_subscriptionNotInDb_logsWarnAndDoesNotSave() {
-        // Real PreapprovalClient will fail; the whole execute is wrapped in try-catch
-        handler.execute("pa-unknown");
+    void execute_subscriptionNotInDb_lookupFailureDoesNotSave() {
+        // Real PreapprovalClient fails before the repository is read
+        assertThatThrownBy(() -> handler.execute("pa-unknown"))
+                .isInstanceOf(MercadoPagoLookupException.class);
         verify(subscriptionRepository, never()).save(any());
     }
 
@@ -81,14 +86,11 @@ class SubscriptionPreapprovalWebhookHandlerTest {
                 .status(SubscriptionStatus.ACTIVE)
                 .build();
 
-        // We stub subscriptionRepository before MP call; MP call will still throw
-        // but exception is caught → verify on subscriptionRepository.findByMpPreapprovalId
-        // won't be called since MP throws first. Verify no save happens.
         when(subscriptionRepository.findByMpPreapprovalId("pa-cancel")).thenReturn(Optional.of(sub));
 
-        handler.execute("pa-cancel");
+        assertThatThrownBy(() -> handler.execute("pa-cancel"))
+                .isInstanceOf(MercadoPagoLookupException.class);
 
-        // MP network failure is swallowed; no save should happen
         verify(subscriptionRepository, never()).save(any());
     }
 
@@ -105,8 +107,8 @@ class SubscriptionPreapprovalWebhookHandlerTest {
         when(subscriptionRepository.findByMpPreapprovalId("pa-1")).thenReturn(Optional.of(sub));
         when(planRepository.findBySlug("monthly")).thenReturn(Optional.of(plan));
 
-        // MP network failure is caught; no recordCouponUse since we never reach activate
-        handler.execute("pa-1");
+        assertThatThrownBy(() -> handler.execute("pa-1"))
+                .isInstanceOf(MercadoPagoLookupException.class);
 
         verify(couponUseCase, never()).execute(anyString(), anyString(), anyString(), any(BigDecimal.class));
     }

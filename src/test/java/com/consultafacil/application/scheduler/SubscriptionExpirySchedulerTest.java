@@ -16,6 +16,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -87,5 +88,35 @@ class SubscriptionExpirySchedulerTest {
         scheduler.expireSubscriptions();
 
         verify(subscriptionRepository).save(argThat(s -> s.getStatus() == SubscriptionStatus.EXPIRED));
+    }
+
+    private Subscription lapsed(int hoursAgo, boolean cancelAtPeriodEnd) {
+        Subscription sub = Subscription.builder()
+                .id("sub-3")
+                .user(User.builder().id("u3").email("c@test.com").name("Ana").build())
+                .planId("monthly")
+                .status(SubscriptionStatus.ACTIVE)
+                .mpPreapprovalId("pa-3")
+                .cancelAtPeriodEnd(cancelAtPeriodEnd)
+                .expiresAt(LocalDateTime.now().minusHours(hoursAgo))
+                .build();
+        when(subscriptionRepository.findActiveExpiredBefore(any())).thenReturn(List.of(sub));
+        scheduler.expireSubscriptions();
+        return sub;
+    }
+
+    @Test
+    void expireSubscriptions_cancelAtPeriodEnd_becomesCancelled() {
+        assertEquals(SubscriptionStatus.CANCELLED, lapsed(1, true).getStatus());
+    }
+
+    @Test
+    void expireSubscriptions_recurring_waitsForTheRenewalCharge() {
+        assertEquals(SubscriptionStatus.ACTIVE, lapsed(1, false).getStatus());
+    }
+
+    @Test
+    void expireSubscriptions_recurring_expiresAfterTheGracePeriod() {
+        assertEquals(SubscriptionStatus.EXPIRED, lapsed(100, false).getStatus());
     }
 }
