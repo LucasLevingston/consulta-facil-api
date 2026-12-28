@@ -2,7 +2,7 @@
 
 help:
 	@echo ""
-	@echo "  Consulta Fácil — API (Spring Boot 3 / Java 17 / Gradle)"
+	@echo "  Saúde Fácil — API (Spring Boot 3 / Java 17 / Gradle)"
 	@echo ""
 	@echo "  Desenvolvimento"
 	@echo "    make run         Sobe a API localmente (porta 8080)"
