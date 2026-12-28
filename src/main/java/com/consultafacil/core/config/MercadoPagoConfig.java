@@ -39,6 +39,16 @@ public class MercadoPagoConfig {
         return publicApiUrl.replaceAll("/+$", "") + appointmentNotificationPath;
     }
 
+    /** Off by default: appointment payments land in the platform account and there is no transfer to the professional. */
+    @Value("${mercadopago.appointment-payments-enabled:false}")
+    private boolean appointmentPaymentsEnabled;
+
+    public void requireAppointmentPaymentsEnabled() {
+        if (!appointmentPaymentsEnabled) {
+            throw new ServiceUnavailableException("Pagamento online de consultas indisponível");
+        }
+    }
+
     public void requireConfigured() {
         if (accessToken == null || accessToken.isBlank() || PLACEHOLDER_TOKEN.equals(accessToken)) {
             throw new ServiceUnavailableException(
