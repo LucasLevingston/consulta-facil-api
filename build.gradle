@@ -118,6 +118,9 @@ jacoco {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	testLogging {
+		exceptionFormat = 'full'
+	}
 	// Tests build appointment times with LocalDateTime.now(): same zone as the business clock
 	systemProperty 'user.timezone', 'America/Fortaleza'
 	finalizedBy jacocoTestReport
