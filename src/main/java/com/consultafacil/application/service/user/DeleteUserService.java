@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.user;
 
+import com.consultafacil.application.service.subscription.SubscriptionAccountCloser;
 import com.consultafacil.application.port.in.user.DeleteUserUseCase;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.User;
@@ -15,12 +16,14 @@ import java.time.LocalDateTime;
 public class DeleteUserService implements DeleteUserUseCase {
 
     private final UserRepositoryPort userRepository;
+    private final SubscriptionAccountCloser subscriptionCloser;
 
     @Override
     @Transactional
     public void execute(String id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User", id));
+        subscriptionCloser.close(user.getId());
         anonymize(user);
         userRepository.save(user);
     }
