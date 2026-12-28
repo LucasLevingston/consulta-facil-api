@@ -63,6 +63,12 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     }
 
     @Override
+    public boolean existsOpenOrRecentForUser(String userId, LocalDateTime since,
+                                             List<AppointmentStatus> openStatuses) {
+        return appointmentRepository.existsOpenOrRecentForUser(userId, since, openStatuses);
+    }
+
+    @Override
     public boolean existsCareRelationshipBetweenUsers(String professionalUserId, String patientUserId) {
         return appointmentRepository.countNonCancelledBetweenUsers(
                 professionalUserId, patientUserId, AppointmentStatus.CANCELED, AppointmentSource.WALK_IN) > 0;

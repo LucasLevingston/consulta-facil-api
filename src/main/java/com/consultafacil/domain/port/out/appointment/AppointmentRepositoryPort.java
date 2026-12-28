@@ -39,6 +39,12 @@ public interface AppointmentRepositoryPort {
      */
     boolean existsCareRelationshipBetweenUsers(String professionalUserId, String patientUserId);
 
+    /**
+     * True when the user, as patient or as professional, has an appointment scheduled from
+     * {@code since} on, or one in any of the {@code openStatuses} whatever its date.
+     */
+    boolean existsOpenOrRecentForUser(String userId, LocalDateTime since, List<AppointmentStatus> openStatuses);
+
     List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetween(
             String professionalId, AppointmentStatus status, LocalDateTime start, LocalDateTime end);
 
