@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web
-  namespace: consulta-facil
+  namespace: saude-facil
   labels:
     app: web
 spec:
@@ -34,10 +34,10 @@ spec:
             - name: NODE_ENV
               value: "production"
             - name: NEXT_PUBLIC_API_URL
-              value: "https://consulta-facil.com/v1"
+              value: "https://app.example.com/v1"
           envFrom:
             - secretRef:
-                name: consulta-facil-secrets
+                name: saude-facil-secrets
           resources:
             requests:
               cpu: "100m"
