@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.appointment;
 
+import com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort;
 import com.saudefacil.api.dto.appointment.AppointmentResponseDTO;
 import com.saudefacil.application.port.in.appointment.RescheduleAppointmentUseCase;
 import com.saudefacil.application.port.in.command.RescheduleAppointmentCommand;
@@ -18,6 +19,7 @@ public class RescheduleAppointmentService implements RescheduleAppointmentUseCas
     private final AppointmentRepositoryPort appointmentRepository;
     private final OwnershipValidator ownershipValidator;
     private final AppointmentAvailabilityValidator availabilityValidator;
+    private final AppointmentNotificationPort appointmentNotification;
 
     @Override
     @Transactional
@@ -36,7 +38,9 @@ public class RescheduleAppointmentService implements RescheduleAppointmentUseCas
 
         appointment.reschedule(command.newScheduledAt(), command.newReason());
 
-        return toResponseDTO(appointmentRepository.save(appointment));
+        Appointment saved = appointmentRepository.save(appointment);
+        appointmentNotification.notifyRescheduled(saved);
+        return toResponseDTO(saved);
     }
 
     // --- backward-compat bridge used by tests that still build the old DTO ---

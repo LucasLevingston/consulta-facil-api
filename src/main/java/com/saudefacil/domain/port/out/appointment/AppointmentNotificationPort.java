@@ -9,4 +9,6 @@ public interface AppointmentNotificationPort {
     void notifyConfirmed(Appointment appointment);
 
     void notifyCanceled(Appointment appointment);
+
+    void notifyRescheduled(Appointment appointment);
 }

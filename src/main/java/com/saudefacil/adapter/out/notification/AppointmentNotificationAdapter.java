@@ -120,6 +120,21 @@ public class AppointmentNotificationAdapter implements AppointmentNotificationPo
         ));
     }
 
+    @Override
+    public void notifyRescheduled(Appointment appointment) {
+        String patientName = appointment.getPatient().getUser().getName();
+        String professionalName = appointment.getProfessional().getUser().getName();
+        String dateStr = appointment.getScheduledAt().format(FMT);
+
+        saveNotification(appointment.getPatient().getUser(), NotificationType.GENERAL,
+                "Consulta remarcada",
+                "Sua consulta com " + professionalName + " foi remarcada para " + dateStr + ".");
+
+        saveNotification(appointment.getProfessional().getUser(), NotificationType.GENERAL,
+                "Consulta remarcada",
+                "A consulta com " + patientName + " foi remarcada para " + dateStr + ".");
+    }
+
     private void saveNotification(User user, NotificationType type, String title, String message) {
         try {
             notificationRepository.save(Notification.builder()
