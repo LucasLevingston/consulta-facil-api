@@ -50,6 +50,11 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
 
         String appointmentId = externalRef.split("\\|")[1];
 
+        if ("refunded".equals(payment.getStatus()) || "charged_back".equals(payment.getStatus())) {
+            markRefunded(appointmentId, paymentId);
+            return;
+        }
+
         if (!"approved".equals(payment.getStatus())) {
             log.info("Pagamento {} status {} para consulta {} — sem mudança", paymentId, payment.getStatus(), appointmentId);
             businessMetrics.recordPaymentFailed();
@@ -86,6 +91,17 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
             log.info("Consulta {} marcada como PAID via pagamento {}", appointmentId, paymentId);
             publishPaymentSucceeded(appointment, paymentId);
         });
+    }
+
+    /** Only the payment that paid the appointment can undo it. */
+    private void markRefunded(String appointmentId, String paymentId) {
+        appointmentRepository.findById(appointmentId)
+                .filter(appointment -> paymentId.equals(appointment.getPaymentId()))
+                .ifPresent(appointment -> {
+                    appointment.setPaymentStatus(AppointmentPaymentStatus.REFUNDED);
+                    appointmentRepository.save(appointment);
+                    log.info("[PaymentWebhook] Appointment {} marked REFUNDED (payment {})", appointmentId, paymentId);
+                });
     }
 
     private Payment fetchPayment(long paymentId) {
