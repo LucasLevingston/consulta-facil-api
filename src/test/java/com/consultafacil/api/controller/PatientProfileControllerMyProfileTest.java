@@ -47,4 +47,33 @@ class PatientProfileControllerMyProfileTest extends PatientProfileControllerTest
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.occupation", equalTo("Software Engineer")));
     }
+
+    @Test
+    void testUpdateMyProfilePersistsEveryFieldOfTheForm() throws Exception {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("phone", "85977776666");
+        updates.put("birthDate", "1990-05-15");
+        updates.put("gender", "FEMALE");
+        updates.put("address", "Avenida Central, 500");
+        updates.put("emergencyContactName", "Maria");
+        updates.put("emergencyContactNumber", "85966665555");
+        updates.put("allergies", "Penicilina");
+        updates.put("privacyConsent", true);
+
+        mockMvc.perform(put("/patients/me")
+                .header("Authorization", "Bearer " + patientToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updates)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/patients/me")
+                .header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phone", equalTo("85977776666")))
+                .andExpect(jsonPath("$.birthDate", equalTo("1990-05-15")))
+                .andExpect(jsonPath("$.gender", equalTo("FEMALE")))
+                .andExpect(jsonPath("$.address", equalTo("Avenida Central, 500")))
+                .andExpect(jsonPath("$.emergencyContactName", equalTo("Maria")))
+                .andExpect(jsonPath("$.allergies").doesNotExist());
+    }
 }

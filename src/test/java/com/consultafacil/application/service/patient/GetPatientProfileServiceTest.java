@@ -38,7 +38,8 @@ class GetPatientProfileServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GetPatientProfileService(patientProfileRepository, userRepository, patientProfileMapper);
+        service = new GetPatientProfileService(patientProfileRepository, userRepository, patientProfileMapper,
+                org.mockito.Mockito.mock(PatientProfileDetails.class));
     }
 
     @Test

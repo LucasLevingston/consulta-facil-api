@@ -36,6 +36,9 @@ class UpdatePatientProfileServiceTest {
     @Mock
     PatientProfileMapper patientProfileMapper;
 
+    @Mock
+    PatientProfileDetails details;
+
     @InjectMocks
     UpdatePatientProfileService service;
 

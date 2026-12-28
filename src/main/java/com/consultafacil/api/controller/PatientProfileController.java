@@ -84,7 +84,7 @@ public class PatientProfileController {
     @PreAuthorize("@carePolicy.canManagePatientProfile(authentication)")
     @Operation(summary = "Get my patient profile")
     public ResponseEntity<?> getMyProfile() {
-        return ResponseEntity.ok(getPatientProfile.execute(SecurityUtils.getCurrentUserId()));
+        return ResponseEntity.ok(getPatientProfile.executeOwn(SecurityUtils.getCurrentUserId()));
     }
 
     @GetMapping("/{userId}")

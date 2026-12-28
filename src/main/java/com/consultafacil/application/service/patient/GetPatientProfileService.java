@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @Slf4j
@@ -21,6 +22,7 @@ public class GetPatientProfileService implements GetPatientProfileUseCase {
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final UserRepositoryPort userRepository;
     private final PatientProfileMapper mapper;
+    private final PatientProfileDetails details;
 
     @Override
     @Transactional(readOnly = true)
@@ -34,5 +36,14 @@ public class GetPatientProfileService implements GetPatientProfileUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Patient profile not found for user: " + userId));
 
         return mapper.toResponseMap(user, patientProfile);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Object> executeOwn(String userId) {
+        Map<String, Object> response = new HashMap<>(execute(userId));
+        patientProfileRepository.findByUserId(userId)
+                .ifPresent(profile -> details.addOwnFields(profile, response));
+        return response;
     }
 }
