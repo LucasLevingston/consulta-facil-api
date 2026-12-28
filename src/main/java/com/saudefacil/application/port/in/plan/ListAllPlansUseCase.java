@@ -1,0 +1,10 @@
+package com.saudefacil.application.port.in.plan;
+
+import com.saudefacil.api.dto.plan.PlanResponseDTO;
+
+import java.util.List;
+
+public interface ListAllPlansUseCase {
+
+    List<PlanResponseDTO> execute();
+}
