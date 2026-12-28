@@ -36,7 +36,7 @@ public class WhatsAppService {
             return;
         }
 
-        String normalizedPhone = toPhone.startsWith("+") ? toPhone : "+" + toPhone;
+        String normalizedPhone = PhoneNumberUtils.toE164(toPhone);
         String url = "https://api.twilio.com/2010-04-01/Accounts/" + accountSid + "/Messages.json";
 
         String credentials = Base64.getEncoder().encodeToString((accountSid + ":" + authToken).getBytes());

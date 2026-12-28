@@ -1,5 +1,6 @@
 package com.saudefacil.adapter.out.persistence.user;
 
+import java.util.Collection;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
@@ -77,5 +78,10 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     @Override
     public List<User> findByCreatedAtBeforeAndDeletedAtIsNull(LocalDateTime cutoff) {
         return userRepository.findByCreatedAtBeforeAndDeletedAtIsNull(cutoff);
+    }
+
+    @Override
+    public List<User> findByPhoneIn(Collection<String> phones) {
+        return userRepository.findByPhoneIn(phones);
     }
 }

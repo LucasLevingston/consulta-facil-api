@@ -1,4 +1,5 @@
 package com.saudefacil.application.service.whatsapp;
+import com.saudefacil.domain.entity.User;
 import java.time.Clock;
 import com.saudefacil.application.service.ai.AnthropicMessagesClient;
 
@@ -47,7 +48,9 @@ public class WhatsAppAgentService implements WhatsAppWebhookUseCase {
             return "Desculpe, o assistente de IA está temporariamente indisponível.";
         }
 
-        String userId = userRepository.findByPhone(phone).map(u -> u.getId()).orElse(null);
+        // A number shared by several accounts does not identify anyone.
+        List<User> owners = userRepository.findByPhoneIn(PhoneNumberUtils.storedForms(phone));
+        String userId = owners.size() == 1 ? owners.get(0).getId() : null;
         WhatsAppConversation conversation = conversationRepository.findByPhoneNumber(phone)
                 .orElseGet(() -> WhatsAppConversation.builder().phoneNumber(phone).build());
 

@@ -1,5 +1,6 @@
 package com.saudefacil.domain.port.out.user;
 
+import java.util.Collection;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.UserRole;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,8 @@ public interface UserRepositoryPort {
     boolean existsByCpf(String cpf);
 
     Optional<User> findByPhone(String phone);
+
+    List<User> findByPhoneIn(Collection<String> phones);
 
     Optional<User> findByGoogleId(String googleId);
 
