@@ -1,7 +1,13 @@
 package com.consultafacil.application.service.examrequest;
 
 import com.consultafacil.api.dto.exam.ExamRequestResponseDTO;
+import com.consultafacil.core.exception.ResourceNotFoundException;
+import com.consultafacil.core.security.OwnershipValidator;
+import com.consultafacil.domain.entity.Appointment;
+import com.consultafacil.domain.enums.UserRole;
+import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.consultafacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
+import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import com.consultafacil.application.port.in.examrequest.GetExamsByAppointmentUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,9 +20,18 @@ import java.util.List;
 public class GetExamsByAppointmentService implements GetExamsByAppointmentUseCase {
 
     private final ExamRequestRepositoryPort examRequestRepository;
+    private final AppointmentRepositoryPort appointmentRepository;
+    private final UserRepositoryPort userRepository;
+    private final OwnershipValidator ownershipValidator;
 
+    @Override
     @Transactional(readOnly = true)
-    public List<ExamRequestResponseDTO> execute(String appointmentId) {
+    public List<ExamRequestResponseDTO> execute(String appointmentId, String authenticatedUserId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment", appointmentId));
+        if (!isAdmin(authenticatedUserId)) {
+            ownershipValidator.verifyAppointmentAccess(appointment, authenticatedUserId);
+        }
         return examRequestRepository.findByAppointmentId(appointmentId).stream()
                 .map(e -> ExamRequestResponseDTO.builder()
                         .id(e.getId())
@@ -35,5 +50,11 @@ public class GetExamsByAppointmentService implements GetExamsByAppointmentUseCas
                         .updatedAt(e.getUpdatedAt())
                         .build())
                 .toList();
+    }
+
+    private boolean isAdmin(String userId) {
+        return userRepository.findById(userId)
+                .map(u -> u.getRole() == UserRole.ADMIN)
+                .orElse(false);
     }
 }

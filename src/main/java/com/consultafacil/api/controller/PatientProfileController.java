@@ -65,7 +65,7 @@ public class PatientProfileController {
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
 
     @GetMapping("/professional/{userId}")
-    @PreAuthorize("@carePolicy.canViewPatientProfile(authentication)")
+    @PreAuthorize("@carePolicy.canViewProfessionalPatientList(authentication, #userId)")
     @Operation(summary = "List professional's patients")
     public ResponseEntity<Page<PatientSummaryDTO>> getProfessionalPatients(
             @PathVariable String userId,
@@ -103,14 +103,14 @@ public class PatientProfileController {
     }
 
     @GetMapping("/{userId}/medical-records")
-    @PreAuthorize("@carePolicy.canViewPatientMedicalRecords(authentication)")
+    @PreAuthorize("@carePolicy.canViewPatientMedicalRecords(authentication, #userId)")
     @Operation(summary = "Get patient medical records")
     public ResponseEntity<?> getPatientMedicalRecords(@PathVariable String userId) {
         return ResponseEntity.ok(getPatientMedicalRecords.execute(userId));
     }
 
     @PutMapping("/{userId}/medical-records")
-    @PreAuthorize("@carePolicy.canManagePatientProfile(authentication)")
+    @PreAuthorize("@carePolicy.canUpdatePatientMedicalRecords(authentication, #userId)")
     @Operation(summary = "Update patient medical records")
     public ResponseEntity<?> updatePatientMedicalRecords(
             @PathVariable String userId, @RequestBody Map<String, Object> updates) {

@@ -152,4 +152,60 @@ class PrescriptionControllerIntegrationTest extends PrescriptionControllerTestBa
         mockMvc.perform(get("/prescriptions/any-id/download"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void download_ownerPatient_redirectsToPdf() throws Exception {
+        String rxId = issuePrescriptionAndGetId();
+
+        mockMvc.perform(get("/prescriptions/" + rxId + "/download")
+                        .header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isFound());
+    }
+
+    @Test
+    void download_issuingProfessional_redirectsToPdf() throws Exception {
+        String rxId = issuePrescriptionAndGetId();
+
+        mockMvc.perform(get("/prescriptions/" + rxId + "/download")
+                        .header("Authorization", "Bearer " + professionalToken))
+                .andExpect(status().isFound());
+    }
+
+    @Test
+    void download_otherPatient_forbidden() throws Exception {
+        String rxId = issuePrescriptionAndGetId();
+        String otherToken = otherPatientToken();
+
+        mockMvc.perform(get("/prescriptions/" + rxId + "/download")
+                        .header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void listByAppointment_otherPatient_forbidden() throws Exception {
+        issuePrescriptionAndGetId();
+        String otherToken = otherPatientToken();
+
+        mockMvc.perform(get("/prescriptions/appointment/" + appointmentId)
+                        .header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isForbidden());
+    }
+
+    private String issuePrescriptionAndGetId() throws Exception {
+        IssuePrescriptionRequest req = new IssuePrescriptionRequest(
+                appointmentId, "Dipirona 500mg", null, null);
+        String resp = mockMvc.perform(post("/prescriptions")
+                        .header("Authorization", "Bearer " + professionalToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(resp).get("id").asText();
+    }
+
+    private String otherPatientToken() throws Exception {
+        registerUser("Other Patient", "presc-other@example.com", "prescoth1",
+                "52233344455", "11999993333");
+        return loginAndGetToken("presc-other@example.com", "prescoth1");
+    }
 }

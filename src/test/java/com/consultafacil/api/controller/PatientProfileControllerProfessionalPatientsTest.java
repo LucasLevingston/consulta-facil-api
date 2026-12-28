@@ -55,18 +55,20 @@ class PatientProfileControllerProfessionalPatientsTest extends PatientProfileCon
     }
 
     @Test
-    void testGetProfessionalPatients_unknownUserId_returns404() throws Exception {
+    void testGetProfessionalPatients_unknownUserId_returnsForbidden() throws Exception {
+        // Ownership is checked before lookup: a professional may only list their own user id.
         mockMvc.perform(get("/patients/professional/non-existent-user-id")
                 .header("Authorization", "Bearer " + doctorToken)
                 .param("page", "0").param("size", "10"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void testGetProfessionalPatients_withProfileIdInsteadOfUserId_returns404() throws Exception {
+    void testGetProfessionalPatients_withProfileIdInsteadOfUserId_returnsForbidden() throws Exception {
+        // Profile id is not the caller's user id, so the ownership check denies it before lookup.
         mockMvc.perform(get("/patients/professional/" + professionalProfileId)
                 .header("Authorization", "Bearer " + doctorToken)
                 .param("page", "0").param("size", "10"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
     }
 }

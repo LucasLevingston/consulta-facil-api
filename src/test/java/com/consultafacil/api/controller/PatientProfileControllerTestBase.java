@@ -1,6 +1,8 @@
 package com.consultafacil.api.controller;
 
 import com.consultafacil.ConsultaFacilApplication;
+import com.consultafacil.api.dto.appointment.CancelAppointmentDTO;
+import com.consultafacil.api.dto.appointment.CreateAppointmentDTO;
 import com.consultafacil.api.dto.auth.LoginRequestDTO;
 import com.consultafacil.api.dto.user.CreateUserDTO;
 import com.consultafacil.domain.entity.ProfessionalProfile;
@@ -21,8 +23,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(classes = ConsultaFacilApplication.class)
@@ -73,6 +77,32 @@ abstract class PatientProfileControllerTestBase {
                 .user(doctorUser).specialty(Specialty.CARDIOLOGIA).licenseNumber("CRM-SP-99999").build();
         professionalProfileId = professionalProfileRepository.saveAndFlush(profile).getId();
         doctorToken = loginAndGetToken("doctor@example.com", "doctor123");
+    }
+
+    /** Creates an appointment between the patient and the doctor (status PENDING); returns its id. */
+    protected String bookAppointmentWithDoctor() throws Exception {
+        CreateAppointmentDTO dto = CreateAppointmentDTO.builder()
+                .professionalId(professionalProfileId)
+                .scheduledAt(LocalDateTime.now().plusDays(5))
+                .reason("Consulta de rotina").build();
+        String resp = mockMvc.perform(post("/appointments")
+                .header("Authorization", "Bearer " + patientToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(resp).get("id").asText();
+    }
+
+    /** Cancels an appointment as the patient (status becomes CANCELED). */
+    protected void cancelAppointmentAsPatient(String appointmentId) throws Exception {
+        CancelAppointmentDTO cancel = CancelAppointmentDTO.builder()
+                .cancellationReason("Paciente não pode comparecer").build();
+        mockMvc.perform(put("/appointments/" + appointmentId + "/cancel")
+                .header("Authorization", "Bearer " + patientToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cancel)))
+                .andExpect(status().isOk());
     }
 
     protected String loginAndGetToken(String email, String password) throws Exception {

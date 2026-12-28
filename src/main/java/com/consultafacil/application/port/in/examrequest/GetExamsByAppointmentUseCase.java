@@ -6,5 +6,5 @@ import java.util.List;
 
 public interface GetExamsByAppointmentUseCase {
 
-    List<ExamRequestResponseDTO> execute(String appointmentId);
+    List<ExamRequestResponseDTO> execute(String appointmentId, String authenticatedUserId);
 }

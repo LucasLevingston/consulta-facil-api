@@ -57,6 +57,12 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     }
 
     @Override
+    public boolean existsNonCancelledAppointmentBetweenUsers(String professionalUserId, String patientUserId) {
+        return appointmentRepository.countNonCancelledBetweenUsers(
+                professionalUserId, patientUserId, AppointmentStatus.CANCELED) > 0;
+    }
+
+    @Override
     public List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetween(
             String professionalId, AppointmentStatus status, LocalDateTime start, LocalDateTime end) {
         return appointmentRepository.findByProfessionalIdAndStatusAndScheduledAtBetween(

@@ -102,7 +102,7 @@ abstract class PrescriptionControllerTestBase {
         appointmentId = appointmentRepository.saveAndFlush(appointment).getId();
     }
 
-    private String registerUser(String name, String email, String password,
+    protected String registerUser(String name, String email, String password,
                                 String cpf, String phone) throws Exception {
         CreateUserDTO dto = CreateUserDTO.builder()
                 .name(name).email(email).password(password).cpf(cpf)

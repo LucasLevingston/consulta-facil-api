@@ -1,6 +1,7 @@
 package com.consultafacil.core.security;
 
 import com.consultafacil.domain.enums.UserRole;
+import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 public class CarePolicy {
 
     private final RoleAuthorizationChecker checker;
+    private final AppointmentRepositoryPort appointmentRepository;
 
     // ── Clinics ──────────────────────────────────────────────────────────
     public boolean canManageClinic(Authentication auth) {
@@ -38,17 +40,27 @@ public class CarePolicy {
     }
 
     // ── Patients ──────────────────────────────────────────────────────────
-    public boolean canViewPatientProfile(Authentication auth) {
-        return checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN);
+    /**
+     * A professional may list only their own patients (path user id must be the caller's);
+     * admin may list any professional's patients.
+     */
+    public boolean canViewProfessionalPatientList(Authentication auth, String professionalUserId) {
+        if (checker.is(auth, UserRole.ADMIN)) return true;
+        return checker.is(auth, UserRole.PROFESSIONAL)
+                && professionalUserId != null
+                && professionalUserId.equals(currentUserId(auth));
     }
 
-    public boolean canViewPatientProfileById(Authentication auth, String userId) {
-        if (checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN)) return true;
-        if (auth == null || !auth.isAuthenticated()) return false;
-        if (auth.getPrincipal() instanceof CustomUserDetails principal) {
-            return principal.getUserId().equals(userId);
-        }
-        return false;
+    /**
+     * Patient profile by user id: admin; the patient themself; or a professional with a
+     * non-cancelled appointment with that patient.
+     */
+    public boolean canViewPatientProfileById(Authentication auth, String patientUserId) {
+        if (checker.is(auth, UserRole.ADMIN)) return true;
+        String callerId = currentUserId(auth);
+        if (callerId == null) return false;
+        if (callerId.equals(patientUserId)) return true;
+        return checker.is(auth, UserRole.PROFESSIONAL) && hasCareLink(callerId, patientUserId);
     }
 
     public boolean canAdminListPatients(Authentication auth) {
@@ -59,8 +71,35 @@ public class CarePolicy {
         return checker.is(auth, UserRole.PATIENT);
     }
 
-    public boolean canViewPatientMedicalRecords(Authentication auth) {
-        return checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN);
+    public boolean canUpdatePatientMedicalRecords(Authentication auth, String patientUserId) {
+        return checker.is(auth, UserRole.PATIENT)
+                && auth.getPrincipal() instanceof CustomUserDetails principal
+                && principal.getUserId().equals(patientUserId);
+    }
+
+    /**
+     * Patient medical records: admin, or a professional with a non-cancelled appointment with
+     * that patient. Patients are not granted access to this endpoint, even for their own record.
+     */
+    public boolean canViewPatientMedicalRecords(Authentication auth, String patientUserId) {
+        if (checker.is(auth, UserRole.ADMIN)) return true;
+        String callerId = currentUserId(auth);
+        return checker.is(auth, UserRole.PROFESSIONAL)
+                && callerId != null
+                && hasCareLink(callerId, patientUserId);
+    }
+
+    private boolean hasCareLink(String professionalUserId, String patientUserId) {
+        return patientUserId != null
+                && appointmentRepository.existsNonCancelledAppointmentBetweenUsers(professionalUserId, patientUserId);
+    }
+
+    private static String currentUserId(Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()) return null;
+        if (auth.getPrincipal() instanceof CustomUserDetails principal) {
+            return principal.getUserId();
+        }
+        return null;
     }
 
     // ── Professional Services & Dependents ──────────────────────────────
