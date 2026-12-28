@@ -59,8 +59,9 @@ class WebhookIdempotencyTest {
 
         // First call: payment is PENDING → transitions to PAID → commission fires
         when(paymentRepository.findByGatewayPaymentId("GW-123")).thenReturn(Optional.of(pendingPayment));
+        Payment mp = approved("10.00");
         try (MockedConstruction<PaymentClient> mocked = mockConstruction(PaymentClient.class,
-                (client, ctx) -> when(client.get(anyLong())).thenReturn(approved("10.00")))) {
+                (client, ctx) -> when(client.get(anyLong())).thenReturn(mp))) {
             service.execute("GW-123");
 
             // Now payment is already PAID; second call should not trigger commission again
@@ -92,8 +93,9 @@ class WebhookIdempotencyTest {
 
         when(paymentRepository.findByGatewayPaymentId("GW-456")).thenReturn(Optional.of(pendingPayment));
 
+        Payment mp = approved("150.00");
         try (MockedConstruction<PaymentClient> ignored = mockConstruction(PaymentClient.class,
-                (client, ctx) -> when(client.get(anyLong())).thenReturn(approved("150.00")))) {
+                (client, ctx) -> when(client.get(anyLong())).thenReturn(mp))) {
             service.execute("GW-456");
         }
 
