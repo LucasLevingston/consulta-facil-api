@@ -67,6 +67,7 @@ public class SmtpEmailAdapter extends TemplatedEmailAdapter {
         props.put("mail.smtp.connectiontimeout", "5000");
         props.put("mail.smtp.timeout", "10000");
         props.put("mail.smtp.writetimeout", "10000");
+        props.put("mail.smtp.ssl.checkserveridentity", "true");
         if (port == IMPLICIT_TLS_PORT) {
             props.put("mail.smtp.ssl.enable", "true");
         }

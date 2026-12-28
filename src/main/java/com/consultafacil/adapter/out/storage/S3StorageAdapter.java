@@ -1,6 +1,7 @@
 package com.consultafacil.adapter.out.storage;
 
 import com.consultafacil.domain.port.out.StoragePort;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,6 +45,14 @@ public class S3StorageAdapter implements StoragePort {
 
     @Value("${aws.s3.public-base-url:}")
     private String publicBaseUrl = "";
+
+    /** Clinical files must never share a bucket that has public access. */
+    @PostConstruct
+    void checkBuckets() {
+        if (publicBucket.equals(bucketName)) {
+            throw new IllegalStateException("S3_PUBLIC_BUCKET não pode ser o mesmo bucket de AWS_S3_BUCKET");
+        }
+    }
 
     /** Private object: no ACL, so the bucket default (private) applies. */
     @Override

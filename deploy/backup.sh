@@ -21,4 +21,10 @@ r2 copy "/backups/$file" "r2:$bucket/postgres/"
 
 # Mantém 7 dias na VPS (no R2, use uma regra de ciclo de vida)
 find backups -name 'saude-facil-*.dump' -mtime +7 -delete
+
+# Avisa um monitor externo; se o aviso parar de chegar, o monitor alerta
+ping_url="$(env_get BACKUP_PING_URL)"
+if [ -n "$ping_url" ]; then
+  curl -fsS -m 10 --retry 3 -o /dev/null "$ping_url" || echo "AVISO: não foi possível avisar o monitor" >&2
+fi
 echo "Backup OK: $file"

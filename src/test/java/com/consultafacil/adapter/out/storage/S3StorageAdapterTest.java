@@ -286,6 +286,13 @@ class S3StorageAdapterTest {
     }
 
     @Test
+    void checkBuckets_rejectsSharingThePrivateBucket() {
+        ReflectionTestUtils.setField(adapter, "publicBucket", "test-bucket");
+
+        assertThatThrownBy(() -> adapter.checkBuckets()).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void publicKeyOf_awsUrl_returnsKey_andUnknownUrlIsNull() {
         assertThat(adapter.publicKeyOf(BUCKET_URL + "avatars/a.jpg")).isEqualTo("avatars/a.jpg");
         assertThat(adapter.publicKeyOf("")).isNull();

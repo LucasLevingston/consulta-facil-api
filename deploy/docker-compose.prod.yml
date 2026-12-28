@@ -62,11 +62,11 @@ services:
       S3_PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:?defina S3_PUBLIC_BUCKET no .env}
       S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:?defina S3_PUBLIC_BASE_URL no .env}
       # E-mail
-      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_HOST: ${SMTP_HOST:?defina SMTP_HOST no .env}
       SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USERNAME: ${SMTP_USERNAME:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:?defina SMTP_USERNAME no .env}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?defina SMTP_PASSWORD no .env}
+      MAIL_FROM: ${MAIL_FROM:?defina MAIL_FROM no .env}
       # Opcionais
       MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-}
@@ -123,7 +123,10 @@ services:
   redis:
     <<: *defaults
     image: redis:7-alpine
-    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-ttl", "--save", "", "--appendonly", "yes"]
+    # Persistido: os tokens revogados no logout precisam sobreviver a um reinício
+    volumes:
+      - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -133,5 +136,6 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
   caddy_data:
   caddy_config:

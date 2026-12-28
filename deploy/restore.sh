@@ -7,6 +7,7 @@ source ./lib.sh
 
 [ $# -eq 1 ] || { echo "Uso: $0 <arquivo.dump>" >&2; exit 1; }
 file="$(basename "$1")"
+umask 077
 mkdir -p backups
 [ -f "backups/$file" ] || r2 copy "r2:$(env_get BACKUP_R2_BUCKET)/postgres/$file" /backups/
 [ -f "backups/$file" ] || { echo "Arquivo não encontrado: $file" >&2; exit 1; }

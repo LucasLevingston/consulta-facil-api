@@ -1,6 +1,7 @@
 package com.consultafacil.application.service.user;
 
 import com.consultafacil.api.dto.user.UserResponseDTO;
+import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.UserRole;
@@ -132,6 +133,20 @@ class UploadAvatarServiceTest {
 
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo("u-5");
+    }
+
+    @Test
+    void execute_nonImage_isRejectedAndKeepsCurrentAvatar() {
+        when(userRepository.findById("u-7")).thenReturn(Optional.of(buildUserWithImage("u-7")));
+
+        for (String type : new String[]{"text/html", "image/svg+xml", null}) {
+            when(file.getContentType()).thenReturn(type);
+            assertThatThrownBy(() -> service.execute("u-7", file))
+                    .isInstanceOf(BadRequestException.class);
+        }
+
+        verify(storagePort, never()).deletePublic(any());
+        verify(userRepository, never()).save(any());
     }
 
     @Test

@@ -63,6 +63,10 @@ crontab -e    # e adicione (ajuste o caminho):
 # 30 3 * * * /home/SEU_USUARIO/consulta-facil-api/deploy/backup.sh >> /home/SEU_USUARIO/backup.log 2>&1
 ```
 
+O usuário do cron precisa rodar o Docker sem `sudo` (`sudo usermod -aG docker $USER` e entre de novo).
+
+**Alerta de falha:** o cron não avisa ninguém. Crie um monitor diário (ex.: healthchecks.io) e coloque a URL em `BACKUP_PING_URL`.
+
 No R2, crie uma regra de ciclo de vida no bucket de backup (ex.: apagar após 30 dias).
 
 **Restaurar:** `./restore.sh saude-facil-AAAAMMDDTHHMMSSZ.dump` (teste isso antes de precisar).
