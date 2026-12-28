@@ -1,0 +1,105 @@
+package com.saudefacil.application.service.subscription;
+
+import com.saudefacil.application.port.in.subscription.HandlePreapprovalWebhookUseCase;
+import com.saudefacil.application.port.in.coupon.RecordCouponUseUseCase;
+import com.saudefacil.core.exception.MercadoPagoLookupException;
+import com.saudefacil.domain.entity.Plan;
+import com.saudefacil.domain.entity.Subscription;
+import com.saudefacil.domain.enums.SubscriptionStatus;
+import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
+import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
+import com.mercadopago.client.preapproval.PreapprovalClient;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalWebhookUseCase {
+
+    private final SubscriptionRepositoryPort subscriptionRepository;
+    private final PlanRepositoryPort planRepository;
+    private final RecordCouponUseUseCase recordCouponUseUseCase;
+    private final SubscriptionSellerSaleLinker sellerSaleLinker;
+    private final SubscriptionPreapprovalCanceller preapprovalCanceller;
+
+    @Override
+    public void execute(String preapprovalId) {
+        String status = fetchStatus(preapprovalId);
+
+        subscriptionRepository.findByMpPreapprovalId(preapprovalId)
+                .or(() -> subscriptionRepository.findByPendingPreapprovalId(preapprovalId))
+                .ifPresentOrElse(sub -> apply(sub, preapprovalId, status),
+                        () -> log.warn("[Subscription] Preapproval {} not found in DB", preapprovalId));
+    }
+
+    private String fetchStatus(String preapprovalId) {
+        try {
+            return new PreapprovalClient().get(preapprovalId).getStatus();
+        } catch (Exception e) {
+            throw new MercadoPagoLookupException("Could not fetch preapproval " + preapprovalId, e);
+        }
+    }
+
+    private void apply(Subscription sub, String preapprovalId, String status) {
+        if ("cancelled".equals(status) || "paused".equals(status)) {
+            stop(sub, preapprovalId);
+        } else if ("authorized".equals(status)) {
+            authorize(sub, preapprovalId);
+        }
+    }
+
+    private void stop(Subscription sub, String preapprovalId) {
+        if (sub.isAwaitingAuthorization(preapprovalId)) {
+            sub.setPendingCheckout(null);
+            if (sub.getStatus() == SubscriptionStatus.PENDING) {
+                sub.setStatus(SubscriptionStatus.CANCELLED);
+            }
+        } else if (sub.getStatus() == SubscriptionStatus.ACTIVE && sub.getExpiresAt() != null
+                && sub.getExpiresAt().isAfter(LocalDateTime.now())) {
+            sub.setCancelAtPeriodEnd(true);
+        } else {
+            sub.setStatus(SubscriptionStatus.CANCELLED);
+        }
+        subscriptionRepository.save(sub);
+        log.info("[Subscription] Preapproval {} stopped for userId={}", preapprovalId, sub.getUser().getId());
+    }
+
+    private void authorize(Subscription sub, String preapprovalId) {
+        if (sub.isAwaitingAuthorization(preapprovalId)) {
+            // Cancel the replaced plan first: if it fails nothing is saved and MercadoPago retries.
+            if (!preapprovalId.equals(sub.getMpPreapprovalId())) {
+                preapprovalCanceller.cancel(sub.getMpPreapprovalId());
+            }
+            sub.promotePendingCheckout();
+            activate(sub, preapprovalId);
+        } else if (sub.getStatus() == SubscriptionStatus.PENDING && sub.getPendingCheckout() == null) {
+            activate(sub, preapprovalId);
+        } else if (sub.getStatus() == SubscriptionStatus.ACTIVE && sub.isCancelAtPeriodEnd()) {
+            sub.setCancelAtPeriodEnd(false);
+            subscriptionRepository.save(sub);
+        }
+    }
+
+    private void activate(Subscription sub, String preapprovalId) {
+        Plan plan = planRepository.findBySlug(sub.getPlanId()).orElse(null);
+        sub.setStatus(SubscriptionStatus.ACTIVE);
+        sub.setCancelAtPeriodEnd(false);
+        sub.setTrialEndsAt(null);
+        // Marks that the first charge is still to come, so it does not add a second period.
+        sub.setMpPaymentId(preapprovalId);
+        if (plan != null) {
+            sub.setPlan(plan.subscriptionPlan());
+            sub.setExpiresAt(LocalDateTime.now().plusDays(plan.durationDays()));
+        }
+        subscriptionRepository.save(sub);
+        log.info("[Subscription] Preapproval {} authorized for userId={}", preapprovalId, sub.getUser().getId());
+        sellerSaleLinker.createSellerSaleIfPresent(sub);
+        if (sub.getCouponId() != null) {
+            recordCouponUseUseCase.execute(sub.getCouponId(), sub.getUser().getId(), sub.getId(), sub.getDiscountApplied());
+        }
+    }
+}
