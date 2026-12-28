@@ -102,6 +102,12 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             proxyManager = forgotProxyManager;
             config = forgotConfig;
             retryAfterPeriod = FORGOT_PERIOD;
+        } else if (path.endsWith("/auth/magic-link")) {
+            // Also sends e-mail on demand: same allowance as forgot-password, counted apart.
+            rateLimitKey = KEY_PREFIX + "magic:" + ip;
+            proxyManager = forgotProxyManager;
+            config = forgotConfig;
+            retryAfterPeriod = FORGOT_PERIOD;
         }
 
         if (rateLimitKey == null) {

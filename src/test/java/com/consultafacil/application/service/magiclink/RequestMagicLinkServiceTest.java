@@ -1,6 +1,5 @@
 package com.consultafacil.application.service.magiclink;
 
-import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.domain.entity.MagicLinkToken;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.port.out.EmailPort;
@@ -19,7 +18,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -90,31 +89,16 @@ class RequestMagicLinkServiceTest {
     }
 
     @Test
-    void execute_throwsBadRequestException_whenTooManyRequestsInOneHour() {
+    void execute_atTheHourlyLimit_answersLikeAnUnknownEmailAndSendsNothing() {
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(testUser));
         when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
                 .thenReturn(3L); // MAX_REQUESTS_PER_HOUR = 3
 
-        assertThatThrownBy(() -> service.execute("test@example.com"))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Muitas tentativas");
+        assertThatCode(() -> service.execute("test@example.com")).doesNotThrowAnyException();
 
         verify(tokenRepository, never()).save(any());
         verify(emailPort, never()).sendMagicLink(anyString(), anyString(), anyString());
-    }
-
-    @Test
-    void execute_throwsBadRequestException_whenExactlyAtLimit() {
-        when(userRepository.findByEmail("test@example.com"))
-                .thenReturn(Optional.of(testUser));
-        when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
-                .thenReturn(3L); // exactly at limit triggers exception
-
-        assertThatThrownBy(() -> service.execute("test@example.com"))
-                .isInstanceOf(BadRequestException.class);
-
-        verify(tokenRepository, never()).save(any());
     }
 
     @Test

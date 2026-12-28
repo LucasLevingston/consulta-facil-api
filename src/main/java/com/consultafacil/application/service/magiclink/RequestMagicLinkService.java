@@ -2,7 +2,6 @@ package com.consultafacil.application.service.magiclink;
 
 import com.consultafacil.application.port.in.auth.RequestMagicLinkUseCase;
 import com.consultafacil.core.util.PiiMask;
-import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.domain.entity.MagicLinkToken;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.port.out.EmailPort;
@@ -48,7 +47,9 @@ public class RequestMagicLinkService implements RequestMagicLinkUseCase {
         long recentCount = tokenRepository.countByUserIdAndCreatedAtAfter(
                 user.getId(), LocalDateTime.now().minusHours(1));
         if (recentCount >= MAX_REQUESTS_PER_HOUR) {
-            throw new BadRequestException("Muitas tentativas. Aguarde antes de solicitar um novo link.");
+            // Same answer as for an unknown e-mail: an error here would reveal that the account exists.
+            log.info("[MagicLink] Hourly limit reached for user {}", user.getId());
+            return;
         }
 
         tokenRepository.deleteByUserId(user.getId());
