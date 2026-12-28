@@ -24,6 +24,7 @@ public class ScheduleExamService implements ScheduleExamUseCase {
     private final ExamRequestRepositoryPort examRequestRepository;
     private final ExamLabRepositoryPort examLabRepository;
     private final ExamSchedulingRepositoryPort examSchedulingRepository;
+    private final ExamSlotValidator slotValidator;
 
     @Transactional
     @Override
@@ -38,9 +39,14 @@ public class ScheduleExamService implements ScheduleExamUseCase {
         if (examRequest.getStatus() == ExamRequestStatus.SCHEDULED) {
             throw new BadRequestException("Exam is already scheduled");
         }
+        if (examRequest.getStatus() != ExamRequestStatus.PENDING) {
+            throw new BadRequestException("Only pending exam requests can be scheduled");
+        }
 
-        ExamLab examLab = examLabRepository.findById(dto.getExamLabId())
+        ExamLab examLab = examLabRepository.findByIdForUpdate(dto.getExamLabId())
                 .orElseThrow(() -> new ResourceNotFoundException("ExamLab", dto.getExamLabId()));
+
+        slotValidator.validate(dto.getExamLabId(), dto.getScheduledDate(), dto.getScheduledTime());
 
         boolean slotTaken = examSchedulingRepository
                 .findByExamLabIdAndScheduledDate(dto.getExamLabId(), dto.getScheduledDate())

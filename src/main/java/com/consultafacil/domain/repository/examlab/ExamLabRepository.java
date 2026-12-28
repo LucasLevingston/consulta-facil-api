@@ -1,5 +1,8 @@
 package com.consultafacil.domain.repository.examlab;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
 import com.consultafacil.domain.entity.ExamLab;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +13,10 @@ import java.util.List;
 public interface ExamLabRepository extends JpaRepository<ExamLab, String> {
 
     List<ExamLab> findByStatus(String status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT l FROM ExamLab l WHERE l.id = :id")
+    Optional<ExamLab> findByIdForUpdate(@Param("id") String id);
 
     @Query(value = """
             SELECT * FROM exam_labs e

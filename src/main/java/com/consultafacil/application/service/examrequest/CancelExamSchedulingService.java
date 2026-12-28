@@ -34,6 +34,11 @@ public class CancelExamSchedulingService implements CancelExamSchedulingUseCase 
             throw new BadRequestException("Scheduling is already cancelled");
         }
 
+        // Once a result was uploaded or reviewed, cancelling would send the request back to PENDING.
+        if (scheduling.getExamRequest().getStatus() != ExamRequestStatus.SCHEDULED) {
+            throw new BadRequestException("Only scheduled exams can be cancelled");
+        }
+
         scheduling.setStatus(ExamSchedulingStatus.CANCELLED);
         examSchedulingRepository.save(scheduling);
 
