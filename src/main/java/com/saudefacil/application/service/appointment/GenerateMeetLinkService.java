@@ -1,5 +1,8 @@
 package com.saudefacil.application.service.appointment;
 
+import java.time.Clock;
+import com.saudefacil.domain.port.out.VideoCallPort;
+import com.saudefacil.core.exception.ServiceUnavailableException;
 import com.saudefacil.api.dto.appointment.AppointmentResponseDTO;
 import com.saudefacil.application.port.in.appointment.GenerateMeetLinkUseCase;
 import com.saudefacil.core.exception.BadRequestException;
@@ -12,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +22,8 @@ public class GenerateMeetLinkService implements GenerateMeetLinkUseCase {
 
     private final AppointmentRepositoryPort appointmentRepository;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
+    private final VideoCallPort videoCallPort;
+    private final Clock clock;
 
     @Transactional
     public AppointmentResponseDTO execute(String appointmentId, String professionalUserId) {
@@ -37,14 +41,19 @@ public class GenerateMeetLinkService implements GenerateMeetLinkUseCase {
             throw new BadRequestException("Cannot generate meet link for in-person appointment");
         }
 
-        appointment.setMeetLink(generateMeetUrl());
+        appointment.setMeetLink(createRoomUrl(appointment));
         Appointment saved = appointmentRepository.save(appointment);
         return toResponseDTO(saved);
     }
 
-    private String generateMeetUrl() {
-        String uid = UUID.randomUUID().toString().replace("-", "");
-        return "https://meet.google.com/" + uid.substring(0, 3) + "-" + uid.substring(3, 7) + "-" + uid.substring(7, 10);
+    // Only a room that really exists may be saved: without a video provider there is no link to give.
+    private String createRoomUrl(Appointment appointment) {
+        long expiry = appointment.getScheduledAt().plusMinutes(90).atZone(clock.getZone()).toEpochSecond();
+        String roomUrl = videoCallPort.createRoom(appointment.getId(), expiry).roomUrl();
+        if (roomUrl.isEmpty()) {
+            throw new ServiceUnavailableException("Videochamada indisponível no momento");
+        }
+        return roomUrl;
     }
 
     private AppointmentResponseDTO toResponseDTO(Appointment a) {

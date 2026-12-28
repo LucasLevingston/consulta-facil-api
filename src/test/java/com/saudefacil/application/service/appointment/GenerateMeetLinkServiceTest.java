@@ -29,11 +29,14 @@ class GenerateMeetLinkServiceTest {
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock ProfessionalProfileRepositoryPort professionalProfileRepository;
 
+    @Mock com.saudefacil.domain.port.out.VideoCallPort videoCallPort;
+
     GenerateMeetLinkService service;
 
     @BeforeEach
     void setUp() {
-        service = new GenerateMeetLinkService(appointmentRepository, professionalProfileRepository);
+        service = new GenerateMeetLinkService(appointmentRepository, professionalProfileRepository, videoCallPort,
+                java.time.Clock.system(java.time.ZoneId.of("America/Fortaleza")));
     }
 
     @Test
@@ -63,11 +66,15 @@ class GenerateMeetLinkServiceTest {
         when(appointmentRepository.findById(appointmentId)).thenReturn(Optional.of(appointment));
         when(appointmentRepository.save(any(Appointment.class))).thenAnswer(inv -> inv.getArgument(0));
 
+        when(videoCallPort.createRoom(org.mockito.ArgumentMatchers.eq(appointmentId), org.mockito.ArgumentMatchers.anyLong()))
+                .thenReturn(new com.saudefacil.domain.port.out.VideoCallPort.VideoCallResult(
+                        "https://demo.daily.co/appt-1", "", ""));
+
         AppointmentResponseDTO result = service.execute(appointmentId, professionalUserId);
 
         assertThat(result).isNotNull();
         assertThat(appointment.getMeetLink()).isNotNull();
-        assertThat(appointment.getMeetLink()).contains("meet.google.com");
+        assertThat(appointment.getMeetLink()).isEqualTo("https://demo.daily.co/appt-1");
         verify(appointmentRepository, times(1)).save(appointment);
     }
 
@@ -108,5 +115,27 @@ class GenerateMeetLinkServiceTest {
         assertThatThrownBy(() -> service.execute("appt-1", "u-prof-not-found"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("ProfessionalProfile");
+    }
+
+    @Test
+    void generateMeetLink_withoutVideoProvider_savesNoLink() {
+        User profUser = User.builder().id("u-prof-1").name("Dr. Silva").build();
+        ProfessionalProfile professional = new ProfessionalProfile();
+        professional.setId("prof-1");
+        professional.setUser(profUser);
+        Appointment appointment = new Appointment();
+        appointment.setId("appt-1");
+        appointment.setProfessional(professional);
+        appointment.setModality(AppointmentModality.ONLINE);
+        appointment.setScheduledAt(LocalDateTime.now().plusHours(1));
+        when(professionalProfileRepository.findByUserId("u-prof-1")).thenReturn(Optional.of(professional));
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        when(videoCallPort.createRoom(org.mockito.ArgumentMatchers.eq("appt-1"), org.mockito.ArgumentMatchers.anyLong()))
+                .thenReturn(new com.saudefacil.domain.port.out.VideoCallPort.VideoCallResult("", "", ""));
+
+        assertThatThrownBy(() -> service.execute("appt-1", "u-prof-1"))
+                .isInstanceOf(com.saudefacil.core.exception.ServiceUnavailableException.class);
+        assertThat(appointment.getMeetLink()).isNull();
+        verify(appointmentRepository, never()).save(any());
     }
 }

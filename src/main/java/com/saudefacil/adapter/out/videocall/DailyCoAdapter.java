@@ -1,5 +1,6 @@
 package com.saudefacil.adapter.out.videocall;
 
+import org.springframework.web.client.HttpClientErrorException;
 import com.saudefacil.domain.port.out.VideoCallPort;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -32,12 +33,11 @@ public class DailyCoAdapter implements VideoCallPort {
     @Override
     public VideoCallResult createRoom(String appointmentId, long expiryEpochSeconds) {
         try {
-            String url = properties.getApiUrl() + "/rooms";
             HttpHeaders headers = createAuthHeaders();
-            String body = String.format("{\"properties\":{\"exp\":%d,\"enable_screenshare\":false}}", expiryEpochSeconds);
-            HttpEntity<String> entity = new HttpEntity<>(body, headers);
+            String roomProperties = String.format("\"properties\":{\"exp\":%d,\"enable_screenshare\":false}",
+                    expiryEpochSeconds);
 
-            ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
+            ResponseEntity<String> response = createOrUpdateRoom(appointmentId, roomProperties, headers);
             if (response.getStatusCode() != HttpStatus.OK) {
                 log.error("[Daily.co] Failed to create room for appointment {}: status {}", appointmentId, response.getStatusCode());
                 return new VideoCallResult("", "", "");
@@ -81,6 +81,19 @@ public class DailyCoAdapter implements VideoCallPort {
         } catch (Exception e) {
             log.error("[Daily.co] Error creating token for room {} and user {}: {}", roomName, userId, e.getMessage(), e);
             return new VideoCallResult("", "", "");
+        }
+    }
+
+    // The room is named after the appointment, so the token can be issued for it later. Daily.co answers
+    // 400 when the name is taken: the room is then updated, which also covers a rescheduled appointment.
+    private ResponseEntity<String> createOrUpdateRoom(String roomName, String roomProperties, HttpHeaders headers) {
+        String rooms = properties.getApiUrl() + "/rooms";
+        try {
+            String body = "{\"name\":\"" + roomName + "\"," + roomProperties + "}";
+            return restTemplate.postForEntity(rooms, new HttpEntity<>(body, headers), String.class);
+        } catch (HttpClientErrorException.BadRequest e) {
+            String body = "{" + roomProperties + "}";
+            return restTemplate.postForEntity(rooms + "/" + roomName, new HttpEntity<>(body, headers), String.class);
         }
     }
 

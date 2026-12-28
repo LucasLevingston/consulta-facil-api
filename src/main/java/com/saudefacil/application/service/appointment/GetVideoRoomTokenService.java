@@ -42,13 +42,17 @@ public class GetVideoRoomTokenService implements GetVideoRoomTokenUseCase {
         LocalDateTime expiryDateTime = appointment.getScheduledAt().plusMinutes(90);
         long expiryEpochSeconds = expiryDateTime.atZone(clock.getZone()).toEpochSecond();
 
-        // Build room name from appointment ID (assumes room already exists or will be created separately)
+        // Same room for both participants: createRoom is idempotent and gives back its URL.
+        String roomUrl = videoCallPort.createRoom(appointmentId, expiryEpochSeconds).roomUrl();
+        if (roomUrl.isEmpty()) {
+            return new VideoRoomResponseDTO("", "", "");
+        }
         String roomName = appointmentId;
 
         // Create token
         VideoCallPort.VideoCallResult tokenResult = videoCallPort.createToken(roomName, userId, expiryEpochSeconds);
 
         log.info("[VideoRoom] Retrieved video room token for appointment {}", appointmentId);
-        return new VideoRoomResponseDTO("", tokenResult.token(), tokenResult.expiresAt());
+        return new VideoRoomResponseDTO(roomUrl, tokenResult.token(), tokenResult.expiresAt());
     }
 }
