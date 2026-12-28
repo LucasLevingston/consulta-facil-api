@@ -53,7 +53,12 @@ public class CheckInByQrService implements CheckInByQrUseCase {
             throw new AccessDeniedException("Appointment does not belong to this patient");
         }
 
-        appointment.checkIn(LocalDateTime.now(clock));
+        LocalDateTime now = LocalDateTime.now(clock);
+        // Same rule as the front desk: the queue is for today's appointments only.
+        if (!appointment.getScheduledAt().toLocalDate().equals(now.toLocalDate())) {
+            throw new BadRequestException("Check-in is only available on the day of the appointment");
+        }
+        appointment.checkIn(now);
         Appointment saved = appointmentRepository.save(appointment);
 
         return toResponseDTO(saved);

@@ -82,7 +82,7 @@ class CheckInByQrServiceTest {
         appointment.setId("appt-1");
         appointment.setPatient(patient);
         appointment.setProfessional(professional);
-        appointment.setScheduledAt(LocalDateTime.now().plusDays(1));
+        appointment.setScheduledAt(LocalDateTime.now());
         appointment.setStatus(AppointmentStatus.CONFIRMED);
 
         when(appointmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -212,6 +212,19 @@ class CheckInByQrServiceTest {
 
         assertThatThrownBy(() -> service.execute(generateValidCheckInToken("appt-1"), "u-other", "ROLE_PATIENT"))
                 .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        verify(appointmentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should reject QR check-in outside the appointment day")
+    void checkInOnAnotherDay_isRejected() {
+        appointment.setScheduledAt(LocalDateTime.now().plusDays(3));
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+
+        assertThatThrownBy(() -> service.execute(generateValidCheckInToken("appt-1"), "u-patient-1", "ROLE_PATIENT"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("day of the appointment");
+        assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
         verify(appointmentRepository, never()).save(any());
     }
 }
