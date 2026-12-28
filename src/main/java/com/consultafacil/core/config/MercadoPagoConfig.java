@@ -1,5 +1,6 @@
 package com.consultafacil.core.config;
 
+import com.consultafacil.core.exception.ServiceUnavailableException;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
@@ -8,6 +9,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @Getter
 public class MercadoPagoConfig {
+
+    /** Default of application.properties when MERCADOPAGO_ACCESS_TOKEN is not set. */
+    private static final String PLACEHOLDER_TOKEN = "TEST-your-access-token-here";
 
     @Value("${mercadopago.access-token}")
     private String accessToken;
@@ -33,6 +37,13 @@ public class MercadoPagoConfig {
             return null;
         }
         return publicApiUrl.replaceAll("/+$", "") + appointmentNotificationPath;
+    }
+
+    public void requireConfigured() {
+        if (accessToken == null || accessToken.isBlank() || PLACEHOLDER_TOKEN.equals(accessToken)) {
+            throw new ServiceUnavailableException(
+                    "Pagamento online indisponível: o Mercado Pago não está configurado");
+        }
     }
 
     @PostConstruct

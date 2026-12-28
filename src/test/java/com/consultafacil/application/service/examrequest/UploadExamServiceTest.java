@@ -142,4 +142,16 @@ class UploadExamServiceTest {
 
         verify(storagePort).upload(any(), anyString(), anyString(), org.mockito.ArgumentMatchers.eq("exams"));
     }
+
+    @Test
+    void execute_storageDisabled_keepsExamPending() {
+        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patientProfile));
+        when(storagePort.upload(any(), anyString(), anyString(), anyString())).thenReturn("");
+        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "c".getBytes());
+
+        assertThatThrownBy(() -> service.execute("exam-1", "u-1", file))
+                .isInstanceOf(com.consultafacil.core.exception.ServiceUnavailableException.class);
+        assertThat(examRequest.getStatus()).isEqualTo(ExamRequestStatus.PENDING);
+    }
 }

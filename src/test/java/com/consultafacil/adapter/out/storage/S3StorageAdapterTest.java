@@ -22,6 +22,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -205,5 +206,95 @@ class S3StorageAdapterTest {
         adapter.resolveUrl(BUCKET_URL + "exams/abc.pdf");
 
         verifyNoInteractions(s3Client);
+    }
+
+    // ---- S3-compatible endpoint (R2) ------------------------------------------
+
+    private void useR2() {
+        ReflectionTestUtils.setField(adapter, "endpoint", "https://account.r2.example.com");
+        ReflectionTestUtils.setField(adapter, "publicBucket", "public-bucket");
+        ReflectionTestUtils.setField(adapter, "publicBaseUrl", "https://files.example.com");
+    }
+
+    @Test
+    void r2_upload_returnsBareKeyInPrivateBucketWithoutAcl() {
+        useR2();
+
+        String stored = adapter.upload("content".getBytes(), "exam.pdf", "application/pdf", "exams");
+
+        var captor = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(s3Client).putObject(captor.capture(), any(RequestBody.class));
+        assertThat(stored).startsWith("exams/").isEqualTo(captor.getValue().key());
+        assertThat(captor.getValue().bucket()).isEqualTo("test-bucket");
+        assertThat(captor.getValue().acl()).isNull();
+        assertThat(adapter.keyOf(stored)).isEqualTo(stored);
+    }
+
+    @Test
+    void r2_uploadPublic_usesPublicBucketAndUrlWithoutAcl() {
+        useR2();
+
+        String url = adapter.uploadPublic("content".getBytes(), "a.jpg", "image/jpeg", "avatars");
+
+        var captor = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(s3Client).putObject(captor.capture(), any(RequestBody.class));
+        assertThat(captor.getValue().bucket()).isEqualTo("public-bucket");
+        assertThat(captor.getValue().acl()).isNull();
+        assertThat(url).isEqualTo("https://files.example.com/" + captor.getValue().key());
+        assertThat(adapter.publicKeyOf(url)).isEqualTo(captor.getValue().key());
+        // A public URL is never presigned against the private bucket
+        assertThat(adapter.resolveUrl(url)).isEqualTo(url);
+    }
+
+    @Test
+    void r2_publicBaseUrlWithTrailingSlash_doesNotDuplicateIt() {
+        useR2();
+        ReflectionTestUtils.setField(adapter, "publicBaseUrl", "https://files.example.com/");
+
+        String url = adapter.uploadPublic("content".getBytes(), "a.jpg", "image/jpeg", "avatars");
+
+        assertThat(url).startsWith("https://files.example.com/avatars/");
+    }
+
+    @Test
+    void r2_uploadPublicWithoutPublicBucket_fails() {
+        ReflectionTestUtils.setField(adapter, "endpoint", "https://account.r2.example.com");
+
+        assertThatThrownBy(() -> adapter.uploadPublic("content".getBytes(), "a.jpg", "image/jpeg", "avatars"))
+                .isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(s3Client);
+    }
+
+    @Test
+    void deletePublic_usesPublicBucketWhenConfigured() {
+        useR2();
+
+        adapter.deletePublic("avatars/a.jpg");
+
+        var captor = ArgumentCaptor.forClass(DeleteObjectRequest.class);
+        verify(s3Client).deleteObject(captor.capture());
+        assertThat(captor.getValue().bucket()).isEqualTo("public-bucket");
+    }
+
+    @Test
+    void deletePublic_withoutPublicBucket_usesMainBucket() {
+        adapter.deletePublic("avatars/a.jpg");
+
+        var captor = ArgumentCaptor.forClass(DeleteObjectRequest.class);
+        verify(s3Client).deleteObject(captor.capture());
+        assertThat(captor.getValue().bucket()).isEqualTo("test-bucket");
+    }
+
+    @Test
+    void checkBuckets_rejectsSharingThePrivateBucket() {
+        ReflectionTestUtils.setField(adapter, "publicBucket", "test-bucket");
+
+        assertThatThrownBy(() -> adapter.checkBuckets()).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void publicKeyOf_awsUrl_returnsKey_andUnknownUrlIsNull() {
+        assertThat(adapter.publicKeyOf(BUCKET_URL + "avatars/a.jpg")).isEqualTo("avatars/a.jpg");
+        assertThat(adapter.publicKeyOf("")).isNull();
     }
 }

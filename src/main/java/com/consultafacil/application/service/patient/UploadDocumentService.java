@@ -2,6 +2,7 @@ package com.consultafacil.application.service.patient;
 
 import com.consultafacil.api.dto.patient.PatientDocumentResponseDTO;
 import com.consultafacil.application.port.in.patient.UploadDocumentUseCase;
+import com.consultafacil.core.exception.ServiceUnavailableException;
 import com.consultafacil.domain.entity.PatientDocument;
 import com.consultafacil.domain.entity.PatientProfile;
 import com.consultafacil.domain.enums.DocumentType;
@@ -34,6 +35,9 @@ public class UploadDocumentService implements UploadDocumentUseCase {
                     file.getContentType(), "patient-documents");
         } catch (IOException e) {
             throw new RuntimeException("Failed to upload document", e);
+        }
+        if (fileUrl.isBlank()) {
+            throw new ServiceUnavailableException("Envio de documento indisponível: armazenamento não configurado");
         }
         PatientDocument doc = PatientDocument.builder()
                 .patientProfile(profile)

@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
@@ -267,5 +268,24 @@ class AuthRateLimitFilterTest {
         filter.doFilterInternal(req, res, chain);
 
         verify(builder).build(eq("rate_limit:login:172.16.0.1"), any(Supplier.class));
+    }
+
+    @Test
+    void percentEncodedLoginPath_isStillRateLimited() throws Exception {
+        MockHttpServletRequest req = new MockHttpServletRequest("POST", "/v1/auth/%6Cogin");
+        MockHttpServletResponse res = new MockHttpServletResponse();
+
+        @SuppressWarnings("unchecked")
+        var builder = (io.github.bucket4j.distributed.proxy.RemoteBucketBuilder<String>)
+                mock(io.github.bucket4j.distributed.proxy.RemoteBucketBuilder.class);
+        when(loginProxyManager.builder()).thenReturn(builder);
+        when(builder.build(eq("rate_limit:login:127.0.0.1"), ArgumentMatchers.<Supplier<BucketConfiguration>>any()))
+                .thenReturn(loginBucket);
+        when(loginBucket.tryConsume(1)).thenReturn(false);
+
+        filter.doFilterInternal(req, res, chain);
+
+        assertThat(res.getStatus()).isEqualTo(429);
+        verifyNoInteractions(chain);
     }
 }

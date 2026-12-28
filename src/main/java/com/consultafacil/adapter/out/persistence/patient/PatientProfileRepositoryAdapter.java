@@ -35,4 +35,9 @@ public class PatientProfileRepositoryAdapter implements PatientProfileRepository
     public Page<PatientProfile> findAll(Pageable pageable) {
         return patientProfileRepository.findAll(pageable);
     }
+
+    @Override
+    public Page<PatientProfile> search(String term, Pageable pageable) {
+        return patientProfileRepository.search(term, pageable);
+    }
 }

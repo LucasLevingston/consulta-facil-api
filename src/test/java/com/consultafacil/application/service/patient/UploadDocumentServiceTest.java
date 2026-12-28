@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.patient;
 
+import com.consultafacil.core.exception.ServiceUnavailableException;
 import com.consultafacil.domain.entity.PatientDocument;
 import com.consultafacil.domain.entity.PatientProfile;
 import com.consultafacil.domain.entity.User;
@@ -17,6 +18,8 @@ import org.springframework.mock.web.MockMultipartFile;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -64,5 +67,16 @@ class UploadDocumentServiceTest {
         assertThat(result.id()).isEqualTo("doc-1");
         assertThat(result.documentType()).isEqualTo("RG");
         verify(storagePort).upload(any(), eq("rg.jpg"), eq("image/jpeg"), eq("patient-documents"));
+    }
+
+    @Test
+    void uploadDocument_storageDisabled_failsWithoutSaving() {
+        when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile("pat-1", "user-1")));
+        when(storagePort.upload(any(), any(), any(), eq("patient-documents"))).thenReturn("");
+        MockMultipartFile file = new MockMultipartFile("file", "rg.jpg", "image/jpeg", "content".getBytes());
+
+        assertThatThrownBy(() -> service.execute("user-1", file, DocumentType.RG, null))
+                .isInstanceOf(ServiceUnavailableException.class);
+        verify(documentRepository, never()).save(any());
     }
 }

@@ -1,6 +1,7 @@
 package com.consultafacil.application.service.user;
 
 import com.consultafacil.api.dto.user.UserResponseDTO;
+import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.UserRole;
@@ -48,6 +49,7 @@ class UploadAvatarServiceTest {
         when(file.getContentType()).thenReturn("image/jpeg");
         when(storagePort.uploadPublic(any(), eq("avatar-u-1.jpg"), eq("image/jpeg"), eq("avatars")))
                 .thenReturn(S3_URL);
+        when(storagePort.publicKeyOf(S3_URL)).thenReturn("avatars/avatar-u-1.jpg");
     }
 
     private User buildUserWithoutImage(String id) {
@@ -96,7 +98,7 @@ class UploadAvatarServiceTest {
 
         service.execute("u-2", file);
 
-        verify(storagePort).delete("avatars/old.jpg");
+        verify(storagePort).deletePublic("avatars/old.jpg");
     }
 
     @Test
@@ -107,7 +109,7 @@ class UploadAvatarServiceTest {
 
         service.execute("u-3", file);
 
-        verify(storagePort, never()).delete(any());
+        verify(storagePort, never()).deletePublic(any());
     }
 
     @Test
@@ -134,6 +136,20 @@ class UploadAvatarServiceTest {
     }
 
     @Test
+    void execute_nonImage_isRejectedAndKeepsCurrentAvatar() {
+        when(userRepository.findById("u-7")).thenReturn(Optional.of(buildUserWithImage("u-7")));
+
+        for (String type : new String[]{"text/html", "image/svg+xml", null}) {
+            when(file.getContentType()).thenReturn(type);
+            assertThatThrownBy(() -> service.execute("u-7", file))
+                    .isInstanceOf(BadRequestException.class);
+        }
+
+        verify(storagePort, never()).deletePublic(any());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
     void execute_userNotFound_throwsResourceNotFoundException() {
         when(userRepository.findById("missing")).thenReturn(Optional.empty());
 
@@ -150,5 +166,15 @@ class UploadAvatarServiceTest {
         assertThatThrownBy(() -> service.execute("u-6", file))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Failed to upload avatar");
+    }
+
+    @Test
+    void execute_storageNotConfigured_throwsServiceUnavailable() {
+        when(userRepository.findById("u-1")).thenReturn(Optional.of(buildUserWithoutImage("u-1")));
+        when(storagePort.uploadPublic(any(), any(), any(), any())).thenReturn("");
+
+        assertThatThrownBy(() -> service.execute("u-1", file))
+                .isInstanceOf(com.consultafacil.core.exception.ServiceUnavailableException.class);
+        verify(userRepository, never()).save(any());
     }
 }

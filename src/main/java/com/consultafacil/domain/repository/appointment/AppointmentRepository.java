@@ -175,4 +175,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     @Query("SELECT AVG(a.rating) FROM Appointment a " +
            "WHERE a.professional.id = :professionalId AND a.rating IS NOT NULL")
     Double findAverageRatingByProfessionalId(@Param("professionalId") String professionalId);
+
+    @Query("""
+            SELECT new com.consultafacil.domain.PatientSummary(
+                u.id, u.name, MAX(a.scheduledAt), COUNT(a.id))
+            FROM Appointment a
+            JOIN a.patient p
+            JOIN p.user u
+            WHERE u.id IN :userIds
+            GROUP BY u.id, u.name
+            """)
+    List<PatientSummary> summarizeByPatientUserIds(@Param("userIds") List<String> userIds);
 }

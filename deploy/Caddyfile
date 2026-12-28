@@ -1,0 +1,22 @@
+# Um domínio só: /v1/* vai para a API e o resto para o site. HTTPS automático.
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle /v1/* {
+		# Métricas e demais endpoints do actuator não ficam públicos (só o health)
+		@actuator {
+			path /v1/actuator*
+			not path /v1/actuator/health
+		}
+		respond @actuator 404
+
+		reverse_proxy api:8080 {
+			# O limite de tentativas de login usa este cabeçalho
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
