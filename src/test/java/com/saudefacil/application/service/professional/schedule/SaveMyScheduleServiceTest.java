@@ -44,7 +44,8 @@ class SaveMyScheduleServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SaveMyScheduleService(scheduleRepository, professionalProfileRepository, mapper);
+        service = new SaveMyScheduleService(scheduleRepository, professionalProfileRepository, mapper,
+                new ScheduleInputValidator());
 
         professional = User.builder()
                 .id("user-1")
@@ -259,5 +260,35 @@ class SaveMyScheduleServiceTest {
 
         assertThat(result).hasSize(1);
         verify(scheduleRepository).save(any(ProfessionalSchedule.class));
+    }
+
+    @Test
+    void execute_rejectsInputThatWouldBreakTheAgenda_andSavesNothing() {
+        when(professionalProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
+
+        List<CreateProfessionalScheduleDTO> invalid = List.of(
+                day("SEGUNDA", 8, 17, 30, 0),
+                day("MONDAY", 17, 8, 30, 0),
+                day("MONDAY", 8, 17, 0, 0),
+                day("MONDAY", 8, 17, -30, 0),
+                day("MONDAY", 8, 17, 481, 0),
+                day("MONDAY", 8, 17, 30, -1));
+
+        for (CreateProfessionalScheduleDTO dto : invalid) {
+            assertThatThrownBy(() -> service.execute("user-1", List.of(dto)))
+                    .isInstanceOf(com.saudefacil.core.exception.BadRequestException.class);
+        }
+        verify(scheduleRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    private CreateProfessionalScheduleDTO day(String day, int start, int end, int duration, int pause) {
+        return CreateProfessionalScheduleDTO.builder()
+                .dayOfWeek(day)
+                .startTime(LocalTime.of(start, 0))
+                .endTime(LocalTime.of(end, 0))
+                .consultationDurationMinutes(duration)
+                .breakBetweenConsultationsMinutes(pause)
+                .isActive(true)
+                .build();
     }
 }

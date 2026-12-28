@@ -1,5 +1,7 @@
 package com.saudefacil.application.service.appointment;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import com.saudefacil.api.dto.examlab.AvailableSlotDTO;
 import com.saudefacil.application.port.in.appointment.GetAvailableSlotsUseCase;
 import com.saudefacil.core.exception.ResourceNotFoundException;
@@ -26,6 +28,7 @@ public class GetAvailableSlotsService implements GetAvailableSlotsUseCase {
     private final ExamLabRepositoryPort examLabRepository;
     private final ExamLabHoursRepositoryPort examLabHoursRepository;
     private final ExamSchedulingRepositoryPort examSchedulingRepository;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     @Override
@@ -51,14 +54,16 @@ public class GetAvailableSlotsService implements GetAvailableSlotsUseCase {
                 .collect(Collectors.toSet());
 
         List<AvailableSlotDTO> slots = new ArrayList<>();
-        LocalTime current = hours.getOpenTime();
-
-        while (current.isBefore(hours.getCloseTime())) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        // Minutes of the day, not LocalTime: adding past midnight would wrap and never reach the closing time.
+        int close = hours.getCloseTime().toSecondOfDay() / 60;
+        for (int minute = hours.getOpenTime().toSecondOfDay() / 60;
+             durationMinutes > 0 && minute < close; minute += durationMinutes) {
+            LocalTime current = LocalTime.ofSecondOfDay(minute * 60L);
             slots.add(AvailableSlotDTO.builder()
                     .time(current)
-                    .available(!bookedTimes.contains(current))
+                    .available(!bookedTimes.contains(current) && date.atTime(current).isAfter(now))
                     .build());
-            current = current.plusMinutes(durationMinutes);
         }
 
         return slots;

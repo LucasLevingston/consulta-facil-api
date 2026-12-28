@@ -24,6 +24,7 @@ public class SaveMyScheduleService implements SaveMyScheduleUseCase {
     private final ProfessionalScheduleRepositoryPort scheduleRepository;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
     private final ProfessionalScheduleMapper mapper;
+    private final ScheduleInputValidator inputValidator;
 
     @Override
     @CacheEvict(value = "professional-schedule", allEntries = true)
@@ -32,6 +33,8 @@ public class SaveMyScheduleService implements SaveMyScheduleUseCase {
         log.debug("Saving schedule for user: {}", userId);
         ProfessionalProfile profile = professionalProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Professional profile not found for user: " + userId));
+
+        dtos.forEach(inputValidator::validate);
 
         List<ProfessionalSchedule> saved = dtos.stream().map(dto -> {
             ProfessionalSchedule schedule = scheduleRepository
