@@ -51,14 +51,15 @@ public class GetAvailableSlotsService implements GetAvailableSlotsUseCase {
                 .collect(Collectors.toSet());
 
         List<AvailableSlotDTO> slots = new ArrayList<>();
-        LocalTime current = hours.getOpenTime();
-
-        while (current.isBefore(hours.getCloseTime())) {
+        // Minutes of the day, not LocalTime: adding past midnight would wrap and never reach the closing time.
+        int close = hours.getCloseTime().toSecondOfDay() / 60;
+        for (int minute = hours.getOpenTime().toSecondOfDay() / 60;
+             durationMinutes > 0 && minute < close; minute += durationMinutes) {
+            LocalTime current = LocalTime.ofSecondOfDay(minute * 60L);
             slots.add(AvailableSlotDTO.builder()
                     .time(current)
                     .available(!bookedTimes.contains(current))
                     .build());
-            current = current.plusMinutes(durationMinutes);
         }
 
         return slots;

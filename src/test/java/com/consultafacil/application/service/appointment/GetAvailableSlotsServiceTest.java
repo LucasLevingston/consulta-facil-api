@@ -146,4 +146,22 @@ class GetAvailableSlotsServiceTest {
 
         assertThat(result.get(0).isAvailable()).isTrue();
     }
+
+    @Test
+    @org.junit.jupiter.api.Timeout(5)
+    void execute_closingNearMidnight_doesNotWrapAroundForever() {
+        hours.setOpenTime(LocalTime.of(22, 0));
+        hours.setCloseTime(LocalTime.of(23, 30));
+        hours.setSlotDurationMinutes(60);
+        when(examLabRepository.findById("lab-1")).thenReturn(Optional.of(lab));
+        when(examLabHoursRepository.findByExamLabIdAndDayOfWeek("lab-1", "MONDAY"))
+                .thenReturn(Optional.of(hours));
+        when(examSchedulingRepository.findByExamLabIdAndScheduledDate("lab-1", monday))
+                .thenReturn(List.of());
+
+        var result = service.execute("lab-1", monday);
+
+        assertThat(result).extracting(slot -> slot.getTime())
+                .containsExactly(LocalTime.of(22, 0), LocalTime.of(23, 0));
+    }
 }

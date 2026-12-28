@@ -103,4 +103,17 @@ class SetExamLabHoursServiceTest {
         verify(examLabHoursRepository, never()).deleteByExamLabId(any());
         verify(examLabHoursRepository, never()).save(any());
     }
+
+    @Test
+    void execute_rejectsInvalidHours_withoutErasingTheCurrentOnes() {
+        when(examLabRepository.findById("lab-1")).thenReturn(Optional.of(ExamLab.builder().id("lab-1").name("Lab").build()));
+        ExamLabHoursDTO inverted = hours("MONDAY", 30, true);
+        inverted.setCloseTime(LocalTime.of(7, 0));
+
+        for (ExamLabHoursDTO dto : List.of(inverted, hours("MONDAY", 0, true), hours("MONDAY", -5, true))) {
+            assertThatThrownBy(() -> service.execute("lab-1", List.of(dto)))
+                    .isInstanceOf(com.consultafacil.core.exception.BadRequestException.class);
+        }
+        verify(examLabHoursRepository, never()).deleteByExamLabId(any());
+    }
 }

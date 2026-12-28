@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.examlab;
 
+import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.api.dto.examlab.ExamLabHoursDTO;
 import com.consultafacil.api.dto.examlab.ExamLabResponseDTO;
 import com.consultafacil.application.port.in.examlab.SetExamLabHoursUseCase;
@@ -27,6 +28,7 @@ public class SetExamLabHoursService implements SetExamLabHoursUseCase {
         ExamLab lab = examLabRepository.findById(examLabId)
                 .orElseThrow(() -> new ResourceNotFoundException("ExamLab", examLabId));
 
+        hours.forEach(this::assertValid);
         examLabHoursRepository.deleteByExamLabId(examLabId);
 
         for (ExamLabHoursDTO dto : hours) {
@@ -44,5 +46,18 @@ public class SetExamLabHoursService implements SetExamLabHoursUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("ExamLab", examLabId));
 
         return CreateExamLabService.toDTO(reloaded);
+    }
+
+    private void assertValid(ExamLabHoursDTO dto) {
+        if (dto.getOpenTime() == null || dto.getCloseTime() == null) {
+            throw new BadRequestException("Open and close time are required");
+        }
+        if (!Boolean.FALSE.equals(dto.getIsOpen()) && !dto.getCloseTime().isAfter(dto.getOpenTime())) {
+            throw new BadRequestException("Close time must be after open time");
+        }
+        Integer slot = dto.getSlotDurationMinutes();
+        if (slot != null && slot <= 0) {
+            throw new BadRequestException("Slot duration must be positive");
+        }
     }
 }
