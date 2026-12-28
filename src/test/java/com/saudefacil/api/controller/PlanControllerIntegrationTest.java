@@ -36,13 +36,20 @@ class PlanControllerIntegrationTest extends ProfessionalControllerTestBase {
         createdPlanId = objectMapper.readTree(resp).get("id").asText();
     }
 
-    // ── Authenticated plan browsing ───────────────────────────────────────────
+    // ── Plan browsing ─────────────────────────────────────────────────────────
 
     @Test
-    void listActivePlans_requiresAuth() throws Exception {
-        // /plans is not in the permitAll list; unauthenticated gets 401
+    void listActivePlans_isPublic() throws Exception {
+        // the pricing page is read by visitors who have no account yet
         mockMvc.perform(get("/plans"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].slug", hasItem("test-monthly")));
+    }
+
+    @Test
+    void getPlanBySlug_isPublic() throws Exception {
+        mockMvc.perform(get("/plans/test-monthly"))
+                .andExpect(status().isOk());
     }
 
     @Test

@@ -82,6 +82,7 @@ public class SecurityConfiguration {
                 .requestMatchers("/clinics", "/clinics/nearby", "/clinics/{id}").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/clinics/{id}/working-hours").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/insurance/plans").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/plans", "/plans/{slug}").permitAll()
                 .requestMatchers("/ws/**").permitAll()
                 .requestMatchers("/subscriptions/webhook").permitAll()
                 .requestMatchers("/payments/webhook").permitAll()
