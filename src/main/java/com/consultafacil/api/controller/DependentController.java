@@ -13,7 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
+import com.consultafacil.core.security.CustomUserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,16 +31,16 @@ public class DependentController {
     @PreAuthorize("@carePolicy.canManageDependents(authentication)")
     public ResponseEntity<DependentResponseDTO> create(
             @Valid @RequestBody CreateDependentDTO dto,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(createDependent.execute(userDetails.getUsername(), dto));
+                .body(createDependent.execute(userDetails.getUserId(), dto));
     }
 
     @GetMapping("/users/me/dependents")
     @PreAuthorize("@carePolicy.canManageDependents(authentication)")
     public ResponseEntity<List<DependentResponseDTO>> list(
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(listDependentsByGuardian.execute(userDetails.getUsername()));
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(listDependentsByGuardian.execute(userDetails.getUserId()));
     }
 
     @PutMapping("/dependents/{dependentId}")
@@ -48,8 +48,8 @@ public class DependentController {
     public ResponseEntity<DependentResponseDTO> update(
             @PathVariable String dependentId,
             @Valid @RequestBody UpdateDependentDTO dto,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(updateDependent.execute(dependentId, userDetails.getUsername(), dto));
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(updateDependent.execute(dependentId, userDetails.getUserId(), dto));
     }
 
     @DeleteMapping("/dependents/{dependentId}")
@@ -57,7 +57,7 @@ public class DependentController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(
             @PathVariable String dependentId,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        deleteDependent.execute(dependentId, userDetails.getUsername());
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        deleteDependent.execute(dependentId, userDetails.getUserId());
     }
 }
