@@ -1,5 +1,7 @@
 package com.consultafacil.application.service.appointment;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import com.consultafacil.api.dto.examlab.AvailableSlotDTO;
 import com.consultafacil.application.port.in.appointment.GetAvailableSlotsUseCase;
 import com.consultafacil.core.exception.ResourceNotFoundException;
@@ -26,6 +28,7 @@ public class GetAvailableSlotsService implements GetAvailableSlotsUseCase {
     private final ExamLabRepositoryPort examLabRepository;
     private final ExamLabHoursRepositoryPort examLabHoursRepository;
     private final ExamSchedulingRepositoryPort examSchedulingRepository;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     @Override
@@ -51,6 +54,7 @@ public class GetAvailableSlotsService implements GetAvailableSlotsUseCase {
                 .collect(Collectors.toSet());
 
         List<AvailableSlotDTO> slots = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now(clock);
         // Minutes of the day, not LocalTime: adding past midnight would wrap and never reach the closing time.
         int close = hours.getCloseTime().toSecondOfDay() / 60;
         for (int minute = hours.getOpenTime().toSecondOfDay() / 60;
@@ -58,7 +62,7 @@ public class GetAvailableSlotsService implements GetAvailableSlotsUseCase {
             LocalTime current = LocalTime.ofSecondOfDay(minute * 60L);
             slots.add(AvailableSlotDTO.builder()
                     .time(current)
-                    .available(!bookedTimes.contains(current))
+                    .available(!bookedTimes.contains(current) && date.atTime(current).isAfter(now))
                     .build());
         }
 

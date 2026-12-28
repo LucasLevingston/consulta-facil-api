@@ -12,7 +12,6 @@ import com.consultafacil.domain.port.out.examrequest.ExamSchedulingRepositoryPor
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -32,7 +31,7 @@ class GetAvailableSlotsServiceTest {
     @Mock ExamLabHoursRepositoryPort examLabHoursRepository;
     @Mock ExamSchedulingRepositoryPort examSchedulingRepository;
 
-    @InjectMocks GetAvailableSlotsService service;
+    GetAvailableSlotsService service;
 
     ExamLab lab;
     ExamLabHours hours;
@@ -53,6 +52,8 @@ class GetAvailableSlotsServiceTest {
                 .build();
 
         monday = LocalDate.of(2026, 6, 15);
+        // The day before, so every slot of the Monday under test is still in the future.
+        service = serviceAt("2026-06-14T12:00:00Z");
     }
 
     @Test
@@ -163,5 +164,24 @@ class GetAvailableSlotsServiceTest {
 
         assertThat(result).extracting(slot -> slot.getTime())
                 .containsExactly(LocalTime.of(22, 0), LocalTime.of(23, 0));
+    }
+
+    @Test
+    void execute_slotsAlreadyPastToday_areUnavailable() {
+        service = serviceAt("2026-06-15T12:10:00Z"); // 09:10 in Fortaleza
+        when(examLabRepository.findById("lab-1")).thenReturn(Optional.of(lab));
+        when(examLabHoursRepository.findByExamLabIdAndDayOfWeek("lab-1", "MONDAY"))
+                .thenReturn(Optional.of(hours));
+        when(examSchedulingRepository.findByExamLabIdAndScheduledDate("lab-1", monday))
+                .thenReturn(List.of());
+
+        var result = service.execute("lab-1", monday);
+
+        assertThat(result).extracting(slot -> slot.isAvailable()).containsExactly(false, false, false, true);
+    }
+
+    private GetAvailableSlotsService serviceAt(String instant) {
+        return new GetAvailableSlotsService(examLabRepository, examLabHoursRepository, examSchedulingRepository,
+                java.time.Clock.fixed(java.time.Instant.parse(instant), java.time.ZoneId.of("America/Fortaleza")));
     }
 }
