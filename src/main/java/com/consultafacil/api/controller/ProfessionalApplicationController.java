@@ -40,6 +40,7 @@ public class ProfessionalApplicationController {
     }
 
     @GetMapping("/application-status")
+    @PreAuthorize("isAuthenticated()")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get own professional application status")
     public ResponseEntity<ProfessionalResponseDTO> getApplicationStatus(

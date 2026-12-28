@@ -44,7 +44,9 @@ public class CreateProcedureRequestService implements CreateProcedureRequestUseC
             throw new BadRequestException("Service does not require a prior consultation — patient can book directly");
         }
 
+        // The professional's patient list identifies patients by user id; accept both ids.
         PatientProfile patient = patientProfileRepository.findById(dto.getPatientId())
+                .or(() -> patientProfileRepository.findByUserId(dto.getPatientId()))
                 .orElseThrow(() -> new ResourceNotFoundException("PatientProfile", dto.getPatientId()));
 
         ProcedureRequest request = ProcedureRequest.builder()

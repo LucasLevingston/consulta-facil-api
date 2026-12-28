@@ -18,6 +18,8 @@ public class UpdatePatientProfileService implements UpdatePatientProfileUseCase 
 
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final PatientProfileMapper mapper;
+    private final PatientProfileDetails details;
+    private final OwnPatientProfileFields ownFields;
 
     @Override
     @Transactional
@@ -33,9 +35,11 @@ public class UpdatePatientProfileService implements UpdatePatientProfileUseCase 
             patientProfile.setOccupation((String) occupation);
         }
 
+        details.apply(patientProfile, updates);
+
         PatientProfile updated = patientProfileRepository.save(patientProfile);
         User user = updated.getUser();
 
-        return mapper.toResponseMap(user, updated);
+        return ownFields.addTo(updated, mapper.toResponseMap(user, updated));
     }
 }

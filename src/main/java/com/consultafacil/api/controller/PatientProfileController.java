@@ -11,6 +11,7 @@ import com.consultafacil.application.port.in.patient.DeleteEmergencyContactUseCa
 import com.consultafacil.application.port.in.patient.DeleteVaccineUseCase;
 import com.consultafacil.application.port.in.patient.GetAllPatientsUseCase;
 import com.consultafacil.application.port.in.patient.GetPatientMedicalRecordsUseCase;
+import com.consultafacil.application.port.in.patient.GetOwnPatientProfileUseCase;
 import com.consultafacil.application.port.in.patient.GetPatientProfileUseCase;
 import com.consultafacil.application.port.in.professional.profile.GetProfessionalPatientsUseCase;
 import com.consultafacil.application.port.in.patient.ListDocumentsUseCase;
@@ -47,6 +48,7 @@ import java.util.Map;
 public class PatientProfileController {
 
     private final GetPatientProfileUseCase getPatientProfile;
+    private final GetOwnPatientProfileUseCase getOwnPatientProfile;
     private final UpdatePatientProfileUseCase updatePatientProfile;
     private final GetPatientMedicalRecordsUseCase getPatientMedicalRecords;
     private final UpdatePatientMedicalRecordsUseCase updatePatientMedicalRecords;
@@ -84,7 +86,7 @@ public class PatientProfileController {
     @PreAuthorize("@carePolicy.canManagePatientProfile(authentication)")
     @Operation(summary = "Get my patient profile")
     public ResponseEntity<?> getMyProfile() {
-        return ResponseEntity.ok(getPatientProfile.execute(SecurityUtils.getCurrentUserId()));
+        return ResponseEntity.ok(getOwnPatientProfile.execute(SecurityUtils.getCurrentUserId()));
     }
 
     @GetMapping("/{userId}")

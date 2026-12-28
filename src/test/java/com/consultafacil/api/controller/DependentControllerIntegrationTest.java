@@ -27,11 +27,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Integration tests for DependentController.
- *
- * NOTE: The service layer looks up guardian by UUID (findById) but the controller
- * passes userDetails.getUsername() which is the email. This causes 404 for all
- * mutations with a valid patient token — that is the actual observable behavior
- * and is tested as-is here without changing production code.
  */
 @SpringBootTest(classes = ConsultaFacilApplication.class)
 @AutoConfigureMockMvc
@@ -142,14 +137,17 @@ class DependentControllerIntegrationTest {
     }
 
     @Test
-    void createDependent_authenticatedPatient_serviceReceivesEmail_returns404() throws Exception {
-        // The controller passes userDetails.getUsername() (email) to the service which
-        // expects a UUID. The service throws ResourceNotFoundException → 404.
+    void createDependent_authenticatedPatient_returns201AndIsListed() throws Exception {
         mockMvc.perform(post("/users/me/dependents")
                         .header("Authorization", "Bearer " + patientToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validDependent("Child One"))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/users/me/dependents")
+                        .header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Child One"));
     }
 
     // ── GET /users/me/dependents ──────────────────────────────────────────
@@ -169,8 +167,6 @@ class DependentControllerIntegrationTest {
 
     @Test
     void listDependents_authenticatedPatient_returns200WithEmptyList() throws Exception {
-        // ListDependentsByGuardianUseCase filters by guardianId (gets email due to bug) →
-        // no match → returns empty list with 200 (no exception thrown)
         mockMvc.perform(get("/users/me/dependents")
                         .header("Authorization", "Bearer " + patientToken))
                 .andExpect(status().isOk());
