@@ -20,32 +20,29 @@ public class SubscriptionPaymentRecorder {
     private final TaxBreakdownCalculator taxBreakdownCalculator;
     private final TaxSnapshotBuilder taxSnapshotBuilder;
 
+    /** Failures propagate: the period and its payment record are saved together or not at all. */
     public void recordPayment(String subscriptionId, String mpPaymentId,
                                BigDecimal grossAmount, String paymentMethod) {
-        try {
-            if (subscriptionPaymentRepository.existsByMpPaymentId(mpPaymentId)) {
-                log.info("[Tax] Payment {} already recorded — skipping duplicate", mpPaymentId);
-                return;
-            }
-            TaxBreakdown tax = taxBreakdownCalculator.calculate(grossAmount, paymentMethod);
-            SubscriptionPayment payment = SubscriptionPayment.builder()
-                    .subscriptionId(subscriptionId)
-                    .mpPaymentId(mpPaymentId)
-                    .grossAmount(tax.grossAmount())
-                    .processingFee(tax.processingFee())
-                    .taxAmount(tax.taxAmount())
-                    .issAmount(tax.issAmount())
-                    .netAmount(tax.netAmount())
-                    .taxRateApplied(tax.taxRateApplied())
-                    .taxRegime(tax.taxRegime())
-                    .paymentMethod(tax.paymentMethod())
-                    .taxSnapshot(taxSnapshotBuilder.buildSnapshot(tax))
-                    .build();
-            subscriptionPaymentRepository.save(payment);
-            log.info("[Tax] Payment recorded subscriptionId={} gross={} net={}",
-                    subscriptionId, grossAmount, tax.netAmount());
-        } catch (Exception e) {
-            log.error("[Tax] Failed to record payment for subscriptionId={}: {}", subscriptionId, e.getMessage());
+        if (subscriptionPaymentRepository.existsByMpPaymentId(mpPaymentId)) {
+            log.info("[Tax] Payment {} already recorded — skipping duplicate", mpPaymentId);
+            return;
         }
+        TaxBreakdown tax = taxBreakdownCalculator.calculate(grossAmount, paymentMethod);
+        SubscriptionPayment payment = SubscriptionPayment.builder()
+                .subscriptionId(subscriptionId)
+                .mpPaymentId(mpPaymentId)
+                .grossAmount(tax.grossAmount())
+                .processingFee(tax.processingFee())
+                .taxAmount(tax.taxAmount())
+                .issAmount(tax.issAmount())
+                .netAmount(tax.netAmount())
+                .taxRateApplied(tax.taxRateApplied())
+                .taxRegime(tax.taxRegime())
+                .paymentMethod(tax.paymentMethod())
+                .taxSnapshot(taxSnapshotBuilder.buildSnapshot(tax))
+                .build();
+        subscriptionPaymentRepository.save(payment);
+        log.info("[Tax] Payment recorded subscriptionId={} gross={} net={}",
+                subscriptionId, grossAmount, tax.netAmount());
     }
 }
