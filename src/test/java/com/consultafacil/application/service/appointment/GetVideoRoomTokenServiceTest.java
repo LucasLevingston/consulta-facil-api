@@ -81,6 +81,9 @@ class GetVideoRoomTokenServiceTest {
                 .professional(professional)
                 .scheduledAt(LocalDateTime.now().plusHours(1))
                 .build();
+
+        when(videoCallPort.createRoom(anyString(), anyLong()))
+                .thenReturn(new VideoCallPort.VideoCallResult("https://demo.daily.co/appointment-1", "", ""));
     }
 
     @Test
@@ -108,7 +111,7 @@ class GetVideoRoomTokenServiceTest {
         assertThat(result).isNotNull();
         assertThat(result.token()).isEqualTo("test-token-abc123");
         assertThat(result.expiresAt()).isEqualTo(expiryStr);
-        assertThat(result.roomUrl()).isEqualTo("");
+        assertThat(result.roomUrl()).isEqualTo("https://demo.daily.co/appointment-1");
 
         verify(videoCallPort).createToken("appointment-1", "patient-user-1", expectedExpiry);
     }
@@ -235,7 +238,7 @@ class GetVideoRoomTokenServiceTest {
     }
 
     @Test
-    void execute_returnsRoomUrlEmpty() {
+    void execute_returnsTheRoomUrl() {
         when(appointmentRepository.findById("appointment-1"))
                 .thenReturn(Optional.of(testAppointment));
 
@@ -253,8 +256,7 @@ class GetVideoRoomTokenServiceTest {
 
         VideoRoomResponseDTO result = service.execute("appointment-1", "patient-user-1");
 
-        // According to the service, roomUrl is set to empty string
-        assertThat(result.roomUrl()).isEqualTo("");
+        assertThat(result.roomUrl()).isEqualTo("https://demo.daily.co/appointment-1");
     }
 
     @Test
