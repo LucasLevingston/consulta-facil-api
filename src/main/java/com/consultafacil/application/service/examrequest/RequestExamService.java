@@ -3,6 +3,7 @@ package com.consultafacil.application.service.examrequest;
 import com.consultafacil.api.dto.exam.CreateExamRequestDTO;
 import com.consultafacil.api.dto.exam.ExamRequestResponseDTO;
 import com.consultafacil.core.exception.ResourceNotFoundException;
+import com.consultafacil.core.security.OwnershipValidator;
 import com.consultafacil.domain.entity.Appointment;
 import com.consultafacil.domain.entity.ExamRequest;
 import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
@@ -20,11 +21,13 @@ public class RequestExamService implements RequestExamUseCase {
     private final AppointmentRepositoryPort appointmentRepository;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
     private final ExamRequestRepositoryPort examRequestRepository;
+    private final OwnershipValidator ownershipValidator;
 
     @Transactional
     public ExamRequestResponseDTO execute(String appointmentId, String professionalUserId, CreateExamRequestDTO dto) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", appointmentId));
+        ownershipValidator.verifyProfessionalOwnership(appointment, professionalUserId);
 
         var professional = professionalProfileRepository.findByUserId(professionalUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Professional profile not found for user: " + professionalUserId));

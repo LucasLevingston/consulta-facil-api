@@ -28,6 +28,12 @@ public interface AppointmentRepositoryPort {
 
     List<Appointment> findByPatientIdAndStatus(String patientId, AppointmentStatus status);
 
+    /**
+     * True when the professional (by user id) has at least one appointment with the patient
+     * (by user id) whose status is not CANCELED. Used for care-relationship authorization.
+     */
+    boolean existsNonCancelledAppointmentBetweenUsers(String professionalUserId, String patientUserId);
+
     List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetween(
             String professionalId, AppointmentStatus status, LocalDateTime start, LocalDateTime end);
 

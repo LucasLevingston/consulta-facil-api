@@ -1,6 +1,7 @@
 package com.consultafacil.core.security;
 
 import com.consultafacil.domain.enums.UserRole;
+import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,11 +20,14 @@ class CarePolicyTest {
     @Mock
     RoleAuthorizationChecker checker;
 
+    @Mock
+    AppointmentRepositoryPort appointmentRepository;
+
     CarePolicy policy;
 
     @BeforeEach
     void setUp() {
-        policy = new CarePolicy(checker);
+        policy = new CarePolicy(checker, appointmentRepository);
     }
 
     private Authentication auth() {
@@ -122,17 +126,18 @@ class CarePolicyTest {
     // ── Patients ──────────────────────────────────────────────────────────
 
     @Test
-    void canViewPatientProfile_professionalOrAdmin_returnsTrue() {
+    void canViewProfessionalPatientList_admin_returnsTrue() {
         Authentication auth = auth();
-        when(checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN)).thenReturn(true);
-        assertThat(policy.canViewPatientProfile(auth)).isTrue();
+        when(checker.is(auth, UserRole.ADMIN)).thenReturn(true);
+        assertThat(policy.canViewProfessionalPatientList(auth, "any-user")).isTrue();
     }
 
     @Test
-    void canViewPatientProfile_patient_returnsFalse() {
+    void canViewProfessionalPatientList_patient_returnsFalse() {
         Authentication auth = auth();
-        when(checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN)).thenReturn(false);
-        assertThat(policy.canViewPatientProfile(auth)).isFalse();
+        when(checker.is(auth, UserRole.ADMIN)).thenReturn(false);
+        when(checker.is(auth, UserRole.PROFESSIONAL)).thenReturn(false);
+        assertThat(policy.canViewProfessionalPatientList(auth, "any-user")).isFalse();
     }
 
     @Test
@@ -164,17 +169,10 @@ class CarePolicyTest {
     }
 
     @Test
-    void canViewPatientMedicalRecords_patient_returnsTrue() {
+    void canViewPatientMedicalRecords_admin_returnsTrue() {
         Authentication auth = auth();
-        when(checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN)).thenReturn(true);
-        assertThat(policy.canViewPatientMedicalRecords(auth)).isTrue();
-    }
-
-    @Test
-    void canViewPatientMedicalRecords_professional_returnsFalse() {
-        Authentication auth = auth();
-        when(checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN)).thenReturn(false);
-        assertThat(policy.canViewPatientMedicalRecords(auth)).isFalse();
+        when(checker.is(auth, UserRole.ADMIN)).thenReturn(true);
+        assertThat(policy.canViewPatientMedicalRecords(auth, "patient-user")).isTrue();
     }
 
     // ── Professional Services & Dependents ───────────────────────────────

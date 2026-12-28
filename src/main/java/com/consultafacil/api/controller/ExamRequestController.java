@@ -52,8 +52,9 @@ public class ExamRequestController {
     @PreAuthorize("@requestPolicy.canViewExamRequests(authentication)")
     @Operation(summary = "List exam requests for an appointment")
     public ResponseEntity<List<ExamRequestResponseDTO>> getExamsByAppointment(
-            @PathVariable String appointmentId) {
-        return ResponseEntity.ok(getExamsByAppointment.execute(appointmentId));
+            @PathVariable String appointmentId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(getExamsByAppointment.execute(appointmentId, userDetails.getUserId()));
     }
 
     @GetMapping("/exams/my")

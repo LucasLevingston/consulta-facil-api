@@ -83,6 +83,7 @@ class PatientProfileControllerIntegrationTest extends PatientProfileControllerTe
 
     @Test
     void getMedicalRecords_okForDoctor() throws Exception {
+        bookAppointmentWithDoctor();
         mockMvc.perform(get("/patients/" + patientUserId + "/medical-records")
                 .header("Authorization", "Bearer " + doctorToken))
                 .andExpect(status().isOk());

@@ -3,6 +3,7 @@ package com.consultafacil.application.service.examrequest;
 import com.consultafacil.api.dto.exam.CreateExamRequestDTO;
 import com.consultafacil.api.dto.exam.ExamRequestResponseDTO;
 import com.consultafacil.core.exception.ResourceNotFoundException;
+import com.consultafacil.core.security.OwnershipValidator;
 import com.consultafacil.domain.entity.*;
 import com.consultafacil.domain.enums.ExamRequestStatus;
 import com.consultafacil.domain.enums.ExamType;
@@ -14,7 +15,9 @@ import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfil
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.security.access.AccessDeniedException;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -25,6 +28,9 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,6 +40,7 @@ class RequestExamServiceTest {
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock ProfessionalProfileRepositoryPort professionalProfileRepository;
     @Mock ExamRequestRepositoryPort examRequestRepository;
+    @Spy OwnershipValidator ownershipValidator = new OwnershipValidator();
 
     RequestExamService service;
 
@@ -79,7 +86,8 @@ class RequestExamServiceTest {
         service = new RequestExamService(
                 appointmentRepository,
                 professionalProfileRepository,
-                examRequestRepository
+                examRequestRepository,
+                ownershipValidator
         );
 
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
@@ -116,13 +124,13 @@ class RequestExamServiceTest {
 
     @Test
     void execute_professionalNotFound_throwsNotFoundException() {
-        when(professionalProfileRepository.findByUserId("u-invalid")).thenReturn(Optional.empty());
+        when(professionalProfileRepository.findByUserId("u-prof-1")).thenReturn(Optional.empty());
 
         CreateExamRequestDTO dto = new CreateExamRequestDTO();
         dto.setExamName(ExamType.HEMOGRAMA_COMPLETO);
         dto.setInstructions("Fasting required");
 
-        assertThatThrownBy(() -> service.execute("appt-1", "u-invalid", dto))
+        assertThatThrownBy(() -> service.execute("appt-1", "u-prof-1", dto))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Professional profile not found");
     }
@@ -183,5 +191,42 @@ class RequestExamServiceTest {
         assertThat(response.getFileUrl()).isNull();
         assertThat(response.getFileName()).isNull();
         assertThat(response.getProfessionalNotes()).isNull();
+    }
+
+    @Test
+    void execute_otherProfessional_deniedAndNothingSaved() {
+        CreateExamRequestDTO dto = new CreateExamRequestDTO();
+        dto.setExamName(ExamType.TSH);
+        dto.setInstructions("No prep");
+
+        assertThatThrownBy(() -> service.execute("appt-1", "u-other-prof", dto))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(examRequestRepository, never()).save(any());
+        verify(professionalProfileRepository, never()).findByUserId(anyString());
+    }
+
+    @Test
+    void execute_patientOfAppointment_deniedAndNothingSaved() {
+        CreateExamRequestDTO dto = new CreateExamRequestDTO();
+        dto.setExamName(ExamType.TSH);
+        dto.setInstructions("No prep");
+
+        assertThatThrownBy(() -> service.execute("appt-1", "u-patient-1", dto))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(examRequestRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_adminWhoIsNotAppointmentProfessional_deniedAndNothingSaved() {
+        CreateExamRequestDTO dto = new CreateExamRequestDTO();
+        dto.setExamName(ExamType.TSH);
+        dto.setInstructions("No prep");
+
+        assertThatThrownBy(() -> service.execute("appt-1", "u-admin", dto))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(examRequestRepository, never()).save(any());
     }
 }

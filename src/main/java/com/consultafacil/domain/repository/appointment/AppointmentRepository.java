@@ -37,6 +37,18 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     Optional<Appointment> findById(String id);
 
     List<Appointment> findByPatientIdAndStatus(String patientId, AppointmentStatus status);
+
+    @Query("""
+            SELECT COUNT(a) FROM Appointment a
+            WHERE a.professional.user.id = :professionalUserId
+            AND a.patient.user.id = :patientUserId
+            AND a.status <> :excludedStatus
+            """)
+    long countNonCancelledBetweenUsers(
+            @Param("professionalUserId") String professionalUserId,
+            @Param("patientUserId") String patientUserId,
+            @Param("excludedStatus") AppointmentStatus excludedStatus);
+
     List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetween(
             String professionalId, AppointmentStatus status, LocalDateTime start, LocalDateTime end);
     @EntityGraph(attributePaths = {"service"})

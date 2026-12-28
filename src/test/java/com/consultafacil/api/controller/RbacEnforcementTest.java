@@ -37,6 +37,7 @@ class RbacEnforcementTest extends PatientProfileControllerTestBase {
 
     @Test
     void getPatientById_okForProfessional() throws Exception {
+        bookAppointmentWithDoctor();
         mockMvc.perform(get("/patients/" + patientUserId)
                 .header("Authorization", "Bearer " + doctorToken))
                 .andExpect(status().isOk());
@@ -59,6 +60,7 @@ class RbacEnforcementTest extends PatientProfileControllerTestBase {
 
     @Test
     void getMedicalRecords_okForProfessional() throws Exception {
+        bookAppointmentWithDoctor();
         mockMvc.perform(get("/patients/" + patientUserId + "/medical-records")
                 .header("Authorization", "Bearer " + doctorToken))
                 .andExpect(status().isOk());

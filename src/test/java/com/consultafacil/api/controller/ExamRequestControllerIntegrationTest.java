@@ -165,6 +165,34 @@ class ExamRequestControllerIntegrationTest {
     }
 
     @Test
+    void testGetExamsByAppointment_otherPatientForbidden() throws Exception {
+        CreateUserDTO otherDTO = CreateUserDTO.builder()
+                .name("Exam Other Patient")
+                .email("examrequest.other.unique@test.com")
+                .password("other1234")
+                .cpf("47712300002")
+                .phone("11977770003")
+                .birthDate(LocalDate.of(1992, 3, 3))
+                .gender(Gender.MALE)
+                .build();
+        mockMvc.perform(post("/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(otherDTO)))
+                .andExpect(status().isCreated());
+
+        String loginResp = mockMvc.perform(post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(LoginRequestDTO.builder()
+                        .email("examrequest.other.unique@test.com").password("other1234").build())))
+                .andReturn().getResponse().getContentAsString();
+        String otherToken = objectMapper.readTree(loginResp).get("token").asText();
+
+        mockMvc.perform(get("/appointments/" + appointmentId + "/exams")
+                .header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void testPatientCannotRequestExam() throws Exception {
         CreateExamRequestDTO dto = new CreateExamRequestDTO();
         dto.setExamName(ExamType.RAIO_X);

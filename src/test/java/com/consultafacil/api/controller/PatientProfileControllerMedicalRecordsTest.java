@@ -25,6 +25,7 @@ class PatientProfileControllerMedicalRecordsTest extends PatientProfileControlle
 
     @Test
     void testGetPatientMedicalRecords_okForDoctor() throws Exception {
+        bookAppointmentWithDoctor();
         mockMvc.perform(get("/patients/" + patientUserId + "/medical-records")
                 .header("Authorization", "Bearer " + doctorToken)
                 .contentType(MediaType.APPLICATION_JSON))

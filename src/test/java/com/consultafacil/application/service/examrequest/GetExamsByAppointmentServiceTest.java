@@ -6,11 +6,17 @@ import com.consultafacil.domain.enums.ExamRequestStatus;
 import com.consultafacil.domain.enums.ExamType;
 import com.consultafacil.domain.enums.Specialty;
 import com.consultafacil.domain.enums.UserRole;
+import com.consultafacil.core.exception.ResourceNotFoundException;
+import com.consultafacil.core.security.OwnershipValidator;
+import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.consultafacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
+import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -19,8 +25,13 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,6 +39,9 @@ import static org.mockito.Mockito.when;
 class GetExamsByAppointmentServiceTest {
 
     @Mock ExamRequestRepositoryPort examRequestRepository;
+    @Mock AppointmentRepositoryPort appointmentRepository;
+    @Mock UserRepositoryPort userRepository;
+    @Spy OwnershipValidator ownershipValidator = new OwnershipValidator();
 
     GetExamsByAppointmentService service;
 
@@ -46,11 +60,9 @@ class GetExamsByAppointmentServiceTest {
                 .password("x")
                 .role(UserRole.PATIENT)
                 .build();
-
         patient = new PatientProfile();
         patient.setId("p-1");
         patient.setUser(patientUser);
-
         professionalUser = User.builder()
                 .id("u-prof-1")
                 .email("doctor@email.com")
@@ -58,26 +70,25 @@ class GetExamsByAppointmentServiceTest {
                 .password("x")
                 .role(UserRole.PROFESSIONAL)
                 .build();
-
         professional = new ProfessionalProfile();
         professional.setId("prof-1");
         professional.setUser(professionalUser);
         professional.setSpecialty(Specialty.CARDIOLOGIA);
-
         appointment = new Appointment();
         appointment.setId("appt-1");
         appointment.setPatient(patient);
         appointment.setProfessional(professional);
         appointment.setScheduledAt(LocalDateTime.now().plusDays(2));
-
-        service = new GetExamsByAppointmentService(examRequestRepository);
+        service = new GetExamsByAppointmentService(
+                examRequestRepository, appointmentRepository, userRepository, ownershipValidator);
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
     }
 
     @Test
     void execute_noExams_returnsEmptyList() {
         when(examRequestRepository.findByAppointmentId("appt-1")).thenReturn(Collections.emptyList());
 
-        List<ExamRequestResponseDTO> response = service.execute("appt-1");
+        List<ExamRequestResponseDTO> response = service.execute("appt-1", "u-patient-1");
 
         assertThat(response).isNotNull().isEmpty();
     }
@@ -97,7 +108,7 @@ class GetExamsByAppointmentServiceTest {
 
         when(examRequestRepository.findByAppointmentId("appt-1")).thenReturn(List.of(exam));
 
-        List<ExamRequestResponseDTO> response = service.execute("appt-1");
+        List<ExamRequestResponseDTO> response = service.execute("appt-1", "u-patient-1");
 
         assertThat(response).hasSize(1);
         ExamRequestResponseDTO dto = response.get(0);
@@ -139,7 +150,7 @@ class GetExamsByAppointmentServiceTest {
 
         when(examRequestRepository.findByAppointmentId("appt-1")).thenReturn(Arrays.asList(exam1, exam2, exam3));
 
-        List<ExamRequestResponseDTO> response = service.execute("appt-1");
+        List<ExamRequestResponseDTO> response = service.execute("appt-1", "u-patient-1");
 
         assertThat(response).hasSize(3);
         assertThat(response.get(0).getId()).isEqualTo("exam-1");
@@ -166,7 +177,7 @@ class GetExamsByAppointmentServiceTest {
 
         when(examRequestRepository.findByAppointmentId("appt-1")).thenReturn(List.of(exam));
 
-        List<ExamRequestResponseDTO> response = service.execute("appt-1");
+        List<ExamRequestResponseDTO> response = service.execute("appt-1", "u-patient-1");
 
         assertThat(response).hasSize(1);
         ExamRequestResponseDTO dto = response.get(0);
@@ -188,7 +199,7 @@ class GetExamsByAppointmentServiceTest {
 
         when(examRequestRepository.findByAppointmentId("appt-1")).thenReturn(List.of(exam));
 
-        List<ExamRequestResponseDTO> response = service.execute("appt-1");
+        List<ExamRequestResponseDTO> response = service.execute("appt-1", "u-patient-1");
 
         assertThat(response).hasSize(1);
         ExamRequestResponseDTO dto = response.get(0);
@@ -211,7 +222,7 @@ class GetExamsByAppointmentServiceTest {
 
         when(examRequestRepository.findByAppointmentId("appt-1")).thenReturn(List.of(exam));
 
-        List<ExamRequestResponseDTO> response = service.execute("appt-1");
+        List<ExamRequestResponseDTO> response = service.execute("appt-1", "u-patient-1");
 
         assertThat(response).hasSize(1);
         assertThat(response.get(0).getInstructions()).isNull();
@@ -235,11 +246,55 @@ class GetExamsByAppointmentServiceTest {
 
         when(examRequestRepository.findByAppointmentId("appt-1")).thenReturn(List.of(exam));
 
-        List<ExamRequestResponseDTO> response = service.execute("appt-1");
+        List<ExamRequestResponseDTO> response = service.execute("appt-1", "u-patient-1");
 
         assertThat(response).hasSize(1);
         ExamRequestResponseDTO dto = response.get(0);
         assertThat(dto.getCreatedAt()).isEqualTo(createdTime);
         assertThat(dto.getUpdatedAt()).isEqualTo(updatedTime);
+    }
+
+    @Test
+    void execute_issuingProfessional_returnsExams() {
+        when(examRequestRepository.findByAppointmentId("appt-1")).thenReturn(Collections.emptyList());
+
+        List<ExamRequestResponseDTO> response = service.execute("appt-1", "u-prof-1");
+
+        assertThat(response).isEmpty();
+    }
+
+    @Test
+    void execute_admin_returnsExams() {
+        User admin = User.builder().id("u-admin").name("Admin").role(UserRole.ADMIN).build();
+        when(userRepository.findById("u-admin")).thenReturn(Optional.of(admin));
+        when(examRequestRepository.findByAppointmentId("appt-1")).thenReturn(Collections.emptyList());
+
+        List<ExamRequestResponseDTO> response = service.execute("appt-1", "u-admin");
+
+        assertThat(response).isEmpty();
+    }
+
+    @Test
+    void execute_otherPatient_deniedAndNoExamsRead() {
+        assertThatThrownBy(() -> service.execute("appt-1", "u-other-patient"))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(examRequestRepository, never()).findByAppointmentId(anyString());
+    }
+
+    @Test
+    void execute_otherProfessional_denied() {
+        assertThatThrownBy(() -> service.execute("appt-1", "u-other-prof"))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(examRequestRepository, never()).findByAppointmentId(anyString());
+    }
+
+    @Test
+    void execute_appointmentNotFound_throwsNotFoundException() {
+        when(appointmentRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.execute("missing", "u-patient-1"))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }
