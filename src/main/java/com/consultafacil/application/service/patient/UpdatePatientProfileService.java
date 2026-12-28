@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
 import java.util.Map;
 
 @Service
@@ -19,6 +18,7 @@ public class UpdatePatientProfileService implements UpdatePatientProfileUseCase 
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final PatientProfileMapper mapper;
     private final PatientProfileDetails details;
+    private final OwnPatientProfileFields ownFields;
 
     @Override
     @Transactional
@@ -35,8 +35,6 @@ public class UpdatePatientProfileService implements UpdatePatientProfileUseCase 
         PatientProfile updated = patientProfileRepository.save(patientProfile);
         User user = updated.getUser();
 
-        Map<String, Object> response = new HashMap<>(mapper.toResponseMap(user, updated));
-        details.addOwnFields(updated, response);
-        return response;
+        return ownFields.addTo(updated, mapper.toResponseMap(user, updated));
     }
 }

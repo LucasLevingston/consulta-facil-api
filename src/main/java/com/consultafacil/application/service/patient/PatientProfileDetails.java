@@ -7,16 +7,12 @@ import com.consultafacil.domain.entity.MedicalRecord;
 import com.consultafacil.domain.entity.PatientProfile;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.EmergencyContactRelationship;
-import com.consultafacil.domain.enums.Gender;
 import com.consultafacil.domain.port.out.patient.EmergencyContactRepositoryPort;
 import com.consultafacil.domain.port.out.patient.MedicalRecordRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -40,22 +36,13 @@ public class PatientProfileDetails {
         applyMedicalData(profile, updates);
     }
 
-    /** Own-profile fields that are not part of the profile shown to other users. */
-    public void addOwnFields(PatientProfile profile, Map<String, Object> response) {
-        Address address = profile.getUser().getAddress();
-        response.put("address", address == null ? null : address.getStreet());
-        Optional<EmergencyContact> contact = primaryContact(profile);
-        response.put("emergencyContactName", contact.map(EmergencyContact::getName).orElse(null));
-        response.put("emergencyContactNumber", contact.map(EmergencyContact::getPhone).orElse(null));
-    }
-
     private void applyUserData(User user, Map<String, Object> updates) {
-        text(updates, "name").ifPresent(user::setName);
-        text(updates, "phone").ifPresent(user::setPhone);
-        text(updates, "birthDate").ifPresent(value -> user.setBirthDate(parseDate(value)));
-        text(updates, "gender").ifPresent(value -> user.setGender(parseGender(value)));
-        text(updates, "cpf").ifPresent(value -> applyCpf(user, value.replaceAll("\\D", "")));
-        text(updates, "address").ifPresent(value -> applyAddress(user, value));
+        PatientUpdatesUtils.text(updates, "name").ifPresent(user::setName);
+        PatientUpdatesUtils.text(updates, "phone").ifPresent(user::setPhone);
+        PatientUpdatesUtils.text(updates, "birthDate").ifPresent(value -> user.setBirthDate(PatientUpdatesUtils.date(value)));
+        PatientUpdatesUtils.text(updates, "gender").ifPresent(value -> user.setGender(PatientUpdatesUtils.gender(value)));
+        PatientUpdatesUtils.text(updates, "cpf").ifPresent(value -> applyCpf(user, value.replaceAll("\\D", "")));
+        PatientUpdatesUtils.text(updates, "address").ifPresent(value -> applyAddress(user, value));
         userRepository.save(user);
     }
 
@@ -79,12 +66,13 @@ public class PatientProfileDetails {
     }
 
     private void applyEmergencyContact(PatientProfile profile, Map<String, Object> updates) {
-        Optional<String> name = text(updates, "emergencyContactName");
-        Optional<String> phone = text(updates, "emergencyContactNumber");
+        Optional<String> name = PatientUpdatesUtils.text(updates, "emergencyContactName");
+        Optional<String> phone = PatientUpdatesUtils.text(updates, "emergencyContactNumber");
         if (name.isEmpty() && phone.isEmpty()) {
             return;
         }
-        Optional<EmergencyContact> existing = primaryContact(profile);
+        Optional<EmergencyContact> existing =
+                emergencyContactRepository.findByPatientProfileId(profile.getId()).stream().findFirst();
         if (existing.isEmpty() && (name.isEmpty() || phone.isEmpty())) {
             return;
         }
@@ -112,18 +100,13 @@ public class PatientProfileDetails {
         }
     }
 
-    private Optional<EmergencyContact> primaryContact(PatientProfile profile) {
-        List<EmergencyContact> contacts = emergencyContactRepository.findByPatientProfileId(profile.getId());
-        return contacts.stream().findFirst();
-    }
-
-    private static boolean set(Map<String, Object> updates, String key, Consumer<String> setter) {
-        Optional<String> value = text(updates, key);
+    private boolean set(Map<String, Object> updates, String key, Consumer<String> setter) {
+        Optional<String> value = PatientUpdatesUtils.text(updates, key);
         value.ifPresent(setter);
         return value.isPresent();
     }
 
-    private static boolean consent(Map<String, Object> updates, String key, Consumer<Boolean> setter) {
+    private boolean consent(Map<String, Object> updates, String key, Consumer<Boolean> setter) {
         Object value = updates.get(key);
         if (value == null) {
             return false;
@@ -133,29 +116,5 @@ public class PatientProfileDetails {
         }
         setter.accept(accepted);
         return true;
-    }
-
-    private static Optional<String> text(Map<String, Object> updates, String key) {
-        Object value = updates.get(key);
-        if (value != null && !(value instanceof String)) {
-            throw new BadRequestException(key + " must be a text value");
-        }
-        return Optional.ofNullable((String) value).filter(content -> !content.isBlank());
-    }
-
-    private static LocalDate parseDate(String value) {
-        try {
-            return LocalDate.parse(value.length() > 10 ? value.substring(0, 10) : value);
-        } catch (DateTimeParseException e) {
-            throw new BadRequestException("birthDate must be a date (yyyy-MM-dd)");
-        }
-    }
-
-    private static Gender parseGender(String value) {
-        try {
-            return Gender.valueOf(value);
-        } catch (IllegalArgumentException e) {
-            throw new BadRequestException("gender must be MALE, FEMALE or OTHER");
-        }
     }
 }
