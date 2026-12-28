@@ -198,4 +198,13 @@ class HandleAppointmentPaymentWebhookServiceTest {
             verifyNoInteractions(appointmentRepository);
         }
     }
+
+    @Test
+    void execute_failureWhileSaving_propagatesSoTheWebhookIsRetried() {
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.save(any())).thenThrow(new IllegalStateException("database down"));
+        Payment payment = approvedPayment("250.00");
+
+        assertThatThrownBy(() -> receiveWebhookFor(payment)).isInstanceOf(IllegalStateException.class);
+    }
 }

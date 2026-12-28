@@ -58,7 +58,8 @@ public class PaymentController {
             log.error("[PaymentWebhook] MercadoPago unavailable, asking for retry: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
         } catch (Exception e) {
-            log.error("[PaymentWebhook] Processing error: {}", e.getMessage());
+            log.error("[PaymentWebhook] Processing error, asking for retry: {}", e.getMessage());
+            return ResponseEntity.internalServerError().build();
         }
         return ResponseEntity.ok().build();
     }
