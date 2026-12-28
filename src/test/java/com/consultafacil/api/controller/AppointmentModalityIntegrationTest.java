@@ -178,7 +178,7 @@ class AppointmentModalityIntegrationTest {
     }
 
     @Test
-    void generateMeetLink_forOnlineAppointment_shouldReturn200() throws Exception {
+    void generateMeetLink_withoutVideoProvider_shouldReturn503AndSaveNoLink() throws Exception {
         // First set to ONLINE
         Appointment appt = appointmentRepository.findById(appointmentId).orElseThrow();
         appt.setModality(AppointmentModality.ONLINE);
@@ -186,8 +186,10 @@ class AppointmentModalityIntegrationTest {
 
         mockMvc.perform(post("/appointments/" + appointmentId + "/meet-link")
                 .header("Authorization", "Bearer " + professionalToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.meetLink").value(startsWith("https://meet.google.com/")));
+                .andExpect(status().isServiceUnavailable());
+
+        org.assertj.core.api.Assertions.assertThat(
+                appointmentRepository.findById(appointmentId).orElseThrow().getMeetLink()).isNull();
     }
 
     @Test
