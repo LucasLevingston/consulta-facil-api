@@ -78,7 +78,7 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
             }
             sub.promotePendingCheckout();
             activate(sub, preapprovalId);
-        } else if (sub.getStatus() == SubscriptionStatus.PENDING) {
+        } else if (sub.getStatus() == SubscriptionStatus.PENDING && sub.getPendingCheckout() == null) {
             activate(sub, preapprovalId);
         } else if (sub.getStatus() == SubscriptionStatus.ACTIVE && sub.isCancelAtPeriodEnd()) {
             sub.setCancelAtPeriodEnd(false);

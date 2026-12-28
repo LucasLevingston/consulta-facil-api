@@ -139,9 +139,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     /**
      * The leftmost X-Forwarded-For entry is set by the client and is spoofable. The trusted
-     * reverse proxy appends the address it received the request from, so the rightmost entry is used.
+     * reverse proxy sets X-Real-IP; without it, the rightmost X-Forwarded-For entry is used.
      */
     private String getClientIp(HttpServletRequest request) {
+        String realIp = request.getHeader("X-Real-IP");
+        if (realIp != null && !realIp.isBlank()) {
+            return realIp.trim();
+        }
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {
             String[] hops = forwarded.split(",");
