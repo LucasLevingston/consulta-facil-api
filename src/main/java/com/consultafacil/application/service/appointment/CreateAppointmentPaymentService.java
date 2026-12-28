@@ -72,6 +72,8 @@ public class CreateAppointmentPaymentService implements CreateAppointmentPayment
             throw new BadRequestException("Payment amount does not match the appointment price.");
         }
 
+        mpConfig.requireConfigured();
+
         try {
             PreferenceItemRequest item = PreferenceItemRequest.builder()
                     .title("Consulta — " + (appointment.getProfessional().getSpecialty() != null ? appointment.getProfessional().getSpecialty().name() : ""))

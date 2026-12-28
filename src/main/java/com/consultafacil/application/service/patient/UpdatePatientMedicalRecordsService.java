@@ -1,6 +1,7 @@
 package com.consultafacil.application.service.patient;
 
 import com.consultafacil.application.port.in.patient.UpdatePatientMedicalRecordsUseCase;
+import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.MedicalRecord;
 import com.consultafacil.domain.entity.PatientProfile;
@@ -40,28 +41,28 @@ public class UpdatePatientMedicalRecordsService implements UpdatePatientMedicalR
 
     private void applyUpdates(MedicalRecord medicalRecord, Map<String, Object> updates) {
         if (updates.containsKey("allergies")) {
-            medicalRecord.setAllergies((String) updates.get("allergies"));
+            medicalRecord.setAllergies(text(updates, "allergies"));
         }
         if (updates.containsKey("currentMedication")) {
-            medicalRecord.setCurrentMedication((String) updates.get("currentMedication"));
+            medicalRecord.setCurrentMedication(text(updates, "currentMedication"));
         }
         if (updates.containsKey("familyMedicalHistory")) {
-            medicalRecord.setFamilyMedicalHistory((String) updates.get("familyMedicalHistory"));
+            medicalRecord.setFamilyMedicalHistory(text(updates, "familyMedicalHistory"));
         }
         if (updates.containsKey("pastMedicalHistory")) {
-            medicalRecord.setPastMedicalHistory((String) updates.get("pastMedicalHistory"));
+            medicalRecord.setPastMedicalHistory(text(updates, "pastMedicalHistory"));
         }
         if (updates.containsKey("privacyConsent")) {
-            medicalRecord.setPrivacyConsent((Boolean) updates.get("privacyConsent"));
+            medicalRecord.setPrivacyConsent(typed(updates, "privacyConsent", Boolean.class));
         }
         if (updates.containsKey("treatmentConsent")) {
-            medicalRecord.setTreatmentConsent((Boolean) updates.get("treatmentConsent"));
+            medicalRecord.setTreatmentConsent(typed(updates, "treatmentConsent", Boolean.class));
         }
         if (updates.containsKey("disclosureConsent")) {
-            medicalRecord.setDisclosureConsent((Boolean) updates.get("disclosureConsent"));
+            medicalRecord.setDisclosureConsent(typed(updates, "disclosureConsent", Boolean.class));
         }
         if (updates.containsKey("bloodType") && updates.get("bloodType") != null) {
-            medicalRecord.setBloodType(BloodType.valueOf((String) updates.get("bloodType")));
+            medicalRecord.setBloodType(BloodType.valueOf(text(updates, "bloodType")));
         } else if (updates.containsKey("bloodType")) {
             medicalRecord.setBloodType(null);
         }
@@ -73,5 +74,17 @@ public class UpdatePatientMedicalRecordsService implements UpdatePatientMedicalR
             Object w = updates.get("weight");
             medicalRecord.setWeight(w != null ? new BigDecimal(w.toString()) : null);
         }
+    }
+
+    private String text(Map<String, Object> updates, String field) {
+        return typed(updates, field, String.class);
+    }
+
+    private <T> T typed(Map<String, Object> updates, String field, Class<T> type) {
+        Object value = updates.get(field);
+        if (value != null && !type.isInstance(value)) {
+            throw new BadRequestException("Invalid value for " + field);
+        }
+        return type.cast(value);
     }
 }

@@ -6,5 +6,5 @@ import org.springframework.data.domain.Pageable;
 import java.util.Map;
 
 public interface GetAllPatientsUseCase {
-    Page<Map<String, Object>> execute(Pageable pageable);
+    Page<Map<String, Object>> execute(String search, Pageable pageable);
 }

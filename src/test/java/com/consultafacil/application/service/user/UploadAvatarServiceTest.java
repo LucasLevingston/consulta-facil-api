@@ -151,4 +151,14 @@ class UploadAvatarServiceTest {
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Failed to upload avatar");
     }
+
+    @Test
+    void execute_storageNotConfigured_throwsServiceUnavailable() {
+        when(userRepository.findById("u-1")).thenReturn(Optional.of(buildUserWithoutImage("u-1")));
+        when(storagePort.uploadPublic(any(), any(), any(), any())).thenReturn("");
+
+        assertThatThrownBy(() -> service.execute("u-1", file))
+                .isInstanceOf(com.consultafacil.core.exception.ServiceUnavailableException.class);
+        verify(userRepository, never()).save(any());
+    }
 }

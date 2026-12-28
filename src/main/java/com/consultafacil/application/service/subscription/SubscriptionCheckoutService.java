@@ -5,6 +5,7 @@ import com.consultafacil.api.dto.subscription.CheckoutResponseDTO;
 import com.consultafacil.application.port.in.subscription.CreateCheckoutUseCase;
 import com.consultafacil.application.port.in.coupon.ValidateCouponUseCase;
 import com.consultafacil.core.config.MercadoPagoConfig;
+import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.PendingCheckout;
@@ -38,12 +39,20 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
     private final SubscriptionPreapprovalCanceller preapprovalCanceller;
 
     @Override
-    public CheckoutResponseDTO execute(String userId, String planId, String referralSlug, String couponCode) {
-        Plan plan = planRepository.findBySlug(planId)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid plan: " + planId));
+    public CheckoutResponseDTO execute(String userId, String requestedPlan, String referralSlug, String couponCode) {
+        // GET /plans exposes both id ("plan-pro") and slug ("pro"); the slug is what subscriptions store.
+        Plan plan = planRepository.findBySlug(requestedPlan)
+                .or(() -> planRepository.findById(requestedPlan))
+                .orElseThrow(() -> new IllegalArgumentException("Invalid plan: " + requestedPlan));
+        String planId = plan.getSlug();
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+
+        if (plan.getPrice().signum() <= 0) {
+            throw new BadRequestException("O plano gratuito não precisa de checkout");
+        }
+        mpConfig.requireConfigured();
 
         BigDecimal finalPrice = plan.getPrice();
         String couponId = null;
