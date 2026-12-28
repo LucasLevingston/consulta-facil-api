@@ -213,6 +213,17 @@ class ProfessionalServiceControllerIntegrationTest {
     }
 
     @Test
+    void setConsultationPrice_withNullOrNonPositivePrice_shouldReturn400() throws Exception {
+        for (String body : new String[] {"{}", "{\"price\":null}", "{\"price\":-1}", "{\"price\":0}"}) {
+            mockMvc.perform(put("/professionals/me/consultation-price")
+                    .header("Authorization", "Bearer " + professionalToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void setConsultationPrice_byPatient_shouldReturn403() throws Exception {
         mockMvc.perform(put("/professionals/me/consultation-price")
                 .header("Authorization", "Bearer " + patientToken)

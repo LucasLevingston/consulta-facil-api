@@ -3,6 +3,7 @@ package com.consultafacil.application.service.examrequest;
 import com.consultafacil.api.dto.exam.ExamRequestResponseDTO;
 import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
+import com.consultafacil.core.exception.ServiceUnavailableException;
 import com.consultafacil.domain.entity.ExamRequest;
 import com.consultafacil.domain.enums.ExamRequestStatus;
 import com.consultafacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
@@ -43,6 +44,10 @@ public class UploadExamService implements UploadExamUseCase {
             fileUrl = storagePort.upload(file.getBytes(), file.getOriginalFilename(), file.getContentType(), "exams");
         } catch (java.io.IOException e) {
             throw new RuntimeException("Failed to upload exam file", e);
+        }
+
+        if (fileUrl.isBlank()) {
+            throw new ServiceUnavailableException("Envio de exame indisponível: armazenamento não configurado");
         }
 
         examRequest.setFileUrl(fileUrl);

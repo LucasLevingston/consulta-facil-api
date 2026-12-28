@@ -107,6 +107,14 @@ class ErrorResponsesIntegrationTest {
     }
 
     @Test
+    void adminPatientListAcceptsTheSiteDefaultSortAndCardFields() throws Exception {
+        mockMvc.perform(get("/patients").param("search", "maria err").param("sort", "recent")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].totalAppointments", equalTo(0)));
+    }
+
+    @Test
     void unknownSortFieldOnPatientsIsBadRequest() throws Exception {
         assertUnknownSortIsBadRequest("/patients");
     }

@@ -3,6 +3,7 @@ package com.consultafacil.application.service.patient;
 import com.consultafacil.domain.entity.PatientProfile;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.Gender;
+import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.consultafacil.domain.port.out.patient.PatientProfileRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,11 +37,14 @@ class GetAllPatientsServiceTest {
     @Mock
     PatientProfileMapper patientProfileMapper;
 
+    @Mock
+    AppointmentRepositoryPort appointmentRepository;
+
     GetAllPatientsService service;
 
     @BeforeEach
     void setUp() {
-        service = new GetAllPatientsService(patientProfileRepository, patientProfileMapper);
+        service = new GetAllPatientsService(patientProfileRepository, patientProfileMapper, appointmentRepository);
     }
 
     @Test
