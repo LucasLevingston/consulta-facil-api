@@ -182,7 +182,7 @@ class UpdatePatientProfileServiceTest {
     }
 
     @Test
-    void execute_occupationToEmptyString_updates() {
+    void execute_occupationToEmptyString_keepsStoredValue() {
         Map<String, Object> updates = new HashMap<>();
         updates.put("occupation", "");
 
@@ -193,7 +193,7 @@ class UpdatePatientProfileServiceTest {
 
         Map<String, Object> expectedResponse = Map.of(
                 "id", "pat-1",
-                "occupation", ""
+                "occupation", "Engineer"
         );
 
         when(patientProfileMapper.toResponseMap(user, patientProfile))
@@ -205,11 +205,11 @@ class UpdatePatientProfileServiceTest {
         verify(patientProfileRepository).save(captor.capture());
 
         PatientProfile savedProfile = captor.getValue();
-        assertThat(savedProfile.getOccupation()).isEmpty();
+        assertThat(savedProfile.getOccupation()).isEqualTo("Engineer");
     }
 
     @Test
-    void execute_occupationToNull_updates() {
+    void execute_occupationToNull_keepsStoredValue() {
         Map<String, Object> updates = new HashMap<>();
         updates.put("occupation", null);
 
@@ -231,6 +231,6 @@ class UpdatePatientProfileServiceTest {
         verify(patientProfileRepository).save(captor.capture());
 
         PatientProfile savedProfile = captor.getValue();
-        assertThat(savedProfile.getOccupation()).isNull();
+        assertThat(savedProfile.getOccupation()).isEqualTo("Engineer");
     }
 }

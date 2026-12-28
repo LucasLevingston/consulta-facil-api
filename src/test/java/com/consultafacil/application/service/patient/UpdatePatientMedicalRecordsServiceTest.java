@@ -135,7 +135,7 @@ class UpdatePatientMedicalRecordsServiceTest {
     }
 
     @Test
-    void execute_nullBloodType_clearsBloodType() {
+    void execute_nullBloodType_keepsBloodType() {
         MedicalRecord existing = MedicalRecord.builder()
                 .id("rec-1").patientProfile(profile).bloodType(BloodType.A_POSITIVE).build();
         profile.setMedicalRecord(existing);
@@ -146,7 +146,7 @@ class UpdatePatientMedicalRecordsServiceTest {
 
         Map<String, Object> result = service.execute("user-1", updates);
 
-        assertThat(result.get("bloodType")).isNull();
+        assertThat(result.get("bloodType")).isEqualTo("A_POSITIVE");
     }
 
     @Test
@@ -166,7 +166,7 @@ class UpdatePatientMedicalRecordsServiceTest {
     }
 
     @Test
-    void execute_nullHeightAndWeight_clearsThem() {
+    void execute_nullHeightAndWeight_keepsThem() {
         MedicalRecord existing = MedicalRecord.builder()
                 .id("rec-1").patientProfile(profile)
                 .height(new BigDecimal("1.80"))
@@ -181,8 +181,8 @@ class UpdatePatientMedicalRecordsServiceTest {
 
         Map<String, Object> result = service.execute("user-1", updates);
 
-        assertThat(result.get("height")).isNull();
-        assertThat(result.get("weight")).isNull();
+        assertThat(result.get("height")).isEqualTo(new BigDecimal("1.80"));
+        assertThat(result.get("weight")).isEqualTo(new BigDecimal("80.0"));
     }
 
     @Test
@@ -212,5 +212,30 @@ class UpdatePatientMedicalRecordsServiceTest {
 
         assertThat(result.get("familyMedicalHistory")).isEqualTo("diabetes");
         assertThat(result.get("pastMedicalHistory")).isEqualTo("appendicitis 2010");
+    }
+
+    @Test
+    void execute_blankValues_keepStoredData() {
+        MedicalRecord existing = MedicalRecord.builder()
+                .id("rec-1").patientProfile(profile)
+                .allergies("dust").bloodType(BloodType.A_POSITIVE).height(new BigDecimal("1.80"))
+                .build();
+        profile.setMedicalRecord(existing);
+        when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
+
+        Map<String, Object> result = service.execute("user-1",
+                Map.of("allergies", "  ", "bloodType", "", "height", ""));
+
+        assertThat(result.get("allergies")).isEqualTo("dust");
+        assertThat(result.get("bloodType")).isEqualTo("A_POSITIVE");
+        assertThat(result.get("height")).isEqualTo(new BigDecimal("1.80"));
+    }
+
+    @Test
+    void execute_nonBooleanConsent_isRejected() {
+        when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
+
+        assertThatThrownBy(() -> service.execute("user-1", Map.of("privacyConsent", "yes")))
+                .hasMessageContaining("privacyConsent");
     }
 }

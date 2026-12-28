@@ -74,6 +74,7 @@ class PatientProfileControllerMyProfileTest extends PatientProfileControllerTest
                 .andExpect(jsonPath("$.gender", equalTo("FEMALE")))
                 .andExpect(jsonPath("$.address", equalTo("Avenida Central, 500")))
                 .andExpect(jsonPath("$.emergencyContactName", equalTo("Maria")))
-                .andExpect(jsonPath("$.allergies").doesNotExist());
+                .andExpect(jsonPath("$.allergies", equalTo("Penicilina")))
+                .andExpect(jsonPath("$.privacyConsent", equalTo(true)));
     }
 }

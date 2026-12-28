@@ -1,7 +1,6 @@
 package com.consultafacil.application.service.patient;
 
 import com.consultafacil.application.port.in.patient.UpdatePatientProfileUseCase;
-import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.PatientProfile;
 import com.consultafacil.domain.entity.User;
@@ -27,13 +26,7 @@ public class UpdatePatientProfileService implements UpdatePatientProfileUseCase 
         PatientProfile patientProfile = patientProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient profile not found for user: " + userId));
 
-        if (updates.containsKey("occupation")) {
-            Object occupation = updates.get("occupation");
-            if (occupation != null && !(occupation instanceof String)) {
-                throw new BadRequestException("occupation must be a text value");
-            }
-            patientProfile.setOccupation((String) occupation);
-        }
+        PatientUpdatesUtils.text(updates, "occupation").ifPresent(patientProfile::setOccupation);
 
         details.apply(patientProfile, updates);
 
