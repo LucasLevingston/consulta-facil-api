@@ -147,7 +147,8 @@ class UserControllerIntegrationTest {
         when(storagePort.uploadPublic(any(), any(), any(), eq("avatars"))).thenReturn(fakeUrl);
 
         MockMultipartFile file = new MockMultipartFile(
-                "file", "avatar.jpg", MediaType.IMAGE_JPEG_VALUE, "fake-image-data".getBytes());
+                "file", "avatar.jpg", MediaType.IMAGE_JPEG_VALUE,
+                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0});
 
         mockMvc.perform(multipart("/users/me/avatar")
                 .file(file)

@@ -36,6 +36,8 @@ class UploadExamServiceTest {
     @Mock PatientProfileRepositoryPort patientProfileRepository;
     @Mock StoragePort storagePort;
 
+    @org.mockito.Spy com.consultafacil.core.security.FileContentValidator fileValidator;
+
     @InjectMocks UploadExamService service;
 
     User user;
@@ -80,7 +82,7 @@ class UploadExamServiceTest {
         when(storagePort.upload(any(), anyString(), anyString(), anyString())).thenReturn("https://s3/exam.pdf");
         when(storagePort.resolveUrl(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "content".getBytes());
+        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "%PDF-1.7 content".getBytes());
         var result = service.execute("exam-1", "u-1", file);
 
         assertThat(result.getStatus()).isEqualTo(ExamRequestStatus.UPLOADED);
@@ -90,7 +92,7 @@ class UploadExamServiceTest {
     @Test
     void execute_examNotFound_throwsNotFound() {
         when(examRequestRepository.findById("bad-id")).thenReturn(Optional.empty());
-        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "c".getBytes());
+        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "%PDF-1.7".getBytes());
 
         assertThatThrownBy(() -> service.execute("bad-id", "u-1", file))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -100,7 +102,7 @@ class UploadExamServiceTest {
     void execute_patientNotFound_throwsNotFound() {
         when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
         when(patientProfileRepository.findByUserId("bad-user")).thenReturn(Optional.empty());
-        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "c".getBytes());
+        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "%PDF-1.7".getBytes());
 
         assertThatThrownBy(() -> service.execute("exam-1", "bad-user", file))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -112,7 +114,7 @@ class UploadExamServiceTest {
         otherPatient.setId("pp-other");
         when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
         when(patientProfileRepository.findByUserId("other-user")).thenReturn(Optional.of(otherPatient));
-        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "c".getBytes());
+        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "%PDF-1.7".getBytes());
 
         assertThatThrownBy(() -> service.execute("exam-1", "other-user", file))
                 .isInstanceOf(BadRequestException.class)
@@ -124,7 +126,7 @@ class UploadExamServiceTest {
         examRequest.setStatus(ExamRequestStatus.REVIEWED);
         when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
         when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patientProfile));
-        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "c".getBytes());
+        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "%PDF-1.7".getBytes());
 
         assertThatThrownBy(() -> service.execute("exam-1", "u-1", file))
                 .isInstanceOf(BadRequestException.class)
@@ -137,7 +139,7 @@ class UploadExamServiceTest {
         when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patientProfile));
         when(storagePort.upload(any(), anyString(), anyString(), anyString())).thenReturn("https://s3/exam.pdf");
 
-        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "c".getBytes());
+        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "%PDF-1.7".getBytes());
         service.execute("exam-1", "u-1", file);
 
         verify(storagePort).upload(any(), anyString(), anyString(), org.mockito.ArgumentMatchers.eq("exams"));
@@ -148,10 +150,22 @@ class UploadExamServiceTest {
         when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
         when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patientProfile));
         when(storagePort.upload(any(), anyString(), anyString(), anyString())).thenReturn("");
-        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "c".getBytes());
+        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "%PDF-1.7".getBytes());
 
         assertThatThrownBy(() -> service.execute("exam-1", "u-1", file))
                 .isInstanceOf(com.consultafacil.core.exception.ServiceUnavailableException.class);
+        assertThat(examRequest.getStatus()).isEqualTo(ExamRequestStatus.PENDING);
+    }
+
+    @Test
+    void execute_fileThatIsNotPdfOrImage_isRejectedWhateverItDeclares() {
+        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patientProfile));
+        var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "<html></html>".getBytes());
+
+        assertThatThrownBy(() -> service.execute("exam-1", "u-1", file))
+                .isInstanceOf(BadRequestException.class);
+        verify(storagePort, org.mockito.Mockito.never()).upload(any(), anyString(), anyString(), anyString());
         assertThat(examRequest.getStatus()).isEqualTo(ExamRequestStatus.PENDING);
     }
 }

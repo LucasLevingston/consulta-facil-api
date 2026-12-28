@@ -1,5 +1,7 @@
 package com.consultafacil.application.service.examrequest;
 
+import com.consultafacil.core.security.FileContentValidator;
+import com.consultafacil.domain.enums.UploadFileType;
 import com.consultafacil.api.dto.exam.ExamRequestResponseDTO;
 import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
@@ -22,6 +24,7 @@ public class UploadExamService implements UploadExamUseCase {
     private final ExamRequestRepositoryPort examRequestRepository;
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final StoragePort storagePort;
+    private final FileContentValidator fileValidator;
 
     @Transactional
     public ExamRequestResponseDTO execute(String examId, String patientUserId, MultipartFile file) {
@@ -41,7 +44,9 @@ public class UploadExamService implements UploadExamUseCase {
 
         String fileUrl;
         try {
-            fileUrl = storagePort.upload(file.getBytes(), file.getOriginalFilename(), file.getContentType(), "exams");
+            byte[] content = file.getBytes();
+            UploadFileType type = fileValidator.requireClinicalFile(content);
+            fileUrl = storagePort.upload(content, type.storageName(), type.contentType(), "exams");
         } catch (java.io.IOException e) {
             throw new RuntimeException("Failed to upload exam file", e);
         }

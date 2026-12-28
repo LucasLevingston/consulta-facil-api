@@ -1,5 +1,7 @@
 package com.consultafacil.application.service.user;
 
+import com.consultafacil.core.security.FileContentValidator;
+import com.consultafacil.domain.enums.UploadFileType;
 import com.consultafacil.api.dto.user.UserResponseDTO;
 import com.consultafacil.application.port.in.user.UploadAvatarUseCase;
 import com.consultafacil.core.exception.BadRequestException;
@@ -14,19 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class UploadAvatarService implements UploadAvatarUseCase {
 
-    /** Avatars are served from a public URL: only raster images (no HTML or SVG). */
-    private static final Set<String> ALLOWED_TYPES =
-            Set.of("image/jpeg", "image/png", "image/webp", "image/gif", "image/avif");
-
     private final UserRepositoryPort userRepository;
     private final StoragePort storagePort;
     private final UserMapper mapper;
+    private final FileContentValidator fileValidator;
 
     @Override
     @Transactional
@@ -34,16 +32,14 @@ public class UploadAvatarService implements UploadAvatarUseCase {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
 
-        String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_TYPES.contains(contentType)) {
-            throw new BadRequestException("Envie uma imagem JPEG, PNG, WebP, GIF ou AVIF");
-        }
-
-        if (user.getImageId() != null) {
-            storagePort.deletePublic(user.getImageId());
-        }
         try {
-            String imageUrl = storagePort.uploadPublic(file.getBytes(), file.getOriginalFilename(), contentType, "avatars");
+            byte[] content = file.getBytes();
+            // Validated before the current avatar is deleted, so a rejected file changes nothing.
+            UploadFileType type = fileValidator.requireAvatarImage(content);
+            if (user.getImageId() != null) {
+                storagePort.deletePublic(user.getImageId());
+            }
+            String imageUrl = storagePort.uploadPublic(content, type.storageName(), type.contentType(), "avatars");
             if (imageUrl.isBlank()) {
                 throw new ServiceUnavailableException("Envio de imagem indisponível: armazenamento não configurado");
             }
