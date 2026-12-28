@@ -26,6 +26,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -107,12 +108,18 @@ class ErrorResponsesIntegrationTest {
     }
 
     @Test
-    void unknownSortFieldIsBadRequest() throws Exception {
-        for (String path : new String[] {"/patients", "/appointments", "/professionals"}) {
-            mockMvc.perform(get(path).param("sort", "naoExiste")
-                            .header("Authorization", "Bearer " + adminToken))
-                    .andExpect(status().isBadRequest());
-        }
+    void unknownSortFieldOnPatientsIsBadRequest() throws Exception {
+        assertUnknownSortIsBadRequest("/patients");
+    }
+
+    @Test
+    void unknownSortFieldOnAppointmentsIsBadRequest() throws Exception {
+        assertUnknownSortIsBadRequest("/appointments");
+    }
+
+    @Test
+    void unknownSortFieldOnProfessionalsIsBadRequest() throws Exception {
+        assertUnknownSortIsBadRequest("/professionals");
     }
 
     @Test
@@ -138,6 +145,13 @@ class ErrorResponsesIntegrationTest {
                         Map.of("messages", new Object[] {Map.of("content", "dor")}))
                         .header("Authorization", "Bearer " + patientToken))
                 .andExpect(status().isUnprocessableContent());
+    }
+
+    private void assertUnknownSortIsBadRequest(String path) throws Exception {
+        mockMvc.perform(get(path).param("sort", "naoExiste")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andDo(print())
+                .andExpect(status().isBadRequest());
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) throws Exception {
