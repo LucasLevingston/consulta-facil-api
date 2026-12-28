@@ -56,3 +56,6 @@ infra/tfplan
 .env
 .env.local
 .env.prod
+
+### Deploy (VPS) ###
+deploy/backups/
