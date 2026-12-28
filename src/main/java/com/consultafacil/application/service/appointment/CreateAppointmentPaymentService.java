@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.appointment;
 
+import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.api.dto.appointment.PaymentResponseDTO;
 import com.consultafacil.core.config.MercadoPagoConfig;
 import com.consultafacil.core.exception.BadRequestException;
@@ -91,6 +92,7 @@ public class CreateAppointmentPaymentService implements CreateAppointmentPayment
                     .backUrls(backUrls)
                     .autoReturn("approved")
                     .externalReference("appointment|" + appointmentId)
+                    .notificationUrl(mpConfig.getAppointmentNotificationUrl())
                     .build();
 
             PreferenceClient client = new PreferenceClient();
@@ -109,7 +111,7 @@ public class CreateAppointmentPaymentService implements CreateAppointmentPayment
 
         } catch (Exception e) {
             log.error("Erro ao criar preferência de pagamento para consulta {}: {}", appointmentId, e.getMessage());
-            throw new RuntimeException("Erro ao iniciar pagamento: " + e.getMessage(), e);
+            throw new MercadoPagoLookupException("Erro ao iniciar pagamento: " + e.getMessage(), e);
         }
     }
 }

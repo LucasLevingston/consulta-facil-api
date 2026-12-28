@@ -12,8 +12,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 @Slf4j
 @Service
@@ -23,6 +23,7 @@ public class CreateVideoRoomService implements CreateVideoRoomUseCase {
 
     private final VideoCallPort videoCallPort;
     private final AppointmentRepositoryPort appointmentRepository;
+    private final Clock clock;
 
     @Override
     public VideoRoomResponseDTO execute(String appointmentId, String userId) {
@@ -39,7 +40,7 @@ public class CreateVideoRoomService implements CreateVideoRoomUseCase {
 
         // Calculate expiry: appointment scheduledAt + 90 minutes
         LocalDateTime expiryDateTime = appointment.getScheduledAt().plusMinutes(90);
-        long expiryEpochSeconds = expiryDateTime.atZone(ZoneId.systemDefault()).toEpochSecond();
+        long expiryEpochSeconds = expiryDateTime.atZone(clock.getZone()).toEpochSecond();
 
         // Create room
         VideoCallPort.VideoCallResult roomResult = videoCallPort.createRoom(appointmentId, expiryEpochSeconds);

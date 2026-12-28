@@ -128,6 +128,22 @@ class SubscriptionPaymentApprovedHandlerTest {
     }
 
     @Test
+    void approvedPayment_recordsTheAmountActuallyCharged() {
+        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(subscription));
+        Payment payment = mock(Payment.class);
+        when(payment.getStatus()).thenReturn("approved");
+        when(payment.getExternalReference()).thenReturn("u-1|monthly");
+        when(payment.getTransactionAmount()).thenReturn(new BigDecimal("129.90"));
+
+        try (var mp = mockConstruction(PaymentClient.class,
+                (client, ctx) -> when(client.get(anyLong())).thenReturn(payment))) {
+            handler.execute("1001");
+        }
+
+        verify(paymentRecorder).recordPayment("sub-1", "1001", new BigDecimal("129.90"), "CREDIT_CARD");
+    }
+
+    @Test
     void alreadyAppliedPayment_isIgnoredWithoutCallingMercadoPago() {
         when(subscriptionPaymentRepository.existsByMpPaymentId("1001")).thenReturn(true);
 

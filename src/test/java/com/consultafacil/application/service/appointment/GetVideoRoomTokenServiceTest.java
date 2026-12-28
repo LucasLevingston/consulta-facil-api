@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
@@ -41,6 +42,7 @@ class GetVideoRoomTokenServiceTest {
     private AppointmentRepositoryPort appointmentRepository;
 
     private GetVideoRoomTokenService service;
+    private final Clock clock = Clock.system(ZoneId.of("America/Fortaleza"));
     private Appointment testAppointment;
     private User patientUser;
     private User professionalUser;
@@ -49,7 +51,7 @@ class GetVideoRoomTokenServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GetVideoRoomTokenService(videoCallPort, appointmentRepository);
+        service = new GetVideoRoomTokenService(videoCallPort, appointmentRepository, clock);
 
         patientUser = User.builder()
                 .id("patient-user-1")
@@ -90,7 +92,7 @@ class GetVideoRoomTokenServiceTest {
                 .thenReturn(Optional.of(testAppointment));
 
         long expectedExpiry = appointmentTime.plusMinutes(90)
-                .atZone(ZoneId.systemDefault()).toEpochSecond();
+                .atZone(clock.getZone()).toEpochSecond();
         String expiryStr = String.valueOf(expectedExpiry);
 
         VideoCallPort.VideoCallResult tokenResult = new VideoCallPort.VideoCallResult(
@@ -120,7 +122,7 @@ class GetVideoRoomTokenServiceTest {
                 .thenReturn(Optional.of(testAppointment));
 
         long expectedExpiry = appointmentTime.plusMinutes(90)
-                .atZone(ZoneId.systemDefault()).toEpochSecond();
+                .atZone(clock.getZone()).toEpochSecond();
         String expiryStr = String.valueOf(expectedExpiry);
 
         VideoCallPort.VideoCallResult tokenResult = new VideoCallPort.VideoCallResult(
@@ -169,7 +171,7 @@ class GetVideoRoomTokenServiceTest {
 
         LocalDateTime expectedExpiryDateTime = scheduledTime.plusMinutes(90);
         long expectedExpiry = expectedExpiryDateTime
-                .atZone(ZoneId.systemDefault()).toEpochSecond();
+                .atZone(clock.getZone()).toEpochSecond();
         String expiryStr = String.valueOf(expectedExpiry);
 
         VideoCallPort.VideoCallResult tokenResult = new VideoCallPort.VideoCallResult(
@@ -194,7 +196,7 @@ class GetVideoRoomTokenServiceTest {
                 .thenReturn(Optional.of(testAppointment));
 
         long expectedExpiry = testAppointment.getScheduledAt().plusMinutes(90)
-                .atZone(ZoneId.systemDefault()).toEpochSecond();
+                .atZone(clock.getZone()).toEpochSecond();
         String expiryStr = String.valueOf(expectedExpiry);
 
         VideoCallPort.VideoCallResult tokenResult = new VideoCallPort.VideoCallResult(
@@ -216,7 +218,7 @@ class GetVideoRoomTokenServiceTest {
                 .thenReturn(Optional.of(testAppointment));
 
         long expectedExpiry = testAppointment.getScheduledAt().plusMinutes(90)
-                .atZone(ZoneId.systemDefault()).toEpochSecond();
+                .atZone(clock.getZone()).toEpochSecond();
         String expiryStr = String.valueOf(expectedExpiry);
 
         VideoCallPort.VideoCallResult tokenResult = new VideoCallPort.VideoCallResult(
@@ -238,7 +240,7 @@ class GetVideoRoomTokenServiceTest {
                 .thenReturn(Optional.of(testAppointment));
 
         long expectedExpiry = testAppointment.getScheduledAt().plusMinutes(90)
-                .atZone(ZoneId.systemDefault()).toEpochSecond();
+                .atZone(clock.getZone()).toEpochSecond();
         String expiryStr = String.valueOf(expectedExpiry);
 
         VideoCallPort.VideoCallResult tokenResult = new VideoCallPort.VideoCallResult(

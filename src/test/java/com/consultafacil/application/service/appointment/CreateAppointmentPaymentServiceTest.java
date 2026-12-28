@@ -184,6 +184,16 @@ class CreateAppointmentPaymentServiceTest {
     }
 
     @Test
+    void execute_sendsTheNotificationUrlWhenTheApiHasAPublicAddress() throws Exception {
+        when(mpConfig.getAppointmentNotificationUrl()).thenReturn("https://api.example.com/v1/payments/webhook");
+        ownAppointment();
+
+        PreferenceRequest request = payAndCapturePreference(null);
+
+        assertThat(request.getNotificationUrl()).isEqualTo("https://api.example.com/v1/payments/webhook");
+    }
+
+    @Test
     void execute_withoutAnyPrice_throwsBadRequest() {
         professional.setConsultationPrice(null);
         ownAppointment();

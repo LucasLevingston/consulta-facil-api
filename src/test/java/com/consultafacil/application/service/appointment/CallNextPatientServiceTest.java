@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.appointment;
 
+import java.time.Clock;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
@@ -33,7 +34,8 @@ class CallNextPatientServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CallNextPatientService(appointmentRepository, professionalProfileRepository);
+        service = new CallNextPatientService(appointmentRepository, professionalProfileRepository,
+                Clock.systemDefaultZone());
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.consultafacil.application.service.appointment;
 
+import java.time.LocalDateTime;
+import java.time.Clock;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.application.port.in.appointment.CallNextPatientUseCase;
 import com.consultafacil.core.exception.BadRequestException;
@@ -17,6 +19,7 @@ public class CallNextPatientService implements CallNextPatientUseCase {
 
     private final AppointmentRepositoryPort appointmentRepository;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
+    private final Clock clock;
 
     @Transactional
     public AppointmentResponseDTO execute(String appointmentId, String professionalUserId) {
@@ -30,7 +33,7 @@ public class CallNextPatientService implements CallNextPatientUseCase {
             throw new BadRequestException("Appointment does not belong to this professional");
         }
 
-        appointment.callNext(); // validates CHECKED_IN status, sets IN_PROGRESS + calledAt
+        appointment.callNext(LocalDateTime.now(clock)); // validates CHECKED_IN status, sets IN_PROGRESS + calledAt
         Appointment saved = appointmentRepository.save(appointment);
 
         return toResponseDTO(saved);

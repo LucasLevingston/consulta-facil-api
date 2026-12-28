@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -25,7 +24,6 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
     private final PlanRepositoryPort planRepository;
     private final RecordCouponUseUseCase recordCouponUseUseCase;
     private final SubscriptionSellerSaleLinker sellerSaleLinker;
-    private final SubscriptionPaymentRecorder paymentRecorder;
     private final SubscriptionPreapprovalCanceller preapprovalCanceller;
 
     @Override
@@ -102,12 +100,6 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
         sellerSaleLinker.createSellerSaleIfPresent(sub);
         if (sub.getCouponId() != null) {
             recordCouponUseUseCase.execute(sub.getCouponId(), sub.getUser().getId(), sub.getId(), sub.getDiscountApplied());
-        }
-        if (plan != null) {
-            BigDecimal gross = sub.getDiscountApplied() != null
-                    ? plan.getPrice().subtract(sub.getDiscountApplied()).max(BigDecimal.ZERO)
-                    : plan.getPrice();
-            paymentRecorder.recordPayment(sub.getId(), preapprovalId, gross, "CREDIT_CARD");
         }
     }
 }

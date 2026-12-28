@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.appointment;
 
+import java.time.Clock;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
@@ -51,7 +52,7 @@ class CheckInByQrServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CheckInByQrService(appointmentRepository);
+        service = new CheckInByQrService(appointmentRepository, Clock.systemDefaultZone());
         ReflectionTestUtils.setField(service, "jwtSecret", testJwtSecret);
 
         User patientUser = User.builder()

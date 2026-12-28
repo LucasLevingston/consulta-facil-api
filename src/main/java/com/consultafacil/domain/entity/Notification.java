@@ -63,4 +63,13 @@ public class Notification {
     void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
+    /** An invitation stays actionable until it is accepted or declined. */
+    public boolean isInvite() {
+        return type == NotificationType.CLINIC_INVITE || type == NotificationType.RECEPTIONIST_INVITE;
+    }
+
+    public boolean isAnswered() {
+        return status == NotificationStatus.ACCEPTED || status == NotificationStatus.DECLINED;
+    }
 }

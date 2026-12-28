@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.appointment;
 
+import java.time.Clock;
 import org.springframework.security.access.AccessDeniedException;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.application.port.in.appointment.CheckInByQrUseCase;
@@ -24,6 +25,7 @@ import java.time.LocalDateTime;
 public class CheckInByQrService implements CheckInByQrUseCase {
 
     private final AppointmentRepositoryPort appointmentRepository;
+    private final Clock clock;
 
     @Value("${jwt.secret}")
     private String jwtSecret;
@@ -51,7 +53,7 @@ public class CheckInByQrService implements CheckInByQrUseCase {
             throw new AccessDeniedException("Appointment does not belong to this patient");
         }
 
-        appointment.checkIn();
+        appointment.checkIn(LocalDateTime.now(clock));
         Appointment saved = appointmentRepository.save(appointment);
 
         return toResponseDTO(saved);

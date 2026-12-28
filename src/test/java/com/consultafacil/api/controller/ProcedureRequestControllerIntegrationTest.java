@@ -99,6 +99,7 @@ class ProcedureRequestControllerIntegrationTest {
                 .user(docUser)
                 .specialty(Specialty.CIRURGIA_GERAL)
                 .licenseNumber("CRM-SP-20002")
+                .status(com.consultafacil.domain.enums.ProfessionalProfileStatus.ACTIVE)
                 .build();
         ProfessionalProfile savedProfile = professionalProfileRepository.saveAndFlush(profile);
         professionalProfileId = savedProfile.getId();

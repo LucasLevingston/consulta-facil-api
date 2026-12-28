@@ -43,7 +43,6 @@ class SubscriptionPreapprovalWebhookActivateTest {
     @Mock PlanRepositoryPort planRepository;
     @Mock RecordCouponUseUseCase couponUseCase;
     @Mock SubscriptionSellerSaleLinker sellerSaleLinker;
-    @Mock SubscriptionPaymentRecorder paymentRecorder;
 
     @Mock SubscriptionPreapprovalCanceller preapprovalCanceller;
 
@@ -92,7 +91,6 @@ class SubscriptionPreapprovalWebhookActivateTest {
             assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
             verify(subscriptionRepository).save(sub);
             verify(sellerSaleLinker).createSellerSaleIfPresent(sub);
-            verify(paymentRecorder).recordPayment(eq("sub-1"), eq("pa-auth"), any(BigDecimal.class), eq("CREDIT_CARD"));
         }
     }
 
@@ -170,7 +168,7 @@ class SubscriptionPreapprovalWebhookActivateTest {
     }
 
     @Test
-    void execute_authorizedStatus_withDiscount_subtractsFromPlanPrice() throws Exception {
+    void execute_authorizedStatus_withDiscount_recordsCouponUse() throws Exception {
         Subscription sub = Subscription.builder()
                 .id("sub-5").user(user).planId("monthly")
                 .mpPreapprovalId("pa-discount")
@@ -191,17 +189,12 @@ class SubscriptionPreapprovalWebhookActivateTest {
 
             handler.execute("pa-discount");
 
-            // gross = 149.90 - 20.00 = 129.90
-            verify(paymentRecorder).recordPayment(
-                    eq("sub-5"), eq("pa-discount"),
-                    eq(new BigDecimal("149.90").subtract(new BigDecimal("20.00"))),
-                    eq("CREDIT_CARD"));
             verify(couponUseCase).execute(eq("coupon-20"), eq("u-1"), eq("sub-5"), eq(new BigDecimal("20.00")));
         }
     }
 
     @Test
-    void execute_authorizedStatus_noDiscount_useFullPlanPrice() throws Exception {
+    void execute_authorizedStatus_noDiscount_recordsNoCouponUse() throws Exception {
         Subscription sub = Subscription.builder()
                 .id("sub-6").user(user).planId("monthly")
                 .mpPreapprovalId("pa-nodiscount")
@@ -220,10 +213,6 @@ class SubscriptionPreapprovalWebhookActivateTest {
 
             handler.execute("pa-nodiscount");
 
-            verify(paymentRecorder).recordPayment(
-                    eq("sub-6"), eq("pa-nodiscount"),
-                    eq(new BigDecimal("149.90")),
-                    eq("CREDIT_CARD"));
             verify(couponUseCase, never()).execute(anyString(), anyString(), anyString(), any());
         }
     }
@@ -247,7 +236,7 @@ class SubscriptionPreapprovalWebhookActivateTest {
     }
 
     @Test
-    void execute_planNotFound_activatesButSkipsPaymentRecording() throws Exception {
+    void execute_planNotFound_stillActivates() throws Exception {
         Subscription sub = Subscription.builder()
                 .id("sub-7").user(user).planId("unknown-plan")
                 .mpPreapprovalId("pa-noplan")
@@ -267,7 +256,6 @@ class SubscriptionPreapprovalWebhookActivateTest {
             handler.execute("pa-noplan");
 
             assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
-            verify(paymentRecorder, never()).recordPayment(anyString(), anyString(), any(), anyString());
         }
     }
 }

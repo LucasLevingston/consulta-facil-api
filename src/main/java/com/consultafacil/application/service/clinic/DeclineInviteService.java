@@ -28,7 +28,7 @@ public class DeclineInviteService implements DeclineInviteUseCase {
                 && notification.getType() != NotificationType.RECEPTIONIST_INVITE) {
             throw new BadRequestException("This notification is not a clinic invitation");
         }
-        if (notification.getStatus() != NotificationStatus.PENDING) {
+        if (notification.isAnswered()) {
             throw new BadRequestException("This invitation has already been answered");
         }
 

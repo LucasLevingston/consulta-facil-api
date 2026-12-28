@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.procedurerequest;
 
+import com.consultafacil.domain.enums.ProfessionalProfileStatus;
 import com.consultafacil.application.observability.BusinessMetrics;
 import com.consultafacil.api.dto.procedurerequest.ProcedureRequestResponseDTO;
 import com.consultafacil.api.dto.procedurerequest.ScheduleProcedureRequestDTO;
@@ -45,6 +46,10 @@ public class ScheduleProcedureRequestService implements ScheduleProcedureRequest
 
         if (request.getStatus() != ProcedureRequestStatus.PENDING) {
             throw new BadRequestException("Only pending procedure requests can be scheduled");
+        }
+
+        if (request.getProfessional().getStatus() != ProfessionalProfileStatus.ACTIVE) {
+            throw new BadRequestException("Professional is not accepting appointments");
         }
 
         int duration = availabilityValidator.validate(new BookingSlot(request.getProfessional().getId(),

@@ -45,6 +45,19 @@ class InProcessEventConsumerTest {
     }
 
     @Test
+    void everyListenerWaitsForCommitAndAlsoRunsWithoutATransaction() {
+        var listeners = java.util.Arrays.stream(InProcessEventConsumer.class.getDeclaredMethods())
+                .filter(m -> !m.isSynthetic())
+                .map(m -> m.getAnnotation(org.springframework.transaction.event.TransactionalEventListener.class))
+                .toList();
+
+        org.assertj.core.api.Assertions.assertThat(listeners).hasSize(8).allSatisfy(listener -> {
+            org.assertj.core.api.Assertions.assertThat(listener).isNotNull();
+            org.assertj.core.api.Assertions.assertThat(listener.fallbackExecution()).isTrue();
+        });
+    }
+
+    @Test
     void paymentEvents_reachEmail() {
         PaymentSucceededEvent succeeded = mock(PaymentSucceededEvent.class);
         PaymentFailedEvent failed = mock(PaymentFailedEvent.class);

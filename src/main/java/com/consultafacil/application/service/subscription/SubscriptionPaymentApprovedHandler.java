@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.subscription;
 
+import java.math.BigDecimal;
 import com.consultafacil.application.port.in.subscription.HandlePaymentApprovedUseCase;
 import com.consultafacil.core.exception.MercadoPagoLookupException;
 import com.consultafacil.domain.entity.Plan;
@@ -68,7 +69,9 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
         subscriptionRepository.save(subscription);
         log.info("[Subscription] Renewed for userId={} plan={} expiresAt={}", userId, planId, newExpiry);
 
-        paymentRecorder.recordPayment(subscription.getId(), paymentId, plan.getPrice(), "CREDIT_CARD");
+        // The only place a subscription charge is recorded; the charged amount already carries any coupon.
+        BigDecimal charged = payment.getTransactionAmount() != null ? payment.getTransactionAmount() : plan.getPrice();
+        paymentRecorder.recordPayment(subscription.getId(), paymentId, charged, "CREDIT_CARD");
         renewalNotifier.sendRenewalEmail(subscription.getUser(), plan, newExpiry);
     }
 

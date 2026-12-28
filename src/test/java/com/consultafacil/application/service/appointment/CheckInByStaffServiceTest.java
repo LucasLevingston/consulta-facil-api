@@ -36,7 +36,7 @@ class CheckInByStaffServiceTest {
     void setUp() {
         list = new ListAwaitingCheckInService(appointmentRepository, receptionistRepository, professionalRepository,
                 Clock.systemDefaultZone());
-        service = new CheckInByStaffService(list, appointmentRepository);
+        service = new CheckInByStaffService(list, appointmentRepository, Clock.systemDefaultZone());
         User user = User.builder().id("u-1").name("Paciente Fictício").build();
         PatientProfile patient = new PatientProfile();
         patient.setId("pp-1");

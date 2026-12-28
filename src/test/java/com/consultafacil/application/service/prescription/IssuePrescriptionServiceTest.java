@@ -1,5 +1,8 @@
 package com.consultafacil.application.service.prescription;
 
+import java.time.ZoneId;
+import java.time.Clock;
+import org.junit.jupiter.api.BeforeEach;
 import com.consultafacil.api.dto.prescription.IssuePrescriptionRequest;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.Appointment;
@@ -17,7 +20,6 @@ import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfil
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -42,7 +44,14 @@ class IssuePrescriptionServiceTest {
     @Mock StoragePort storagePort;
     @Mock EmailPort emailPort;
 
-    @InjectMocks IssuePrescriptionService service;
+    private final Clock clock = Clock.system(ZoneId.of("America/Fortaleza"));
+    IssuePrescriptionService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new IssuePrescriptionService(professionalRepository, appointmentRepository,
+                prescriptionRepository, pdfGenerator, storagePort, emailPort, clock);
+    }
 
     private static final String PROF_USER_ID = "user-prof-1";
     private static final String PROF_ID = "prof-1";
@@ -74,7 +83,7 @@ class IssuePrescriptionServiceTest {
     @Test
     void issue_happyPath_savesPrescriptionAndSendsEmail() {
         ProfessionalProfile prof = professional();
-        Appointment appt = appointment(PROF_ID, LocalDateTime.now().minusHours(1));
+        Appointment appt = appointment(PROF_ID, LocalDateTime.now(clock).minusHours(1));
         IssuePrescriptionRequest req = new IssuePrescriptionRequest(APPT_ID, "Amoxicilina 500mg", "Tomar com água", null);
 
         when(professionalRepository.findByUserId(PROF_USER_ID)).thenReturn(Optional.of(prof));
@@ -97,7 +106,7 @@ class IssuePrescriptionServiceTest {
     @Test
     void issue_appointmentBelongsToOtherProfessional_throwsDomainException() {
         ProfessionalProfile prof = professional();
-        Appointment appt = appointment("other-prof", LocalDateTime.now().minusHours(1));
+        Appointment appt = appointment("other-prof", LocalDateTime.now(clock).minusHours(1));
         IssuePrescriptionRequest req = new IssuePrescriptionRequest(APPT_ID, "meds", null, null);
 
         when(professionalRepository.findByUserId(PROF_USER_ID)).thenReturn(Optional.of(prof));
@@ -113,7 +122,7 @@ class IssuePrescriptionServiceTest {
     @Test
     void issue_appointmentOlderThan48h_throwsInvalidStateException() {
         ProfessionalProfile prof = professional();
-        Appointment appt = appointment(PROF_ID, LocalDateTime.now().minusHours(49));
+        Appointment appt = appointment(PROF_ID, LocalDateTime.now(clock).minusHours(49));
         IssuePrescriptionRequest req = new IssuePrescriptionRequest(APPT_ID, "meds", null, null);
 
         when(professionalRepository.findByUserId(PROF_USER_ID)).thenReturn(Optional.of(prof));
