@@ -5,10 +5,13 @@ import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.BillingPayment;
 import com.consultafacil.domain.enums.BillingPaymentStatus;
 import com.consultafacil.domain.port.out.billing.BillingPaymentRepositoryPort;
+import com.mercadopago.client.payment.PaymentClient;
+import com.mercadopago.resources.payment.Payment;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -18,6 +21,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,6 +40,13 @@ class WebhookIdempotencyTest {
         when(paymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 
+    private Payment approved(String amount) {
+        Payment mp = mock(Payment.class);
+        when(mp.getStatus()).thenReturn("approved");
+        when(mp.getTransactionAmount()).thenReturn(new BigDecimal(amount));
+        return mp;
+    }
+
     @Test
     void sameGatewayPaymentId_sentTwice_commissionFiresOnlyOnce() {
         BillingPayment pendingPayment = BillingPayment.builder()
@@ -48,11 +59,14 @@ class WebhookIdempotencyTest {
 
         // First call: payment is PENDING → transitions to PAID → commission fires
         when(paymentRepository.findByGatewayPaymentId("GW-123")).thenReturn(Optional.of(pendingPayment));
-        service.execute("GW-123", "PAID");
+        try (MockedConstruction<PaymentClient> mocked = mockConstruction(PaymentClient.class,
+                (client, ctx) -> when(client.get(anyLong())).thenReturn(approved("10.00")))) {
+            service.execute("GW-123");
 
-        // Now payment is already PAID; second call should not trigger commission again
-        // wasPending is false because status == PAID now
-        service.execute("GW-123", "PAID");
+            // Now payment is already PAID; second call should not trigger commission again
+            // wasPending is false because status == PAID now
+            service.execute("GW-123");
+        }
 
         verify(handlePaymentPaidCommissionUseCase, times(1))
                 .execute(eq("pay-idem-1"), any(), eq("user-1"));
@@ -62,7 +76,7 @@ class WebhookIdempotencyTest {
     void nullGatewayPaymentId_throws_resourceNotFound() {
         when(paymentRepository.findByGatewayPaymentId(null)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute(null, "PAID"))
+        assertThatThrownBy(() -> service.execute(null))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -78,7 +92,10 @@ class WebhookIdempotencyTest {
 
         when(paymentRepository.findByGatewayPaymentId("GW-456")).thenReturn(Optional.of(pendingPayment));
 
-        service.execute("GW-456", "PAID");
+        try (MockedConstruction<PaymentClient> ignored = mockConstruction(PaymentClient.class,
+                (client, ctx) -> when(client.get(anyLong())).thenReturn(approved("150.00")))) {
+            service.execute("GW-456");
+        }
 
         // Commission must fire: payment was PENDING before setStatus mutated it to PAID
         verify(handlePaymentPaidCommissionUseCase, times(1))

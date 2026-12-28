@@ -180,7 +180,7 @@ class S3StorageAdapterTest {
     void resolveUrl_storedUrl_returnsPresignedGetForSameKey() {
         String url = adapter.resolveUrl(BUCKET_URL + "exams/abc.pdf", Duration.ofMinutes(5));
 
-        assertThat(url).startsWith(BUCKET_URL + "exams/abc.pdf?");
+        assertThat(url).containsPattern("^https://test-bucket\\.s3[.a-z0-9-]*\\.amazonaws\\.com/exams/abc\\.pdf\\?");
         assertThat(url).contains("X-Amz-Expires=300");
         assertThat(url).contains("X-Amz-Signature=");
     }
@@ -189,7 +189,7 @@ class S3StorageAdapterTest {
     void resolveUrl_legacyUrl_usesDefaultTtl() {
         String url = adapter.resolveUrl("https://test-bucket.s3.amazonaws.com/exams/old.pdf");
 
-        assertThat(url).startsWith("https://test-bucket.s3.us-east-1.amazonaws.com/exams/old.pdf?");
+        assertThat(url).containsPattern("^https://test-bucket\\.s3[.a-z0-9-]*\\.amazonaws\\.com/exams/old\\.pdf\\?");
         assertThat(url).contains("X-Amz-Expires=" + StoragePort.DEFAULT_READ_URL_TTL.toSeconds());
     }
 

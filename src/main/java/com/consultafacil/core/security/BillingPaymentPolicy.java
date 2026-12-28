@@ -25,6 +25,7 @@ public class BillingPaymentPolicy {
     public boolean canView(Authentication auth, String paymentId) {
         if (checker.is(auth, UserRole.ADMIN)) return true;
         String callerId = currentUserId(auth);
+        if (callerId == null) return false;
         return findPayment(paymentId)
                 .filter(payment -> isPayer(callerId, payment) || ownsRecipient(callerId, payment))
                 .isPresent();
@@ -34,6 +35,7 @@ public class BillingPaymentPolicy {
     public boolean canCancel(Authentication auth, String paymentId) {
         if (checker.is(auth, UserRole.ADMIN)) return true;
         String callerId = currentUserId(auth);
+        if (callerId == null) return false;
         return findPayment(paymentId)
                 .filter(payment -> isPayer(callerId, payment))
                 .isPresent();
@@ -43,6 +45,7 @@ public class BillingPaymentPolicy {
     public boolean canRefund(Authentication auth, String paymentId) {
         if (checker.is(auth, UserRole.ADMIN)) return true;
         String callerId = currentUserId(auth);
+        if (callerId == null) return false;
         return findPayment(paymentId)
                 .filter(payment -> !isPayer(callerId, payment) && ownsRecipient(callerId, payment))
                 .isPresent();

@@ -85,6 +85,7 @@ public class SecurityConfiguration {
                 .requestMatchers("/ws/**").permitAll()
                 .requestMatchers("/subscriptions/webhook").permitAll()
                 .requestMatchers("/payments/webhook").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/billing/payments/webhook").permitAll()
                 .requestMatchers("/webhook/whatsapp").permitAll()
                 .anyRequest().authenticated()
             )

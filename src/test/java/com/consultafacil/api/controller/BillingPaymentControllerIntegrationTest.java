@@ -166,26 +166,34 @@ class BillingPaymentControllerIntegrationTest extends BillingPaymentControllerTe
     }
 
     @Test
-    void webhook_nonExistentPaymentReturns4xx() throws Exception {
-        // Payment not found → service throws ResourceNotFoundException
-        // but webhook catches all non-auth errors and returns 200 (MercadoPago best practice)
+    void webhook_unknownPaymentReturns200WithoutCallingMercadoPago() throws Exception {
+        // Public route; the signed data.id (query param) is looked up first. No billing payment has
+        // this id, so the webhook is acknowledged with 200 and the body fields are ignored.
         Map<String, Object> payload = Map.of(
+                "data", Map.of("id", "gw-test-123"),
                 "gateway_payment_id", "gw-test-123",
                 "status", "PAID");
 
         mockMvc.perform(post("/billing/payments/webhook")
-                        .header("Authorization", "Bearer " + patientToken)
+                        .param("data.id", "gw-test-123")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(payload)))
                 .andExpect(status().isOk());
     }
 
     @Test
-    void webhook_requiresAuth() throws Exception {
-        // The webhook path /billing/payments/webhook is not in the SecurityConfig permitAll list
+    void webhook_isPublicWithoutJwt_andRequiresDataId() throws Exception {
+        // No JWT is needed to reach the route (it is not 401 from the security chain). With the test
+        // profile's signature skip there is no data.id to act on, so the request is rejected with 400.
         mockMvc.perform(post("/billing/payments/webhook")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void webhook_getIsNotPermitted() throws Exception {
+        mockMvc.perform(get("/billing/payments/webhook"))
                 .andExpect(status().isUnauthorized());
     }
 }

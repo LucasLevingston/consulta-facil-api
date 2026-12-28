@@ -9,6 +9,7 @@ import com.consultafacil.application.port.in.billing.HandleBillingPaymentWebhook
 import com.consultafacil.application.port.in.billing.ListAllBillingPaymentsUseCase;
 import com.consultafacil.application.port.in.billing.ListMyBillingPaymentsUseCase;
 import com.consultafacil.application.port.in.billing.RefundBillingPaymentUseCase;
+import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.core.security.BillingPaymentPolicy;
 import com.consultafacil.core.security.CustomUserDetails;
 import com.consultafacil.core.security.MercadoPagoWebhookValidator;
@@ -82,29 +83,46 @@ public class BillingPaymentController {
         return ResponseEntity.ok(listAll.execute());
     }
 
+    /**
+     * MercadoPago notification. Only the signed data.id is used: the status is fetched from the
+     * Mercado Pago API, so nothing in the body is trusted. A lookup failure returns 500 so MP retries.
+     */
     @PostMapping("/billing/payments/webhook")
     public ResponseEntity<Void> webhook(
-            @RequestBody Map<String, Object> payload,
+            @RequestParam(value = "data.id", required = false) String dataIdParam,
+            @RequestBody(required = false) Map<String, Object> payload,
             @RequestHeader(value = "x-signature", required = false) String xSignature,
             @RequestHeader(value = "x-request-id", required = false, defaultValue = "") String xRequestId) {
+        String dataId = resolveDataId(dataIdParam, payload);
         try {
-            Object dataObj = payload.get("data");
-            String dataId = "";
-            if (dataObj instanceof Map<?, ?> data) {
-                Object id = data.get("id");
-                dataId = id != null ? String.valueOf(id) : "";
-            }
             webhookValidator.validate(dataId, xRequestId, xSignature);
-            String gatewayPaymentId = String.valueOf(payload.getOrDefault("gateway_payment_id", ""));
-            String status = String.valueOf(payload.getOrDefault("status", "PAID"));
-            handleWebhook.execute(gatewayPaymentId, status);
         } catch (com.consultafacil.core.exception.WebhookAuthenticationException e) {
             log.warn("[BillingPaymentWebhook] Invalid signature: {}", e.getMessage());
             return ResponseEntity.status(401).build();
-        } catch (Exception e) {
-            log.error("[BillingPaymentWebhook] Processing error: {}", e.getMessage());
-            // Webhooks must always return 200 for non-auth errors
         }
-        return ResponseEntity.ok().build();
+        if (dataId.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            handleWebhook.execute(dataId);
+            return ResponseEntity.ok().build();
+        } catch (ResourceNotFoundException e) {
+            log.warn("[BillingPaymentWebhook] No billing payment for MercadoPago id {}", dataId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            log.error("[BillingPaymentWebhook] Processing error for {}: {}", dataId, e.getMessage());
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    private String resolveDataId(String dataIdParam, Map<String, Object> payload) {
+        if (dataIdParam != null && !dataIdParam.isBlank()) {
+            return dataIdParam;
+        }
+        Object dataObj = payload != null ? payload.get("data") : null;
+        if (dataObj instanceof Map<?, ?> data && data.get("id") != null) {
+            return String.valueOf(data.get("id"));
+        }
+        return "";
     }
 }

@@ -10,12 +10,15 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.util.Locale;
 
 @Slf4j
 @Component
 public class MercadoPagoWebhookValidator {
 
     private static final long MAX_TIMESTAMP_SKEW_SECONDS = 300;
+    /** MercadoPago documents ts as milliseconds but its examples use seconds: values above this are milliseconds. */
+    private static final long MILLISECONDS_THRESHOLD = 100_000_000_000L;
 
     @Value("${mercadopago.webhook-secret:}")
     private String webhookSecret;
@@ -26,10 +29,12 @@ public class MercadoPagoWebhookValidator {
 
     /**
      * Validates MercadoPago webhook signature.
-     * Spec: https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks
+     * Spec: https://www.mercadopago.com.br/developers/en/docs/your-integrations/notifications/webhooks
      *
-     * x-signature header format: ts=<epoch>,v1=<hmac_sha256>
-     * HMAC manifest: id:<dataId>;request-id:<requestId>;ts:<ts>
+     * x-signature header format: ts=TS,v1=HMAC_SHA256_HEX
+     * Manifest template: id:[data.id];request-id:[x-request-id];ts:[ts];
+     * - dataId is the data.id query parameter; if alphanumeric it is lowercased.
+     * - parts absent from the notification are omitted from the manifest.
      *
      * If webhook-secret is blank, the webhook is rejected unless skip-signature-validation is enabled
      * (local/test profiles only).
@@ -70,11 +75,12 @@ public class MercadoPagoWebhookValidator {
         }
 
         long now = Instant.now().getEpochSecond();
-        if (Math.abs(now - timestamp) > MAX_TIMESTAMP_SKEW_SECONDS) {
+        long timestampSeconds = timestamp > MILLISECONDS_THRESHOLD ? timestamp / 1000 : timestamp;
+        if (Math.abs(now - timestampSeconds) > MAX_TIMESTAMP_SKEW_SECONDS) {
             throw new WebhookAuthenticationException("Webhook timestamp expired — possible replay attack");
         }
 
-        String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + ts;
+        String manifest = buildManifest(dataId, requestId, ts);
         String computed = hmacSha256(webhookSecret, manifest);
 
         if (!MessageDigest.isEqual(
@@ -82,6 +88,19 @@ public class MercadoPagoWebhookValidator {
                 v1.getBytes(StandardCharsets.UTF_8))) {
             throw new WebhookAuthenticationException("Invalid MercadoPago webhook signature");
         }
+    }
+
+    /** Builds "id:[data.id];request-id:[x-request-id];ts:[ts];", omitting any part that is absent. */
+    private String buildManifest(String dataId, String requestId, String ts) {
+        StringBuilder manifest = new StringBuilder();
+        if (dataId != null && !dataId.isBlank()) {
+            String id = dataId.matches("[A-Za-z0-9]+") ? dataId.toLowerCase(Locale.ROOT) : dataId;
+            manifest.append("id:").append(id).append(';');
+        }
+        if (requestId != null && !requestId.isBlank()) {
+            manifest.append("request-id:").append(requestId).append(';');
+        }
+        return manifest.append("ts:").append(ts).append(';').toString();
     }
 
     private String hmacSha256(String secret, String data) {
