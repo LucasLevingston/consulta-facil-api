@@ -40,7 +40,7 @@ class GoogleOAuthAdapterExchangeCodeTest {
                 {"access_token":"tok-abc","token_type":"Bearer","expires_in":3600}
                 """;
         String userJson = """
-                {"sub":"g-456","email":"alice@gmail.com","name":"Alice","picture":"https://pic"}
+                {"sub":"g-456","email":"alice@gmail.com","email_verified":true,"name":"Alice","picture":"https://pic"}
                 """;
 
         try (MockedConstruction<RestTemplate> mock = mockConstruction(RestTemplate.class,
@@ -111,7 +111,7 @@ class GoogleOAuthAdapterExchangeCodeTest {
                 {"access_token":"tok-abc","token_type":"Bearer"}
                 """;
         String userJson = """
-                {"sub":"g-789","email":"bob@gmail.com","name":"Bob"}
+                {"sub":"g-789","email":"bob@gmail.com","email_verified":true,"name":"Bob"}
                 """;
 
         try (MockedConstruction<RestTemplate> mock = mockConstruction(RestTemplate.class,
@@ -134,7 +134,7 @@ class GoogleOAuthAdapterExchangeCodeTest {
                 {"access_token":"tok-abc","token_type":"Bearer"}
                 """;
         String userJson = """
-                {"sub":"g-999","email":"carol@gmail.com"}
+                {"sub":"g-999","email":"carol@gmail.com","email_verified":true}
                 """;
 
         try (MockedConstruction<RestTemplate> mock = mockConstruction(RestTemplate.class,

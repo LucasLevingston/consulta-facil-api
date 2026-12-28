@@ -39,7 +39,7 @@ public class GoogleOAuthAdapter implements GoogleOAuthPort {
             }
 
             String aud = node.path("aud").asText("");
-            if (!googleProps.getClientId().isBlank() && !aud.equals(googleProps.getClientId())) {
+            if (googleProps.getClientId().isBlank() || !aud.equals(googleProps.getClientId())) {
                 throw new UnauthorizedException("Google token does not belong to this application.");
             }
 
@@ -96,6 +96,10 @@ public class GoogleOAuthAdapter implements GoogleOAuthPort {
     }
 
     private GoogleUserInfo extractUserInfo(JsonNode node) {
+        // Accounts are matched by e-mail, so only an address Google has confirmed can be used.
+        if (!node.path("email_verified").asBoolean(false)) {
+            throw new UnauthorizedException("Google account e-mail is not verified.");
+        }
         String sub     = node.path("sub").asText();
         String email   = node.path("email").asText();
         String name    = node.path("name").asText(email);
