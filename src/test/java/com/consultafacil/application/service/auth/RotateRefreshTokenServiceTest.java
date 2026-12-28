@@ -93,4 +93,13 @@ class RotateRefreshTokenServiceTest {
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessageContaining("expired");
     }
+
+    @Test
+    void rotate_tokenOfRemovedAccount_throwsUnauthorized() {
+        user.setDeletedAt(LocalDateTime.now());
+        when(refreshTokenRepository.findByToken("valid-token")).thenReturn(Optional.of(validToken));
+
+        assertThatThrownBy(() -> service.execute("valid-token"))
+                .isInstanceOf(UnauthorizedException.class);
+    }
 }

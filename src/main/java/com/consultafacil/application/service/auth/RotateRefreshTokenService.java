@@ -34,6 +34,10 @@ public class RotateRefreshTokenService implements RotateRefreshTokenUseCase {
             throw new UnauthorizedException("Refresh token has expired");
         }
 
+        if (existing.getUser().getDeletedAt() != null) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+
         existing.setRevoked(true);
         refreshTokenRepository.save(existing);
 
