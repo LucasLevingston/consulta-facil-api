@@ -1,4 +1,5 @@
 package com.consultafacil.application.service.whatsapp;
+import java.time.Clock;
 import com.consultafacil.application.service.ai.AnthropicMessagesClient;
 
 import com.consultafacil.application.port.in.whatsapp.WhatsAppWebhookUseCase;
@@ -36,6 +37,7 @@ public class WhatsAppAgentService implements WhatsAppWebhookUseCase {
     private final WhatsAppSystemPromptBuilder systemPromptBuilder;
     private final WhatsAppResponseTextExtractor responseTextExtractor;
     private final ObjectMapper objectMapper;
+    private final Clock clock;
 
     @Transactional
     public String processMessage(String fromWhatsApp, String messageBody) {
@@ -66,7 +68,7 @@ public class WhatsAppAgentService implements WhatsAppWebhookUseCase {
     }
 
     private String callClaude(String userId, List<Map<String, Object>> history) throws Exception {
-        String today = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        String today = LocalDateTime.now(clock).format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
         JsonNode response = anthropicClient.send(
                 systemPromptBuilder.buildSystemPrompt(userId, today), history, toolSchemaBuilder.build());
         if ("tool_use".equals(response.path("stop_reason").asText())) {
