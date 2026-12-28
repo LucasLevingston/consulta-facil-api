@@ -101,6 +101,16 @@ class MarkNotificationAsReadServiceTest {
     }
 
     @Test
+    void execute_pendingInvite_staysPendingSoItCanStillBeAnswered() {
+        testNotification.setType(NotificationType.RECEPTIONIST_INVITE);
+        when(notificationRepository.findById("notif-1")).thenReturn(Optional.of(testNotification));
+
+        service.execute("notif-1", "user-1");
+
+        assertThat(testNotification.getStatus()).isEqualTo(NotificationStatus.PENDING);
+    }
+
+    @Test
     void execute_notificationNotFound_throwsResourceNotFoundException() {
         when(notificationRepository.findById("notif-999")).thenReturn(Optional.empty());
 

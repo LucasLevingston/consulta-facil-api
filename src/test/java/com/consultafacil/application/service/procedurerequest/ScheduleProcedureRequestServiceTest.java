@@ -1,5 +1,7 @@
 package com.consultafacil.application.service.procedurerequest;
 
+import static org.mockito.Mockito.never;
+import com.consultafacil.domain.enums.ProfessionalProfileStatus;
 import com.consultafacil.api.dto.procedurerequest.ProcedureRequestResponseDTO;
 import com.consultafacil.api.dto.procedurerequest.ScheduleProcedureRequestDTO;
 import com.consultafacil.application.observability.BusinessMetrics;
@@ -94,6 +96,7 @@ class ScheduleProcedureRequestServiceTest {
         professional.setId("prof-1");
         professional.setUser(professionalUser);
         professional.setSpecialty(Specialty.CARDIOLOGIA);
+        professional.setStatus(ProfessionalProfileStatus.ACTIVE);
 
         professionalService = new ProfessionalService();
         professionalService.setId("srv-1");
@@ -120,6 +123,18 @@ class ScheduleProcedureRequestServiceTest {
             return appt;
         });
         when(procedureRequestRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    void execute_professionalNotActive_refusesScheduling() {
+        professional.setStatus(ProfessionalProfileStatus.PENDING_REVIEW);
+        ScheduleProcedureRequestDTO dto = new ScheduleProcedureRequestDTO();
+        dto.setScheduledAt(LocalDateTime.now().plusDays(7));
+
+        assertThatThrownBy(() -> service.execute("req-1", "u-patient-1", dto))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("not accepting appointments");
+        verify(appointmentRepository, never()).save(any());
     }
 
     @Test

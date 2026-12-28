@@ -179,23 +179,23 @@ public class Appointment {
         this.status = AppointmentStatus.COMPLETED;
     }
 
-    public void checkIn() {
+    public void checkIn(LocalDateTime now) {
         if (this.status != AppointmentStatus.CONFIRMED
                 && this.status != AppointmentStatus.PENDING) {
             throw new InvalidStateException(
                     "Appointment is not in a check-in eligible status. Current: " + status);
         }
         this.status = AppointmentStatus.CHECKED_IN;
-        this.checkedInAt = LocalDateTime.now();
+        this.checkedInAt = now;
     }
 
-    public void callNext() {
+    public void callNext(LocalDateTime now) {
         if (this.status != AppointmentStatus.CHECKED_IN) {
             throw new InvalidStateException(
                     "Patient has not checked in yet. Current: " + status);
         }
         this.status = AppointmentStatus.IN_PROGRESS;
-        this.calledAt = LocalDateTime.now();
+        this.calledAt = now;
     }
 
     public void reschedule(LocalDateTime newScheduledAt, String newReason) {

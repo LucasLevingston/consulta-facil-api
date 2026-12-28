@@ -12,13 +12,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class NotificationControllerMarkReadTest extends NotificationControllerTestBase {
 
     @Test
-    void testMarkAsReadSuccess() throws Exception {
+    void testMarkAsReadKeepsPendingInviteAnswerable() throws Exception {
         Notification n = createInvite(NotificationStatus.PENDING);
 
         mockMvc.perform(put("/notifications/" + n.getId() + "/read")
                 .header("Authorization", "Bearer " + professionalToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status", equalTo("READ")));
+                .andExpect(jsonPath("$.status", equalTo("PENDING")));
     }
 
     @Test

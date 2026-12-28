@@ -1,5 +1,6 @@
 package com.consultafacil.adapter.out.gateway.mock;
 
+import org.springframework.context.annotation.Profile;
 import com.consultafacil.domain.entity.BillingPayment;
 import com.consultafacil.domain.enums.BillingPaymentStatus;
 import com.consultafacil.domain.port.out.billing.PaymentGatewayPort;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @Component
+@Profile("!prod & !railway")
 public class MockPaymentGatewayAdapter implements PaymentGatewayPort {
 
     @Override

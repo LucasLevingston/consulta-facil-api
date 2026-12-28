@@ -103,11 +103,9 @@ class AuthControllerAdditionalIntegrationTest {
     }
 
     @Test
-    void verifyMagicLink_missingTokenParam_returns5xx() throws Exception {
-        // MissingServletRequestParameterException is not mapped → GlobalExceptionHandler
-        // falls through to the generic handler which returns 500
+    void verifyMagicLink_missingTokenParam_returns400() throws Exception {
         mockMvc.perform(get("/auth/magic-link/verify"))
-                .andExpect(status().is5xxServerError());
+                .andExpect(status().isBadRequest());
     }
 
     // ── logout ────────────────────────────────────────────────────────────
@@ -120,10 +118,9 @@ class AuthControllerAdditionalIntegrationTest {
     }
 
     @Test
-    void logout_withoutAuthHeader_returns5xx() throws Exception {
-        // MissingRequestHeaderException falls to generic handler → 500
+    void logout_withoutAuthHeader_returns400() throws Exception {
         mockMvc.perform(post("/auth/logout"))
-                .andExpect(status().is5xxServerError());
+                .andExpect(status().isBadRequest());
     }
 
     // ── refresh token ─────────────────────────────────────────────────────
@@ -177,13 +174,11 @@ class AuthControllerAdditionalIntegrationTest {
     // ── reset-password ────────────────────────────────────────────────────
 
     @Test
-    void resetPassword_invalidToken_returns5xx() throws Exception {
-        // ResetPasswordService throws ResponseStatusException(400) but GlobalExceptionHandler
-        // catches generic Exception and maps it to 500 (ResponseStatusException not handled explicitly)
+    void resetPassword_invalidToken_returns400() throws Exception {
         mockMvc.perform(post("/auth/reset-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"invalid\",\"newPassword\":\"newpass123\"}"))
-                .andExpect(status().is5xxServerError());
+                .andExpect(status().isBadRequest());
     }
 
     // ── google redirect ───────────────────────────────────────────────────

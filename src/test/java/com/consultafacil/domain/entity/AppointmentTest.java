@@ -73,24 +73,24 @@ class AppointmentTest {
     // checkIn
     @Test void checkIn_confirmed_becomesCheckedIn() {
         appt.setStatus(AppointmentStatus.CONFIRMED);
-        appt.checkIn();
+        appt.checkIn(LocalDateTime.now());
         assertThat(appt.getStatus()).isEqualTo(AppointmentStatus.CHECKED_IN);
         assertThat(appt.getCheckedInAt()).isNotNull();
     }
     @Test void checkIn_completed_throws() {
         appt.setStatus(AppointmentStatus.COMPLETED);
-        assertThatThrownBy(appt::checkIn).isInstanceOf(InvalidStateException.class);
+        assertThatThrownBy(() -> appt.checkIn(LocalDateTime.now())).isInstanceOf(InvalidStateException.class);
     }
 
     // callNext
     @Test void callNext_checkedIn_becomesInProgress() {
         appt.setStatus(AppointmentStatus.CHECKED_IN);
-        appt.callNext();
+        appt.callNext(LocalDateTime.now());
         assertThat(appt.getStatus()).isEqualTo(AppointmentStatus.IN_PROGRESS);
         assertThat(appt.getCalledAt()).isNotNull();
     }
     @Test void callNext_notCheckedIn_throws() {
-        assertThatThrownBy(appt::callNext).isInstanceOf(InvalidStateException.class);
+        assertThatThrownBy(() -> appt.callNext(LocalDateTime.now())).isInstanceOf(InvalidStateException.class);
     }
 
     // reschedule

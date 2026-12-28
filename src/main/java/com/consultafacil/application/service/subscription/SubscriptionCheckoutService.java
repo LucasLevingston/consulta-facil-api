@@ -95,7 +95,7 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
 
         } catch (Exception e) {
             log.error("Erro ao criar preapproval MP para user {}: {}", userId, e.getMessage());
-            throw new RuntimeException("Erro ao processar checkout. Tente novamente.", e);
+            throw new MercadoPagoLookupException("Erro ao processar checkout. Tente novamente.", e);
         }
     }
 

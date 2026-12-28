@@ -39,7 +39,6 @@ class SubscriptionPreapprovalWebhookPlanChangeTest {
     @Mock PlanRepositoryPort planRepository;
     @Mock RecordCouponUseUseCase couponUseCase;
     @Mock SubscriptionSellerSaleLinker sellerSaleLinker;
-    @Mock SubscriptionPaymentRecorder paymentRecorder;
     @Mock SubscriptionPreapprovalCanceller preapprovalCanceller;
 
     @InjectMocks SubscriptionPreapprovalWebhookHandler handler;

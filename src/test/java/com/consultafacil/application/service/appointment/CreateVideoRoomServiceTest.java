@@ -14,14 +14,15 @@ import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
@@ -37,7 +38,8 @@ class CreateVideoRoomServiceTest {
     @Mock VideoCallPort videoCallPort;
     @Mock AppointmentRepositoryPort appointmentRepository;
 
-    @InjectMocks CreateVideoRoomService service;
+    CreateVideoRoomService service;
+    private final Clock clock = Clock.system(ZoneId.of("America/Fortaleza"));
 
     private Appointment appointment;
     private User patientUser;
@@ -45,6 +47,7 @@ class CreateVideoRoomServiceTest {
 
     @BeforeEach
     void setUp() {
+        service = new CreateVideoRoomService(videoCallPort, appointmentRepository, clock);
         patientUser = User.builder()
                 .id("patient-1")
                 .email("patient@example.com")
@@ -191,5 +194,17 @@ class CreateVideoRoomServiceTest {
 
         assertThat(result).isNotNull();
         verify(videoCallPort).createToken(eq("example-room-name"), eq("patient-1"), anyLong());
+    }
+
+    @Test
+    void execute_expiresNinetyMinutesAfterTheBusinessWallClockTime() {
+        long expected = appointment.getScheduledAt().plusMinutes(90).atZone(clock.getZone()).toEpochSecond();
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        when(videoCallPort.createRoom("appt-1", expected))
+                .thenReturn(new VideoCallPort.VideoCallResult("", "", ""));
+
+        service.execute("appt-1", "patient-1");
+
+        verify(videoCallPort).createRoom("appt-1", expected);
     }
 }

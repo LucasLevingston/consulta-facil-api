@@ -17,7 +17,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Stri
     long countByTargetUserIdAndStatusIn(String userId, List<NotificationStatus> statuses);
 
     @Modifying
-    @Query("UPDATE Notification n SET n.status = 'READ' WHERE n.targetUser.id = :userId AND n.status = 'PENDING'")
+    @Query("UPDATE Notification n SET n.status = 'READ' WHERE n.targetUser.id = :userId AND n.status = 'PENDING' AND n.type NOT IN ('CLINIC_INVITE', 'RECEPTIONIST_INVITE')")
     void markAllAsReadByUserId(@Param("userId") String userId);
 
     boolean existsByClinicIdAndProfessionalProfileIdAndStatus(String clinicId, String professionalProfileId, NotificationStatus status);

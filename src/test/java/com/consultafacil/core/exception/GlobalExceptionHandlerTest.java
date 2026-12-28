@@ -174,4 +174,33 @@ class GlobalExceptionHandlerTest {
         assertThat(error.getPath()).isEqualTo("/api/test");
         assertThat(error.getTimestamp()).isNotNull();
     }
+
+    @Test
+    void handleMercadoPago_returns502WithoutLeakingTheCause() {
+        var response = handler.handleMercadoPago(
+                new MercadoPagoLookupException("secret detail", new RuntimeException()), request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(response.getBody().getMessage()).doesNotContain("secret detail");
+    }
+
+    @Test
+    void handleGlobalException_keepsTheStatusOfAResponseStatusException() {
+        var response = handler.handleGlobalException(
+                new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso negado"),
+                request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getBody().getMessage()).isEqualTo("Acesso negado");
+    }
+
+    @Test
+    void handleEntityNotFound_returns404() {
+        var response = handler.handleEntityNotFound(new jakarta.persistence.EntityNotFoundException("gone"), request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void handleIllegalArgument_returns400() {
+        var response = handler.handleIllegalArgument(new IllegalArgumentException("bad value"), request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
 }

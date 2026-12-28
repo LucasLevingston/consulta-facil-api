@@ -1,5 +1,9 @@
 package com.consultafacil.core.exception;
 
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.beans.TypeMismatchException;
+import jakarta.persistence.EntityNotFoundException;
 import com.consultafacil.domain.exception.DomainException;
 import com.consultafacil.domain.exception.PaymentRequiredException;
 import com.consultafacil.domain.exception.RateLimitException;
@@ -204,10 +208,51 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
     }
 
+    @ExceptionHandler(MercadoPagoLookupException.class)
+    public ResponseEntity<ErrorResponse> handleMercadoPago(MercadoPagoLookupException ex, WebRequest request) {
+        log.error("MercadoPago call failed: {}", ex.getMessage());
+        return respond(HttpStatus.BAD_GATEWAY, HttpStatus.BAD_GATEWAY.getReasonPhrase(), request);
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleEntityNotFound(EntityNotFoundException ex, WebRequest request) {
+        log.warn("Entity not found: {}", ex.getMessage());
+        return respond(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex, WebRequest request) {
+        log.warn("Invalid argument", ex);
+        return respond(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
+    public ResponseEntity<ErrorResponse> handleUnreadableRequest(Exception ex, WebRequest request) {
+        log.warn("Unreadable request: {}", ex.getMessage());
+        return respond(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), request);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleConcurrentUpdate(
+            OptimisticLockingFailureException ex, WebRequest request) {
+        log.warn("Concurrent update: {}", ex.getMessage());
+        return respond(HttpStatus.CONFLICT, HttpStatus.CONFLICT.getReasonPhrase(), request);
+    }
+
+    private ResponseEntity<ErrorResponse> respond(HttpStatus status, String message, WebRequest request) {
+        ErrorResponse error = new ErrorResponse(status, message, request.getDescription(false).replace("uri=", ""));
+        return new ResponseEntity<>(error, status);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(
             Exception ex,
             WebRequest request) {
+        // ResponseStatusException and Spring MVC's own request errors already carry their status.
+        if (ex instanceof org.springframework.web.ErrorResponse known) {
+            log.warn("Request rejected: {}", ex.getMessage());
+            return respond(HttpStatus.valueOf(known.getStatusCode().value()), known.getBody().getDetail(), request);
+        }
         log.error("Unexpected error", ex);
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,

@@ -1,5 +1,6 @@
 package com.consultafacil.application.service.prescription;
 
+import java.time.Clock;
 import com.consultafacil.api.dto.prescription.IssuePrescriptionRequest;
 import com.consultafacil.api.dto.prescription.PrescriptionDTO;
 import com.consultafacil.application.port.in.prescription.IssuePrescriptionUseCase;
@@ -34,6 +35,7 @@ public class IssuePrescriptionService implements IssuePrescriptionUseCase {
     private final PrescriptionPdfGenerator pdfGenerator;
     private final StoragePort storagePort;
     private final EmailPort emailPort;
+    private final Clock clock;
 
     @Override
     @Transactional
@@ -48,7 +50,7 @@ public class IssuePrescriptionService implements IssuePrescriptionUseCase {
             throw new InvalidStateException("PRESCRIPTION_FORBIDDEN: Profissional não é responsável por esta consulta");
         }
 
-        if (appointment.getScheduledAt().isBefore(LocalDateTime.now().minusHours(48))) {
+        if (appointment.getScheduledAt().isBefore(LocalDateTime.now(clock).minusHours(48))) {
             throw new InvalidStateException("PRESCRIPTION_WINDOW_EXPIRED: Prescrições só podem ser emitidas dentro de 48h da consulta");
         }
 
@@ -61,7 +63,7 @@ public class IssuePrescriptionService implements IssuePrescriptionUseCase {
         byte[] pdfBytes = pdfGenerator.generate(
                 professionalName, licenseNumber, specialty,
                 patientName, request.medications(), request.instructions(),
-                request.validUntil(), LocalDate.now());
+                request.validUntil(), LocalDate.now(clock));
 
         String pdfUrl = storagePort.upload(pdfBytes, request.appointmentId() + ".pdf",
                 "application/pdf", "prescriptions/" + request.appointmentId());

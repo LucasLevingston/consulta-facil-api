@@ -258,10 +258,10 @@ class AppointmentStateMachineTest {
             appointment.confirm();
             assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
 
-            appointment.checkIn();
+            appointment.checkIn(LocalDateTime.now());
             assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CHECKED_IN);
 
-            appointment.callNext();
+            appointment.callNext(LocalDateTime.now());
             assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.IN_PROGRESS);
 
             appointment.complete();

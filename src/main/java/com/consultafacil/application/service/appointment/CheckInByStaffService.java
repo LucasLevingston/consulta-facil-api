@@ -1,5 +1,7 @@
 package com.consultafacil.application.service.appointment;
 
+import java.time.LocalDateTime;
+import java.time.Clock;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.application.port.in.appointment.CheckInByStaffUseCase;
 import com.consultafacil.application.port.in.appointment.ListAwaitingCheckInUseCase;
@@ -17,6 +19,7 @@ public class CheckInByStaffService implements CheckInByStaffUseCase {
 
     private final ListAwaitingCheckInUseCase listAwaitingCheckIn;
     private final AppointmentRepositoryPort appointmentRepository;
+    private final Clock clock;
 
     @Override
     @Transactional
@@ -29,7 +32,7 @@ public class CheckInByStaffService implements CheckInByStaffUseCase {
 
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", appointmentId));
-        appointment.checkIn();
+        appointment.checkIn(LocalDateTime.now(clock));
         Appointment saved = appointmentRepository.save(appointment);
 
         awaiting.setStatus(saved.getStatus());

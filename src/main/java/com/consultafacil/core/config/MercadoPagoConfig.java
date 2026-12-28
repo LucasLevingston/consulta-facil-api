@@ -21,6 +21,20 @@ public class MercadoPagoConfig {
     @Value("${mercadopago.pending-url}")
     private String pendingUrl;
 
+    /** Public base URL of this API, context path included. Empty keeps the dashboard webhook configuration. */
+    @Value("${app.public-api-url:}")
+    private String publicApiUrl;
+
+    @Value("${mercadopago.appointment-notification-path:/payments/webhook?source_news=webhooks}")
+    private String appointmentNotificationPath;
+
+    public String getAppointmentNotificationUrl() {
+        if (publicApiUrl == null || publicApiUrl.isBlank()) {
+            return null;
+        }
+        return publicApiUrl.replaceAll("/+$", "") + appointmentNotificationPath;
+    }
+
     @PostConstruct
     public void init() {
         com.mercadopago.MercadoPagoConfig.setAccessToken(accessToken);

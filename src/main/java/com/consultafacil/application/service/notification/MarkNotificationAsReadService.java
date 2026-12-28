@@ -21,7 +21,7 @@ public class MarkNotificationAsReadService implements MarkNotificationAsReadUseC
     @Transactional
     public NotificationResponseDTO execute(String notificationId, String userId) {
         Notification notification = getAndValidate(notificationId, userId);
-        if (notification.getStatus() == NotificationStatus.PENDING) {
+        if (notification.getStatus() == NotificationStatus.PENDING && !notification.isInvite()) {
             notification.setStatus(NotificationStatus.READ);
             notificationRepository.save(notification);
         }

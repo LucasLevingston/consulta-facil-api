@@ -6,13 +6,13 @@ import com.consultafacil.domain.event.AppointmentCreatedEvent;
 import com.consultafacil.domain.event.PaymentFailedEvent;
 import com.consultafacil.domain.event.PaymentSucceededEvent;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Delivery without a broker: {@code EventPublisher} raises Spring events only when RabbitMQ cannot take them.
- * Runs off the request thread; Spring logs any exception thrown by an async listener.
+ * Delivery waits for the publishing transaction to commit (immediate without one) and runs off the request thread; Spring logs any exception thrown by an async listener.
  */
 @Component
 @RequiredArgsConstructor
@@ -23,49 +23,49 @@ public class InProcessEventConsumer {
     private final PaymentEmailConsumer paymentEmailConsumer;
 
     @Async
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void email(AppointmentCreatedEvent event) {
         appointmentEmailConsumer.onAppointmentCreated(event);
     }
 
     @Async
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void whatsApp(AppointmentCreatedEvent event) {
         appointmentWhatsAppConsumer.onAppointmentCreated(event);
     }
 
     @Async
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void email(AppointmentCanceledEvent event) {
         appointmentEmailConsumer.onAppointmentCanceled(event);
     }
 
     @Async
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void whatsApp(AppointmentCanceledEvent event) {
         appointmentWhatsAppConsumer.onAppointmentCanceled(event);
     }
 
     @Async
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void email(AppointmentConfirmedEvent event) {
         appointmentEmailConsumer.onAppointmentConfirmed(event);
     }
 
     @Async
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void whatsApp(AppointmentConfirmedEvent event) {
         appointmentWhatsAppConsumer.onAppointmentConfirmed(event);
     }
 
     @Async
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void email(PaymentSucceededEvent event) {
         paymentEmailConsumer.onPaymentSucceeded(event);
     }
 
     @Async
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void email(PaymentFailedEvent event) {
         paymentEmailConsumer.onPaymentFailed(event);
     }
