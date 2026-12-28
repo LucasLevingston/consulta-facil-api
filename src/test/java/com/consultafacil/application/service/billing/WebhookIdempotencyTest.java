@@ -51,22 +51,22 @@ class WebhookIdempotencyTest {
     void sameGatewayPaymentId_sentTwice_commissionFiresOnlyOnce() {
         BillingPayment pendingPayment = BillingPayment.builder()
                 .id("pay-idem-1")
-                .gatewayPaymentId("GW-123")
+                .gatewayPaymentId("123456")
                 .payerId("user-1")
                 .amount(BigDecimal.TEN)
                 .status(BillingPaymentStatus.PENDING)
                 .build();
 
         // First call: payment is PENDING → transitions to PAID → commission fires
-        when(paymentRepository.findByGatewayPaymentId("GW-123")).thenReturn(Optional.of(pendingPayment));
+        when(paymentRepository.findByGatewayPaymentId("123456")).thenReturn(Optional.of(pendingPayment));
         Payment mp = approved("10.00");
         try (MockedConstruction<PaymentClient> mocked = mockConstruction(PaymentClient.class,
                 (client, ctx) -> when(client.get(anyLong())).thenReturn(mp))) {
-            service.execute("GW-123");
+            service.execute("123456");
 
             // Now payment is already PAID; second call should not trigger commission again
             // wasPending is false because status == PAID now
-            service.execute("GW-123");
+            service.execute("123456");
         }
 
         verify(handlePaymentPaidCommissionUseCase, times(1))
@@ -85,18 +85,18 @@ class WebhookIdempotencyTest {
     void wasPending_calculatedBeforeSetStatus_commissionFires() {
         BillingPayment pendingPayment = BillingPayment.builder()
                 .id("pay-idem-2")
-                .gatewayPaymentId("GW-456")
+                .gatewayPaymentId("456789")
                 .payerId("user-2")
                 .amount(new BigDecimal("150.00"))
                 .status(BillingPaymentStatus.PENDING)
                 .build();
 
-        when(paymentRepository.findByGatewayPaymentId("GW-456")).thenReturn(Optional.of(pendingPayment));
+        when(paymentRepository.findByGatewayPaymentId("456789")).thenReturn(Optional.of(pendingPayment));
 
         Payment mp = approved("150.00");
         try (MockedConstruction<PaymentClient> ignored = mockConstruction(PaymentClient.class,
                 (client, ctx) -> when(client.get(anyLong())).thenReturn(mp))) {
-            service.execute("GW-456");
+            service.execute("456789");
         }
 
         // Commission must fire: payment was PENDING before setStatus mutated it to PAID
