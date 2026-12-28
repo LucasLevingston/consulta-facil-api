@@ -1,5 +1,6 @@
 package com.consultafacil.adapter.out.persistence.user;
 
+import java.util.Collection;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
@@ -77,5 +78,10 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     @Override
     public List<User> findByCreatedAtBeforeAndDeletedAtIsNull(LocalDateTime cutoff) {
         return userRepository.findByCreatedAtBeforeAndDeletedAtIsNull(cutoff);
+    }
+
+    @Override
+    public List<User> findByPhoneIn(Collection<String> phones) {
+        return userRepository.findByPhoneIn(phones);
     }
 }

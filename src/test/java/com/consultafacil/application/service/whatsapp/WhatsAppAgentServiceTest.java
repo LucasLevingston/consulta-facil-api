@@ -77,7 +77,7 @@ class WhatsAppAgentServiceTest {
 
     @Test
     void processMessage_startsConversationForUnknownNumberAndPersistsHistory() throws Exception {
-        when(userRepository.findByPhone("+5511999990000")).thenReturn(Optional.empty());
+        when(userRepository.findByPhoneIn(any())).thenReturn(List.of());
         when(conversationRepository.findByPhoneNumber("+5511999990000")).thenReturn(Optional.empty());
         when(anthropicClient.send(anyString(), anyList(), notNull()))
                 .thenReturn(json("{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Olá! Como posso ajudar?\"}]}"));
@@ -98,7 +98,7 @@ class WhatsAppAgentServiceTest {
 
     @Test
     void processMessage_runsRequestedToolAndReturnsFollowUpAnswer() throws Exception {
-        when(userRepository.findByPhone("+5511888880000")).thenReturn(Optional.of(User.builder().id("user-7").build()));
+        when(userRepository.findByPhoneIn(any())).thenReturn(List.of(User.builder().id("user-7").build()));
         when(conversationRepository.findByPhoneNumber("+5511888880000")).thenReturn(Optional.of(
                 WhatsAppConversation.builder().phoneNumber("+5511888880000")
                         .historyJson("[{\"role\":\"user\",\"content\":\"oi\"},{\"role\":\"assistant\",\"content\":\"olá\"}]")
@@ -130,7 +130,7 @@ class WhatsAppAgentServiceTest {
 
     @Test
     void processMessage_claudeFailure_returnsApologyAndKeepsStoredHistory() throws Exception {
-        when(userRepository.findByPhone("+5511777770000")).thenReturn(Optional.empty());
+        when(userRepository.findByPhoneIn(any())).thenReturn(List.of());
         when(conversationRepository.findByPhoneNumber("+5511777770000")).thenReturn(Optional.empty());
         when(anthropicClient.send(anyString(), anyList(), notNull())).thenThrow(new RuntimeException("503"));
 
@@ -142,7 +142,7 @@ class WhatsAppAgentServiceTest {
 
     @Test
     void processMessage_tellsClaudeTheBusinessDate_notTheServerDate() throws Exception {
-        when(userRepository.findByPhone("+5511999990000")).thenReturn(Optional.empty());
+        when(userRepository.findByPhoneIn(any())).thenReturn(List.of());
         when(conversationRepository.findByPhoneNumber("+5511999990000")).thenReturn(Optional.empty());
         when(anthropicClient.send(anyString(), anyList(), notNull()))
                 .thenReturn(json("{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}"));
