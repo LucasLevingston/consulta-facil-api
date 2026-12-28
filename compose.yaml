@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: consulta_facil_db
+    container_name: saude_facil_db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -12,7 +12,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
-      - consulta_facil_network
+      - saude_facil_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
@@ -20,7 +20,7 @@ services:
       retries: 5
 
 networks:
-  consulta_facil_network:
+  saude_facil_network:
     driver: bridge
 
 volumes:
