@@ -100,6 +100,11 @@ services:
       args:
         NEXT_PUBLIC_API_URL: https://${DOMAIN}/v1
         NEXT_PUBLIC_DAILY_ENABLED: ${DAILYCO_ENABLED:-false}
+        NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+        NEXT_PUBLIC_PRIVACY_EMAIL: ${PRIVACY_EMAIL:-}
+        NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+        NEXT_PUBLIC_CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+        NEXT_PUBLIC_LEGAL_ENTITY_NAME: ${LEGAL_ENTITY_NAME:-}
     image: saude-facil-web:latest
     mem_limit: 512m
 

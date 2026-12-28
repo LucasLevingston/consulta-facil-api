@@ -1,0 +1,77 @@
+package com.saudefacil.domain.port.out.appointment;
+
+import com.saudefacil.domain.PatientSummary;
+import com.saudefacil.domain.entity.Appointment;
+import com.saudefacil.domain.enums.AppointmentSource;
+import com.saudefacil.domain.enums.AppointmentStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+// NOTE: Page/Pageable are Spring types — pragmatic compromise for pagination support.
+public interface AppointmentRepositoryPort {
+
+    Page<Appointment> findAll(Pageable pageable);
+
+    Appointment save(Appointment appointment);
+
+    Optional<Appointment> findById(String id);
+
+    Page<Appointment> findByPatientId(String patientId, Pageable pageable);
+
+    Page<Appointment> findByProfessionalId(String professionalId, Pageable pageable);
+
+    Page<Appointment> findByProfessionalIdAndSource(String professionalId, AppointmentSource source, Pageable pageable);
+
+    /** Appointments of one patient (profile id) that were booked with one professional (user id). */
+    Page<Appointment> findByPatientIdAndProfessionalUserId(
+            String patientId, String professionalUserId, Pageable pageable);
+
+    List<Appointment> findByPatientIdAndStatus(String patientId, AppointmentStatus status);
+
+    /**
+     * True when the professional (by user id) has at least one appointment with the patient
+     * (by user id) that is neither CANCELED nor a WALK_IN. Used for care-relationship authorization:
+     * walk-in registrations must not grant access to the patient's profile or records.
+     */
+    boolean existsCareRelationshipBetweenUsers(String professionalUserId, String patientUserId);
+
+    List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetween(
+            String professionalId, AppointmentStatus status, LocalDateTime start, LocalDateTime end);
+
+    List<Appointment> findByProfessionalIdAndScheduledAtBetween(
+            String professionalId, LocalDateTime start, LocalDateTime end);
+
+    List<Appointment> findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
+            String professionalId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
+
+    List<Appointment> findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(
+            List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
+
+    List<Appointment> findClinicQueueAppointments(
+            String clinicId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
+
+    List<Appointment> findReceptionistQueueAppointments(
+            String userId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
+
+    Page<PatientSummary> findProfessionalPatientsByName(
+            String professionalId, String search, Pageable pageable);
+
+    Page<PatientSummary> findProfessionalPatientsByRecent(
+            String professionalId, String search, Pageable pageable);
+
+    void delete(Appointment appointment);
+
+    /** Locks the professional's agenda until the current transaction ends. */
+    void lockProfessionalAgenda(String professionalId);
+
+    List<Object[]> findRatingDistributionByProfessionalId(String professionalId);
+
+    Double findAverageRatingByProfessionalId(String professionalId);
+
+    /** Appointment count and latest date per patient user; patients without appointments are absent. */
+    List<PatientSummary> summarizeByPatientUserIds(List<String> userIds);
+}

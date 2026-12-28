@@ -1,0 +1,44 @@
+package com.saudefacil.application.service.subscription;
+
+import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.domain.entity.Subscription;
+import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class CancelSubscriptionServiceTest {
+
+    @Mock SubscriptionRepositoryPort subscriptionRepository;
+    @Mock SubscriptionCancellation cancellation;
+
+    @InjectMocks CancelSubscriptionService cancelSubscriptionService;
+
+    @Test
+    void execute_delegatesToCancellation() {
+        Subscription sub = Subscription.builder().id("sub1").build();
+        when(subscriptionRepository.findByUserId("u1")).thenReturn(Optional.of(sub));
+
+        cancelSubscriptionService.execute("u1");
+
+        verify(cancellation).cancel(sub);
+    }
+
+    @Test
+    void execute_notFound_throws() {
+        when(subscriptionRepository.findByUserId("u1")).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> cancelSubscriptionService.execute("u1"));
+        verifyNoInteractions(cancellation);
+    }
+}
