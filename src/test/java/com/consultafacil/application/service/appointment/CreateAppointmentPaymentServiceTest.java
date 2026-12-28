@@ -202,4 +202,14 @@ class CreateAppointmentPaymentServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Invalid payment amount");
     }
+
+    @Test
+    void execute_onlinePaymentsDisabled_createsNothing() {
+        org.mockito.Mockito.doThrow(new com.consultafacil.core.exception.ServiceUnavailableException("off"))
+                .when(mpConfig).requireAppointmentPaymentsEnabled();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.execute("appt-1", "u-1", null))
+                .isInstanceOf(com.consultafacil.core.exception.ServiceUnavailableException.class);
+        org.mockito.Mockito.verifyNoInteractions(appointmentRepository);
+    }
 }
