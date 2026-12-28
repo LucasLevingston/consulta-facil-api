@@ -48,6 +48,7 @@ class UploadAvatarServiceTest {
         when(file.getContentType()).thenReturn("image/jpeg");
         when(storagePort.uploadPublic(any(), eq("avatar-u-1.jpg"), eq("image/jpeg"), eq("avatars")))
                 .thenReturn(S3_URL);
+        when(storagePort.publicKeyOf(S3_URL)).thenReturn("avatars/avatar-u-1.jpg");
     }
 
     private User buildUserWithoutImage(String id) {
@@ -96,7 +97,7 @@ class UploadAvatarServiceTest {
 
         service.execute("u-2", file);
 
-        verify(storagePort).delete("avatars/old.jpg");
+        verify(storagePort).deletePublic("avatars/old.jpg");
     }
 
     @Test
@@ -107,7 +108,7 @@ class UploadAvatarServiceTest {
 
         service.execute("u-3", file);
 
-        verify(storagePort, never()).delete(any());
+        verify(storagePort, never()).deletePublic(any());
     }
 
     @Test

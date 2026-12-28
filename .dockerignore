@@ -9,3 +9,4 @@ terraform/
 src/test/
 bootrun_output*.log
 debug_log.txt
+deploy/

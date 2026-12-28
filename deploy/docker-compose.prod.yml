@@ -1,0 +1,137 @@
+# VPS Ubuntu de 4 GB. Só o Caddy publica portas (80/443).
+# Uso (dentro de deploy/): docker compose -f docker-compose.prod.yml up -d
+name: saude-facil
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  caddy:
+    <<: *defaults
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?defina DOMAIN no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+    mem_limit: 128m
+
+  api:
+    <<: *defaults
+    build:
+      context: ..
+    image: saude-facil-api:latest
+    # Sobrescreve o ENTRYPOINT da imagem: heap menor para caber no limite de memória
+    entrypoint: ["java", "-XX:MaxRAMPercentage=55.0", "-XX:InitialRAMPercentage=25.0", "-jar", "app.jar"]
+    environment:
+      SPRING_PROFILES_ACTIVE: railway
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: consulta_facil_db
+      FLYWAY_DB_USERNAME: postgres
+      FLYWAY_DB_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      # O nome cfapp é fixo: a migração R__create_app_user.sql cria esse usuário
+      DB_USERNAME: cfapp
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+      APP_URL: https://${DOMAIN}
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      PUBLIC_API_URL: https://${DOMAIN}/v1
+      GOOGLE_REDIRECT_URI: https://${DOMAIN}/v1/auth/google/callback
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: never
+      # Cloudflare R2
+      AWS_ENABLED: "true"
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?defina AWS_ACCESS_KEY_ID no .env}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?defina AWS_SECRET_ACCESS_KEY no .env}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:?defina AWS_S3_BUCKET no .env}
+      S3_ENDPOINT: ${S3_ENDPOINT:?defina S3_ENDPOINT no .env}
+      S3_PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:?defina S3_PUBLIC_BUCKET no .env}
+      S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:?defina S3_PUBLIC_BASE_URL no .env}
+      # E-mail
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      # Opcionais
+      MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
+      MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DAILYCO_ENABLED: ${DAILYCO_ENABLED:-false}
+      DAILY_CO_API_KEY: ${DAILY_CO_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8080/v1/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    mem_limit: 1536m
+
+  web:
+    <<: *defaults
+    build:
+      # Clone de LucasLevingston/consulta-facil ao lado deste repositório
+      context: ${WEB_DIR:-../../consulta-facil}
+      args:
+        NEXT_PUBLIC_API_URL: https://${DOMAIN}/v1
+        NEXT_PUBLIC_DAILY_ENABLED: ${DAILYCO_ENABLED:-false}
+    image: saude-facil-web:latest
+    mem_limit: 512m
+
+  postgres:
+    <<: *defaults
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: consulta_facil_db
+      # Usado pelo restore.sh para recriar o usuário da aplicação
+      APP_DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d consulta_facil_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 768m
+
+  redis:
+    <<: *defaults
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 192m
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

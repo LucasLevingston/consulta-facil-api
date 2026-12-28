@@ -28,11 +28,11 @@ public class UploadAvatarService implements UploadAvatarUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
 
         if (user.getImageId() != null) {
-            storagePort.delete(user.getImageId());
+            storagePort.deletePublic(user.getImageId());
         }
         try {
             String imageUrl = storagePort.uploadPublic(file.getBytes(), file.getOriginalFilename(), file.getContentType(), "avatars");
-            String imageId = imageUrl.substring(imageUrl.indexOf(".amazonaws.com/") + ".amazonaws.com/".length());
+            String imageId = storagePort.publicKeyOf(imageUrl);
             user.updateAvatar(imageUrl, imageId);
         } catch (IOException e) {
             throw new RuntimeException("Failed to upload avatar", e);

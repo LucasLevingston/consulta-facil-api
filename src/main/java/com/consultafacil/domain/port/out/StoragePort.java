@@ -21,6 +21,18 @@ public interface StoragePort {
 
     void delete(String key);
 
+    /** Removes an asset stored with {@link #uploadPublic}. */
+    default void deletePublic(String key) {
+        delete(key);
+    }
+
+    /** Object key of a URL returned by {@link #uploadPublic}, or null when it cannot be derived. */
+    default String publicKeyOf(String publicUrl) {
+        String marker = ".amazonaws.com/";
+        int start = publicUrl.indexOf(marker);
+        return start < 0 ? null : publicUrl.substring(start + marker.length());
+    }
+
     /**
      * Object key for a stored value: either a key already, or a URL previously returned by
      * {@link #upload}/{@link #uploadPublic}. Returns null when the value is not an object of this store.
