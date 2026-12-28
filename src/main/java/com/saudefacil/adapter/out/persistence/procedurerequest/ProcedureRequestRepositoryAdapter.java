@@ -26,6 +26,11 @@ public class ProcedureRequestRepositoryAdapter implements ProcedureRequestReposi
     }
 
     @Override
+    public Optional<ProcedureRequest> findByAppointmentId(String appointmentId) {
+        return procedureRequestRepository.findByAppointmentId(appointmentId);
+    }
+
+    @Override
     public List<ProcedureRequest> findByPatientId(String patientId) {
         return procedureRequestRepository.findByPatientId(patientId);
     }
