@@ -26,7 +26,8 @@ public class SubscriptionPreapprovalCanceller {
 
     private boolean isAlreadyCancelled(PreapprovalClient client, String preapprovalId) {
         try {
-            return "cancelled".equals(client.get(preapprovalId).getStatus());
+            String status = client.get(preapprovalId).getStatus();
+            return "cancelled".equals(status) || "canceled".equals(status);
         } catch (Exception e) {
             log.warn("[Subscription] Could not read preapproval {}: {}", preapprovalId, e.getMessage());
             return false;

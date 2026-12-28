@@ -130,4 +130,52 @@ class SubscriptionPreapprovalWebhookPlanChangeTest {
         receive("pa-paid", "authorized");
         assertThat(sub.isCancelAtPeriodEnd()).isFalse();
     }
+
+    private Subscription resubscribing(LocalDateTime expiresAt) {
+        Subscription sub = Subscription.builder()
+                .id("sub-10").user(user).planId("monthly")
+                .mpPreapprovalId("pa-old").mpPaymentId("123456")
+                .status(SubscriptionStatus.ACTIVE)
+                .cancelAtPeriodEnd(true)
+                .expiresAt(expiresAt)
+                .pendingCheckout(PendingCheckout.builder().planId("monthly").preapprovalId("pa-new").build())
+                .build();
+        when(subscriptionRepository.findByPendingPreapprovalId("pa-new")).thenReturn(Optional.of(sub));
+        when(planRepository.findBySlug("monthly")).thenReturn(Optional.of(plan));
+        return sub;
+    }
+
+    @Test
+    void resubscribingTheSamePlan_keepsTheDaysAlreadyPaid() {
+        LocalDateTime paidUntil = LocalDateTime.now().plusDays(45);
+        Subscription sub = resubscribing(paidUntil);
+
+        receive("pa-new", "authorized");
+
+        assertThat(sub.getExpiresAt()).isEqualTo(paidUntil);
+        // Not marked as "first charge to come": the new charge adds a period to the current one.
+        assertThat(sub.getMpPaymentId()).isEqualTo("123456");
+        assertThat(sub.getMpPreapprovalId()).isEqualTo("pa-new");
+        assertThat(sub.isCancelAtPeriodEnd()).isFalse();
+    }
+
+    @Test
+    void resubscribingAfterThePeriodEnded_startsANewPeriod() {
+        Subscription sub = resubscribing(LocalDateTime.now().minusDays(1));
+
+        receive("pa-new", "authorized");
+
+        assertThat(sub.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
+        assertThat(sub.getMpPaymentId()).isEqualTo("pa-new");
+    }
+
+    @Test
+    void canceledSpelledAsInTheApiReference_abandonsTheCheckout() {
+        Subscription sub = changingPlan();
+
+        receive("pa-new", "canceled");
+
+        assertThat(sub.getPendingCheckout()).isNull();
+        assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
 }
