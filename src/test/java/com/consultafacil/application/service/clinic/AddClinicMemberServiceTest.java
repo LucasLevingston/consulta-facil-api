@@ -9,6 +9,7 @@ import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
 import com.consultafacil.domain.port.out.clinic.ClinicRepositoryPort;
 import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
+import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,9 @@ class AddClinicMemberServiceTest {
 
     @Mock
     EntityManager entityManager;
+
+    @Mock
+    UserRepositoryPort userRepository;
 
     @InjectMocks
     AddClinicMemberService service;
@@ -131,11 +135,27 @@ class AddClinicMemberServiceTest {
     void execute_notClinicOwner_throwsBadRequestException() {
         when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
 
+        when(userRepository.findById("user-not-owner")).thenReturn(Optional.of(
+                User.builder().id("user-not-owner").role(UserRole.PROFESSIONAL).build()));
+
         assertThatThrownBy(() -> service.execute("clinic-1", "prof-1", "user-not-owner"))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Only the clinic owner can add members");
+                .hasMessageContaining("Only the clinic owner or an admin can add members");
 
         verify(clinicRepository).findById("clinic-1");
+    }
+
+    @Test
+    void execute_adminAddsToAnyClinic_addsMember() {
+        User admin = User.builder().id("user-admin").role(UserRole.ADMIN).build();
+        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(userRepository.findById("user-admin")).thenReturn(Optional.of(admin));
+        when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professionalProfile));
+        when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1")).thenReturn(false);
+
+        service.execute("clinic-1", "prof-1", "user-admin");
+
+        verify(clinicMemberRepository).save(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

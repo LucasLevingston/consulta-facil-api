@@ -52,14 +52,20 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     }
 
     @Override
+    public Page<Appointment> findByPatientIdAndProfessionalUserId(
+            String patientId, String professionalUserId, Pageable pageable) {
+        return appointmentRepository.findByPatientIdAndProfessionalUserId(patientId, professionalUserId, pageable);
+    }
+
+    @Override
     public List<Appointment> findByPatientIdAndStatus(String patientId, AppointmentStatus status) {
         return appointmentRepository.findByPatientIdAndStatus(patientId, status);
     }
 
     @Override
-    public boolean existsNonCancelledAppointmentBetweenUsers(String professionalUserId, String patientUserId) {
+    public boolean existsCareRelationshipBetweenUsers(String professionalUserId, String patientUserId) {
         return appointmentRepository.countNonCancelledBetweenUsers(
-                professionalUserId, patientUserId, AppointmentStatus.CANCELED) > 0;
+                professionalUserId, patientUserId, AppointmentStatus.CANCELED, AppointmentSource.WALK_IN) > 0;
     }
 
     @Override

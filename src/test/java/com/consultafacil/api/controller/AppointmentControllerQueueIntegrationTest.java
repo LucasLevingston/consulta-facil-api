@@ -21,11 +21,11 @@ class AppointmentControllerQueueIntegrationTest extends AppointmentControllerInt
     }
 
     @Test
-    void testGetProfessionalAppointments_nonExistentProfessional_returnsEmptyPageNotError() throws Exception {
+    void testGetProfessionalAppointments_unknownProfileIdIsForbiddenForProfessional() throws Exception {
+        // A professional may read only their own profile; an unknown id is not theirs.
         mockMvc.perform(get("/appointments/professional/non-existent-id")
                 .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements", equalTo(0)));
+                .andExpect(status().isForbidden());
     }
 
     @Test

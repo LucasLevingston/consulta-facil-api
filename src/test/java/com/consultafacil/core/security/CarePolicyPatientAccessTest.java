@@ -55,7 +55,7 @@ class CarePolicyPatientAccessTest {
     @Test
     void profileById_professionalWithoutAppointment_isDenied() {
         Authentication auth = authFor(PROFESSIONAL_USER_ID, UserRole.PROFESSIONAL);
-        when(appointmentRepository.existsNonCancelledAppointmentBetweenUsers(PROFESSIONAL_USER_ID, PATIENT_USER_ID))
+        when(appointmentRepository.existsCareRelationshipBetweenUsers(PROFESSIONAL_USER_ID, PATIENT_USER_ID))
                 .thenReturn(false);
 
         assertThat(policy.canViewPatientProfileById(auth, PATIENT_USER_ID)).isFalse();
@@ -64,7 +64,7 @@ class CarePolicyPatientAccessTest {
     @Test
     void profileById_professionalWithNonCancelledAppointment_isAllowed() {
         Authentication auth = authFor(PROFESSIONAL_USER_ID, UserRole.PROFESSIONAL);
-        when(appointmentRepository.existsNonCancelledAppointmentBetweenUsers(PROFESSIONAL_USER_ID, PATIENT_USER_ID))
+        when(appointmentRepository.existsCareRelationshipBetweenUsers(PROFESSIONAL_USER_ID, PATIENT_USER_ID))
                 .thenReturn(true);
 
         assertThat(policy.canViewPatientProfileById(auth, PATIENT_USER_ID)).isTrue();
@@ -75,7 +75,7 @@ class CarePolicyPatientAccessTest {
         Authentication auth = authFor(PATIENT_USER_ID, UserRole.PATIENT);
 
         assertThat(policy.canViewPatientProfileById(auth, PATIENT_USER_ID)).isTrue();
-        verify(appointmentRepository, never()).existsNonCancelledAppointmentBetweenUsers(
+        verify(appointmentRepository, never()).existsCareRelationshipBetweenUsers(
                 anyString(), anyString());
     }
 
@@ -84,7 +84,7 @@ class CarePolicyPatientAccessTest {
         Authentication auth = authFor(PATIENT_USER_ID, UserRole.PATIENT);
 
         assertThat(policy.canViewPatientProfileById(auth, OTHER_PATIENT_USER_ID)).isFalse();
-        verify(appointmentRepository, never()).existsNonCancelledAppointmentBetweenUsers(
+        verify(appointmentRepository, never()).existsCareRelationshipBetweenUsers(
                 anyString(), anyString());
     }
 
@@ -93,7 +93,7 @@ class CarePolicyPatientAccessTest {
         Authentication auth = authFor(ADMIN_USER_ID, UserRole.ADMIN);
 
         assertThat(policy.canViewPatientProfileById(auth, PATIENT_USER_ID)).isTrue();
-        verify(appointmentRepository, never()).existsNonCancelledAppointmentBetweenUsers(
+        verify(appointmentRepository, never()).existsCareRelationshipBetweenUsers(
                 anyString(), anyString());
     }
 
@@ -107,7 +107,7 @@ class CarePolicyPatientAccessTest {
     @Test
     void medicalRecords_professionalWithoutAppointment_isDenied() {
         Authentication auth = authFor(PROFESSIONAL_USER_ID, UserRole.PROFESSIONAL);
-        when(appointmentRepository.existsNonCancelledAppointmentBetweenUsers(PROFESSIONAL_USER_ID, PATIENT_USER_ID))
+        when(appointmentRepository.existsCareRelationshipBetweenUsers(PROFESSIONAL_USER_ID, PATIENT_USER_ID))
                 .thenReturn(false);
 
         assertThat(policy.canViewPatientMedicalRecords(auth, PATIENT_USER_ID)).isFalse();
@@ -116,7 +116,7 @@ class CarePolicyPatientAccessTest {
     @Test
     void medicalRecords_professionalWithNonCancelledAppointment_isAllowed() {
         Authentication auth = authFor(PROFESSIONAL_USER_ID, UserRole.PROFESSIONAL);
-        when(appointmentRepository.existsNonCancelledAppointmentBetweenUsers(PROFESSIONAL_USER_ID, PATIENT_USER_ID))
+        when(appointmentRepository.existsCareRelationshipBetweenUsers(PROFESSIONAL_USER_ID, PATIENT_USER_ID))
                 .thenReturn(true);
 
         assertThat(policy.canViewPatientMedicalRecords(auth, PATIENT_USER_ID)).isTrue();

@@ -38,16 +38,36 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
 
     List<Appointment> findByPatientIdAndStatus(String patientId, AppointmentStatus status);
 
+    // Walk-ins are excluded: registering one must not grant the professional access to the patient.
+    // Rows with a null source (legacy) are kept.
     @Query("""
             SELECT COUNT(a) FROM Appointment a
             WHERE a.professional.user.id = :professionalUserId
             AND a.patient.user.id = :patientUserId
             AND a.status <> :excludedStatus
+            AND (a.source IS NULL OR a.source <> :walkIn)
             """)
     long countNonCancelledBetweenUsers(
             @Param("professionalUserId") String professionalUserId,
             @Param("patientUserId") String patientUserId,
-            @Param("excludedStatus") AppointmentStatus excludedStatus);
+            @Param("excludedStatus") AppointmentStatus excludedStatus,
+            @Param("walkIn") AppointmentSource walkIn);
+
+    @EntityGraph(attributePaths = {"patient.user", "professional.user", "service"})
+    @Query(value = """
+            SELECT a FROM Appointment a
+            WHERE a.patient.id = :patientId
+            AND a.professional.user.id = :professionalUserId
+            """,
+            countQuery = """
+            SELECT COUNT(a) FROM Appointment a
+            WHERE a.patient.id = :patientId
+            AND a.professional.user.id = :professionalUserId
+            """)
+    Page<Appointment> findByPatientIdAndProfessionalUserId(
+            @Param("patientId") String patientId,
+            @Param("professionalUserId") String professionalUserId,
+            Pageable pageable);
 
     List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetween(
             String professionalId, AppointmentStatus status, LocalDateTime start, LocalDateTime end);

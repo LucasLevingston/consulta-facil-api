@@ -1,6 +1,8 @@
 package com.consultafacil.core.security;
 
 import com.consultafacil.domain.enums.UserRole;
+import com.consultafacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
+import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -10,6 +12,8 @@ import org.springframework.stereotype.Component;
 public class AppointmentPolicy {
 
     private final RoleAuthorizationChecker checker;
+    private final ProfessionalProfileRepositoryPort professionalProfileRepository;
+    private final ClinicMemberRepositoryPort clinicMemberRepository;
 
     public boolean canScheduleAppointment(Authentication auth) {
         return checker.is(auth, UserRole.PATIENT);
@@ -19,8 +23,16 @@ public class AppointmentPolicy {
         return checker.is(auth, UserRole.PATIENT, UserRole.PROFESSIONAL, UserRole.ADMIN);
     }
 
-    public boolean canViewProfessionalAppointments(Authentication auth) {
-        return checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN);
+    /**
+     * Appointments of the professional profile {@code professionalProfileId}: admin sees any;
+     * a professional sees their own profile, or the profile of an active member of an active clinic
+     * they own. Other professionals (including members of the same clinic who are not the owner)
+     * are denied.
+     */
+    public boolean canViewProfessionalAppointments(Authentication auth, String professionalProfileId) {
+        if (checker.is(auth, UserRole.ADMIN)) return true;
+        if (!checker.is(auth, UserRole.PROFESSIONAL)) return false;
+        return ownsProfessionalProfile(auth, professionalProfileId) || ownsClinicWithMember(auth, professionalProfileId);
     }
 
     public boolean canConfirmAppointment(Authentication auth) {
@@ -95,5 +107,27 @@ public class AppointmentPolicy {
 
     public boolean canAccessVideoRoom(Authentication auth) {
         return checker.is(auth, UserRole.PATIENT, UserRole.PROFESSIONAL, UserRole.ADMIN);
+    }
+
+    private boolean ownsProfessionalProfile(Authentication auth, String professionalProfileId) {
+        String callerUserId = currentUserId(auth);
+        return callerUserId != null && professionalProfileId != null
+                && professionalProfileRepository.findByUserId(callerUserId)
+                        .map(profile -> professionalProfileId.equals(profile.getId()))
+                        .orElse(false);
+    }
+
+    private boolean ownsClinicWithMember(Authentication auth, String professionalProfileId) {
+        String callerUserId = currentUserId(auth);
+        return callerUserId != null && professionalProfileId != null
+                && clinicMemberRepository.isMemberOfClinicOwnedBy(professionalProfileId, callerUserId);
+    }
+
+    private static String currentUserId(Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()) return null;
+        if (auth.getPrincipal() instanceof CustomUserDetails principal) {
+            return principal.getUserId();
+        }
+        return null;
     }
 }

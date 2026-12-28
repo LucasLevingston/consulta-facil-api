@@ -18,7 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * End-to-end checks of the professional–patient link rule against the real JPQL query.
  * Rule: a professional may read a patient's profile or medical records only with at least one
- * non-CANCELED appointment between them. Admin keeps access; a patient reads only their own profile.
+ * non-CANCELED, non-walk-in appointment between them. Admin keeps access; a patient reads only
+ * their own profile.
  */
 class PatientAccessAuthorizationIntegrationTest extends PatientProfileControllerTestBase {
 
