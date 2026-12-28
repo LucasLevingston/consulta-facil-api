@@ -177,10 +177,30 @@ class ClinicQueueIntegrationTest {
     }
 
     @Test
-    void testGetClinicQueueEmptyForUnknownClinic() throws Exception {
+    void testGetClinicQueueAllowedForMemberProfessional() throws Exception {
+        createAppointment(AppointmentStatus.CHECKED_IN);
+        String doctorToken = loginToken("cq.doctor@test.com", "password1");
+
+        mockMvc.perform(get("/clinics/" + clinicId + "/queue")
+                .header("Authorization", "Bearer " + doctorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void testGetClinicQueueForbiddenForPatient() throws Exception {
+        createAppointment(AppointmentStatus.CHECKED_IN);
+        String patientToken = loginToken("cq.patient@test.com", "password1");
+
+        mockMvc.perform(get("/clinics/" + clinicId + "/queue")
+                .header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void testGetClinicQueueForbiddenForUnknownClinic() throws Exception {
         mockMvc.perform(get("/clinics/nonexistent-clinic-id/queue")
                 .header("Authorization", "Bearer " + ownerToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(status().isForbidden());
     }
 }

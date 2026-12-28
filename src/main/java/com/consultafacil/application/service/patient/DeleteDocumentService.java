@@ -26,8 +26,10 @@ public class DeleteDocumentService implements DeleteDocumentUseCase {
         PatientDocument doc = documentRepository.findById(documentId)
                 .orElseThrow(() -> new ResourceNotFoundException("PatientDocument", documentId));
         ownershipGuard.assertOwnership(doc.getPatientProfile().getId(), profile.getId());
-        String key = doc.getFileUrl().split("amazonaws.com/", 2)[1];
-        storagePort.delete(key);
+        String key = storagePort.keyOf(doc.getFileUrl());
+        if (key != null) {
+            storagePort.delete(key);
+        }
         documentRepository.delete(doc);
     }
 }

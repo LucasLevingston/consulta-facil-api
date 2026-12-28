@@ -9,6 +9,7 @@ import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.consultafacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import com.consultafacil.application.port.in.examrequest.GetExamsByAppointmentUseCase;
+import com.consultafacil.domain.port.out.StoragePort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ public class GetExamsByAppointmentService implements GetExamsByAppointmentUseCas
     private final AppointmentRepositoryPort appointmentRepository;
     private final UserRepositoryPort userRepository;
     private final OwnershipValidator ownershipValidator;
+    private final StoragePort storagePort;
 
     @Override
     @Transactional(readOnly = true)
@@ -43,7 +45,7 @@ public class GetExamsByAppointmentService implements GetExamsByAppointmentUseCas
                         .examName(e.getExamName())
                         .instructions(e.getInstructions())
                         .status(e.getStatus())
-                        .fileUrl(e.getFileUrl())
+                        .fileUrl(storagePort.resolveUrl(e.getFileUrl()))
                         .fileName(e.getFileName())
                         .professionalNotes(e.getProfessionalNotes())
                         .createdAt(e.getCreatedAt())

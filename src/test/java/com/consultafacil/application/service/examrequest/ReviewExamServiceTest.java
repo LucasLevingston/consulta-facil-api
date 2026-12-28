@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import com.consultafacil.domain.port.out.StoragePort;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -25,6 +26,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -38,6 +41,9 @@ class ReviewExamServiceTest {
     @Mock
     private ProfessionalProfileRepositoryPort professionalProfileRepository;
 
+    @Mock
+    private StoragePort storagePort;
+
     private ReviewExamService service;
 
     private User patientUser;
@@ -49,7 +55,8 @@ class ReviewExamServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ReviewExamService(examRequestRepository, professionalProfileRepository);
+        service = new ReviewExamService(examRequestRepository, professionalProfileRepository, storagePort);
+        lenient().when(storagePort.resolveUrl(any())).thenAnswer(inv -> inv.getArgument(0));
 
         patientUser = User.builder()
                 .id("u-patient-1")

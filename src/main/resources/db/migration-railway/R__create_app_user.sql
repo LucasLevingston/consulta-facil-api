@@ -2,6 +2,10 @@
 -- Flyway runs this migration as FLYWAY_DB_USERNAME (DDL admin = Railway PGUSER).
 -- App runtime connects as cfapp: DB_USERNAME=cfapp, DB_PASSWORD=<value>.
 -- ${app-db-password} is a Flyway placeholder resolved from DB_PASSWORD env var.
+--
+-- Repeatable (R__) on purpose: a versioned file here collided with db/migration V58, and any
+-- high version (e.g. V1000) would make later V66+ migrations be skipped silently on Railway.
+-- R__ runs after all versioned migrations, so grants cover every table; it is idempotent.
 
 DO $$
 BEGIN

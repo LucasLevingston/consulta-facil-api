@@ -48,6 +48,7 @@ class DeleteDocumentServiceTest {
 
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(p));
         when(documentRepository.findById("doc-1")).thenReturn(Optional.of(doc));
+        when(storagePort.keyOf(doc.getFileUrl())).thenReturn("patient-documents/uuid.pdf");
 
         service.execute("user-1", "doc-1");
 

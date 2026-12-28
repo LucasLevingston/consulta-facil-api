@@ -100,6 +100,23 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end);
 
+    /** Queue of every clinic the receptionist (user id) is registered at; nothing from other clinics. */
+    @Query("""
+            SELECT DISTINCT a FROM Appointment a
+            JOIN FETCH a.professional p
+            JOIN FETCH p.user
+            JOIN p.clinicMemberships m
+            WHERE m.clinic.id IN (SELECT r.clinic.id FROM ClinicReceptionist r WHERE r.user.id = :userId)
+            AND a.status IN :statuses
+            AND a.scheduledAt BETWEEN :start AND :end
+            ORDER BY a.checkedInAt ASC NULLS LAST
+            """)
+    List<Appointment> findReceptionistQueueAppointments(
+            @Param("userId") String userId,
+            @Param("statuses") List<AppointmentStatus> statuses,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end);
+
     @Query(value = """
             SELECT new com.consultafacil.domain.PatientSummary(
                 u.id, u.name, MAX(a.scheduledAt), COUNT(a.id))

@@ -7,6 +7,7 @@ import com.consultafacil.core.security.OwnershipValidator;
 import com.consultafacil.domain.entity.Appointment;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.appointment.AppointmentRepositoryPort;
+import com.consultafacil.domain.port.out.StoragePort;
 import com.consultafacil.domain.port.out.prescription.PrescriptionRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class ListAppointmentPrescriptionsService implements ListAppointmentPresc
     private final AppointmentRepositoryPort appointmentRepository;
     private final UserRepositoryPort userRepository;
     private final OwnershipValidator ownershipValidator;
+    private final StoragePort storagePort;
 
     @Override
     @Transactional(readOnly = true)
@@ -39,7 +41,8 @@ public class ListAppointmentPrescriptionsService implements ListAppointmentPresc
                             ? p.getProfessional().getUser().getName() : null;
                     String patientName = p.getPatient() != null && p.getPatient().getUser() != null
                             ? p.getPatient().getUser().getName() : null;
-                    return IssuePrescriptionService.toDTO(p, professionalName, patientName);
+                    return IssuePrescriptionService.toDTO(p, professionalName, patientName,
+                            storagePort.resolveUrl(p.getPdfUrl()));
                 })
                 .toList();
     }

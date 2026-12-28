@@ -32,6 +32,7 @@ public class InvoiceController {
     }
 
     @GetMapping("/billing/invoices/by-payment/{paymentId}")
+    @PreAuthorize("@invoicePolicy.canViewInvoiceByPaymentId(authentication, #paymentId)")
     public ResponseEntity<InvoiceResponseDTO> getByPaymentId(@PathVariable String paymentId) {
         return ResponseEntity.ok(getInvoiceByPaymentIdUseCase.execute(paymentId));
     }

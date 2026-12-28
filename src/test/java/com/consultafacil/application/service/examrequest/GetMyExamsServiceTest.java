@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import com.consultafacil.domain.port.out.StoragePort;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.consultafacil.domain.enums.ExamType;
 
@@ -27,6 +28,7 @@ class GetMyExamsServiceTest {
 
     @Mock ExamRequestRepositoryPort examRequestRepository;
     @Mock UserRepositoryPort userRepository;
+    @Mock StoragePort storagePort;
 
     @InjectMocks GetMyExamsService service;
 
@@ -139,6 +141,7 @@ class GetMyExamsServiceTest {
     @Test
     void execute_mapsAllDtoFields() {
         examRequest.setFileUrl("https://s3/exam.pdf");
+        when(storagePort.resolveUrl(any())).thenAnswer(inv -> inv.getArgument(0));
         examRequest.setFileName("exam.pdf");
         examRequest.setProfessionalNotes("Resultado normal");
 
@@ -156,5 +159,18 @@ class GetMyExamsServiceTest {
         assertThat(dto.getPatientName()).isEqualTo("João");
         assertThat(dto.getFileUrl()).isEqualTo("https://s3/exam.pdf");
         assertThat(dto.getProfessionalNotes()).isEqualTo("Resultado normal");
+    }
+
+    @Test
+    void execute_returnsPresignedUrlNotStoredUrl() {
+        examRequest.setFileUrl("https://s3/exam.pdf");
+        when(storagePort.resolveUrl("https://s3/exam.pdf"))
+                .thenReturn("https://s3/exam.pdf?X-Amz-Expires=3600&X-Amz-Signature=abc");
+        when(userRepository.findById("u-patient")).thenReturn(Optional.of(patientUser));
+        when(examRequestRepository.findByPatientUserId("u-patient")).thenReturn(List.of(examRequest));
+
+        var dto = service.execute("u-patient", null).get(0);
+
+        assertThat(dto.getFileUrl()).isEqualTo("https://s3/exam.pdf?X-Amz-Expires=3600&X-Amz-Signature=abc");
     }
 }

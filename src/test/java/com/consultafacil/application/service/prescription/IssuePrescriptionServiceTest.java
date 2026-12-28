@@ -81,6 +81,8 @@ class IssuePrescriptionServiceTest {
         when(appointmentRepository.findById(APPT_ID)).thenReturn(Optional.of(appt));
         when(pdfGenerator.generate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(new byte[]{1, 2, 3});
         when(storagePort.upload(any(), any(), any(), any())).thenReturn("https://s3.example.com/rx.pdf");
+        when(storagePort.resolveUrl(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(storagePort.resolveUrl(any(), any())).thenAnswer(inv -> inv.getArgument(0));
         ArgumentCaptor<Prescription> captor = ArgumentCaptor.forClass(Prescription.class);
         when(prescriptionRepository.save(captor.capture())).thenAnswer(i -> i.getArgument(0));
 

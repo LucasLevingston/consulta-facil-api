@@ -5,6 +5,7 @@ import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.core.security.OwnershipValidator;
 import com.consultafacil.domain.entity.Prescription;
 import com.consultafacil.domain.enums.UserRole;
+import com.consultafacil.domain.port.out.StoragePort;
 import com.consultafacil.domain.port.out.prescription.PrescriptionRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ public class DownloadPrescriptionService implements DownloadPrescriptionUseCase 
     private final PrescriptionRepositoryPort prescriptionRepository;
     private final UserRepositoryPort userRepository;
     private final OwnershipValidator ownershipValidator;
+    private final StoragePort storagePort;
 
     @Override
     @Transactional(readOnly = true)
@@ -27,7 +29,7 @@ public class DownloadPrescriptionService implements DownloadPrescriptionUseCase 
         if (!isAdmin(userId)) {
             ownershipValidator.verifyAppointmentAccess(prescription.getAppointment(), userId);
         }
-        return prescription.getPdfUrl();
+        return storagePort.resolveUrl(prescription.getPdfUrl());
     }
 
     private boolean isAdmin(String userId) {

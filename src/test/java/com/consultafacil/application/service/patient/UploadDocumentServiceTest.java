@@ -50,6 +50,7 @@ class UploadDocumentServiceTest {
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(p));
         when(storagePort.upload(any(), any(), any(), eq("patient-documents")))
                 .thenReturn("https://bucket.s3.region.amazonaws.com/patient-documents/uuid.jpg");
+        when(storagePort.resolveUrl(any())).thenAnswer(inv -> inv.getArgument(0));
         when(documentRepository.save(any())).thenAnswer(inv -> {
             PatientDocument d = inv.getArgument(0);
             return PatientDocument.builder()

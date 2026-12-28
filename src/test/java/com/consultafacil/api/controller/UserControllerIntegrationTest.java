@@ -144,7 +144,7 @@ class UserControllerIntegrationTest {
     @Test
     void testUploadAvatar() throws Exception {
         String fakeUrl = "https://consulta-facil-images.s3.us-east-1.amazonaws.com/avatars/test-uuid.jpg";
-        when(storagePort.upload(any(), any(), any(), eq("avatars"))).thenReturn(fakeUrl);
+        when(storagePort.uploadPublic(any(), any(), any(), eq("avatars"))).thenReturn(fakeUrl);
 
         MockMultipartFile file = new MockMultipartFile(
                 "file", "avatar.jpg", MediaType.IMAGE_JPEG_VALUE, "fake-image-data".getBytes());

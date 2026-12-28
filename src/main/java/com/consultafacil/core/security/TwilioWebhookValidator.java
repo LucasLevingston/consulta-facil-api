@@ -30,8 +30,8 @@ import java.util.TreeMap;
  * <p>Reference: <a href="https://www.twilio.com/docs/usage/webhooks/webhooks-security">
  * Twilio Webhook Security</a>
  *
- * <p>If {@code TWILIO_AUTH_TOKEN} is blank (dev / test mode) validation is skipped
- * and a warning is logged, matching the behaviour of {@link MercadoPagoWebhookValidator}.
+ * <p>If {@code TWILIO_AUTH_TOKEN} is blank the request is rejected, unless
+ * {@code twilio.skip-signature-validation} is enabled (local/test profiles only).
  */
 @Slf4j
 @Component
@@ -53,8 +53,12 @@ public class TwilioWebhookValidator {
         String authToken = twilioProperties.getAuthToken();
 
         if (authToken == null || authToken.isBlank()) {
-            log.warn("TWILIO_AUTH_TOKEN not configured — skipping Twilio webhook signature validation");
-            return;
+            if (twilioProperties.isSkipSignatureValidation()) {
+                log.warn("TWILIO_AUTH_TOKEN not configured — skipping Twilio webhook signature validation (skip enabled)");
+                return;
+            }
+            log.error("TWILIO_AUTH_TOKEN not configured — rejecting Twilio webhook");
+            throw new AccessDeniedException("Twilio webhook auth token not configured");
         }
 
         if (twilioSignature == null || twilioSignature.isBlank()) {

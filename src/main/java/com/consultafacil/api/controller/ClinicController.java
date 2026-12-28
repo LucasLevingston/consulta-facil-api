@@ -3,6 +3,7 @@ package com.consultafacil.api.controller;
 import com.consultafacil.api.dto.appointment.AppointmentResponseDTO;
 import com.consultafacil.api.dto.clinic.ClinicResponseDTO;
 import com.consultafacil.api.dto.clinic.CreateClinicDTO;
+import com.consultafacil.api.dto.notification.NotificationResponseDTO;
 import com.consultafacil.api.dto.receptionist.InviteReceptionistDTO;
 import com.consultafacil.api.dto.receptionist.ReceptionistResponseDTO;
 import com.consultafacil.api.dto.schedule.ClinicWorkingHoursResponseDTO;
@@ -147,12 +148,12 @@ public class ClinicController {
     @PostMapping("/{clinicId}/receptionists")
     @PreAuthorize("@carePolicy.canManageClinic(authentication)")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Invite a receptionist to a clinic")
-    public ResponseEntity<ReceptionistResponseDTO> inviteReceptionist(
+    @Operation(summary = "Invite an existing user to work as receptionist (pending until the user accepts)")
+    public ResponseEntity<NotificationResponseDTO> inviteReceptionist(
             @PathVariable String clinicId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody InviteReceptionistDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED)
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(inviteReceptionistUseCase.execute(clinicId, userDetails.getUserId(), dto));
     }
 
@@ -179,7 +180,9 @@ public class ClinicController {
     }
 
     @GetMapping("/{clinicId}/queue")
-    @Operation(summary = "Get today's waiting room queue for a clinic")
+    @PreAuthorize("@appointmentPolicy.canViewClinicQueue(authentication, #clinicId)")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get today's waiting room queue for a clinic (admin, owner, its professionals and receptionists)")
     public ResponseEntity<List<AppointmentResponseDTO>> getClinicQueue(@PathVariable String clinicId) {
         return ResponseEntity.ok(getClinicQueueUseCase.execute(clinicId));
     }

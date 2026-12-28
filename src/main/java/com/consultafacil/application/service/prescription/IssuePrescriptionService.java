@@ -18,12 +18,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
 public class IssuePrescriptionService implements IssuePrescriptionUseCase {
+
+    private static final Duration EMAIL_LINK_TTL = Duration.ofDays(7);
 
     private final ProfessionalProfileRepositoryPort professionalRepository;
     private final AppointmentRepositoryPort appointmentRepository;
@@ -77,16 +80,19 @@ public class IssuePrescriptionService implements IssuePrescriptionUseCase {
 
         if (patient.getUser() != null && patient.getUser().getEmail() != null) {
             try {
-                emailPort.sendPrescriptionAvailable(patient.getUser().getEmail(), patientName, pdfUrl);
+                // The email link is the only copy the patient gets, so it lives for the longest
+                // lifetime SigV4 allows (7 days). See the report for the trade-off.
+                String emailLink = storagePort.resolveUrl(pdfUrl, EMAIL_LINK_TTL);
+                emailPort.sendPrescriptionAvailable(patient.getUser().getEmail(), patientName, emailLink);
             } catch (Exception e) {
                 // email failure must not roll back the prescription
             }
         }
 
-        return toDTO(prescription, professionalName, patientName);
+        return toDTO(prescription, professionalName, patientName, storagePort.resolveUrl(pdfUrl));
     }
 
-    static PrescriptionDTO toDTO(Prescription p, String professionalName, String patientName) {
+    static PrescriptionDTO toDTO(Prescription p, String professionalName, String patientName, String pdfUrl) {
         return new PrescriptionDTO(
                 p.getId(),
                 p.getAppointment() != null ? p.getAppointment().getId() : null,
@@ -95,7 +101,7 @@ public class IssuePrescriptionService implements IssuePrescriptionUseCase {
                 p.getMedications(),
                 p.getInstructions(),
                 p.getValidUntil(),
-                p.getPdfUrl(),
+                pdfUrl,
                 p.getCreatedAt());
     }
 }

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.security.access.AccessDeniedException;
 import org.mockito.Mock;
+import com.consultafacil.domain.port.out.StoragePort;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -40,6 +41,7 @@ class RequestExamServiceTest {
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock ProfessionalProfileRepositoryPort professionalProfileRepository;
     @Mock ExamRequestRepositoryPort examRequestRepository;
+    @Mock StoragePort storagePort;
     @Spy OwnershipValidator ownershipValidator = new OwnershipValidator();
 
     RequestExamService service;
@@ -87,7 +89,8 @@ class RequestExamServiceTest {
                 appointmentRepository,
                 professionalProfileRepository,
                 examRequestRepository,
-                ownershipValidator
+                ownershipValidator,
+                storagePort
         );
 
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));

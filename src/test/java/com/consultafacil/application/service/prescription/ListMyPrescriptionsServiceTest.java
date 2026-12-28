@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import com.consultafacil.domain.port.out.StoragePort;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -31,6 +32,7 @@ class ListMyPrescriptionsServiceTest {
 
     @Mock PatientProfileRepositoryPort patientRepository;
     @Mock PrescriptionRepositoryPort prescriptionRepository;
+    @Mock StoragePort storagePort;
 
     @InjectMocks ListMyPrescriptionsService service;
 

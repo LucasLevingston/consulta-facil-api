@@ -21,4 +21,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Stri
     void markAllAsReadByUserId(@Param("userId") String userId);
 
     boolean existsByClinicIdAndProfessionalProfileIdAndStatus(String clinicId, String professionalProfileId, NotificationStatus status);
+
+    boolean existsByClinicIdAndTargetUserIdAndTypeAndStatus(
+            String clinicId, String targetUserId,
+            com.consultafacil.domain.enums.NotificationType type, NotificationStatus status);
 }

@@ -31,7 +31,7 @@ public class UploadAvatarService implements UploadAvatarUseCase {
             storagePort.delete(user.getImageId());
         }
         try {
-            String imageUrl = storagePort.upload(file.getBytes(), file.getOriginalFilename(), file.getContentType(), "avatars");
+            String imageUrl = storagePort.uploadPublic(file.getBytes(), file.getOriginalFilename(), file.getContentType(), "avatars");
             String imageId = imageUrl.substring(imageUrl.indexOf(".amazonaws.com/") + ".amazonaws.com/".length());
             user.updateAvatar(imageUrl, imageId);
         } catch (IOException e) {

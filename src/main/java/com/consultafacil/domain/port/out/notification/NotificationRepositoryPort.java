@@ -20,4 +20,8 @@ public interface NotificationRepositoryPort {
 
     boolean existsByClinicIdAndProfessionalProfileIdAndStatus(
             String clinicId, String professionalProfileId, NotificationStatus status);
+
+    boolean existsByClinicIdAndTargetUserIdAndTypeAndStatus(
+            String clinicId, String targetUserId,
+            com.consultafacil.domain.enums.NotificationType type, NotificationStatus status);
 }

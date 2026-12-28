@@ -1,23 +1,27 @@
 package com.consultafacil.application.service.clinic;
 
+import com.consultafacil.api.dto.notification.NotificationResponseDTO;
 import com.consultafacil.api.dto.receptionist.InviteReceptionistDTO;
-import com.consultafacil.api.dto.receptionist.ReceptionistResponseDTO;
+import com.consultafacil.application.service.notification.NotificationMapper;
 import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.Clinic;
-import com.consultafacil.domain.entity.ClinicReceptionist;
+import com.consultafacil.domain.entity.Notification;
 import com.consultafacil.domain.entity.User;
+import com.consultafacil.domain.enums.NotificationStatus;
+import com.consultafacil.domain.enums.NotificationType;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
 import com.consultafacil.domain.port.out.clinic.ClinicRepositoryPort;
+import com.consultafacil.domain.port.out.notification.NotificationRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +43,12 @@ class InviteReceptionistServiceTest {
     @Mock
     ClinicReceptionistRepositoryPort clinicReceptionistRepository;
 
+    @Mock
+    NotificationRepositoryPort notificationRepository;
+
+    @Mock
+    NotificationMapper notificationMapper;
+
     InviteReceptionistService service;
     User owner;
     User receptionist;
@@ -50,7 +60,9 @@ class InviteReceptionistServiceTest {
         service = new InviteReceptionistService(
                 clinicRepository,
                 userRepository,
-                clinicReceptionistRepository
+                clinicReceptionistRepository,
+                notificationRepository,
+                notificationMapper
         );
 
         owner = User.builder()
@@ -70,15 +82,6 @@ class InviteReceptionistServiceTest {
         clinic = Clinic.builder()
                 .id("clinic-1")
                 .name("Clinic Silva")
-                .description("A great clinic")
-                .phone("11999999999")
-                .address("Rua A, 123")
-                .city("São Paulo")
-                .state("SP")
-                .zipCode("01310100")
-                .latitude(-23.5505)
-                .longitude(-46.6333)
-                .imageUrl("http://example.com/clinic.jpg")
                 .owner(owner)
                 .status("ACTIVE")
                 .build();
@@ -88,32 +91,27 @@ class InviteReceptionistServiceTest {
     }
 
     @Test
-    void execute_validInviteRequest_invitesReceptionistSuccessfully() {
+    void execute_validInvite_createsPendingNotificationWithoutChangingRole() {
         when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
         when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
         when(clinicReceptionistRepository.existsByClinicIdAndUserId("clinic-1", "receptionist-1")).thenReturn(false);
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
+        NotificationResponseDTO dto = NotificationResponseDTO.builder().id("notification-1").build();
+        when(notificationMapper.toResponseDTO(any(Notification.class))).thenReturn(dto);
 
-        ClinicReceptionist savedReceptionist = ClinicReceptionist.builder()
-                .id("clinic-receptionist-1")
-                .clinic(clinic)
-                .user(receptionist)
-                .createdAt(LocalDateTime.now())
-                .build();
+        NotificationResponseDTO result = service.execute("clinic-1", "owner-1", inviteDto);
 
-        when(clinicReceptionistRepository.save(any(ClinicReceptionist.class))).thenReturn(savedReceptionist);
-
-        ReceptionistResponseDTO result = service.execute("clinic-1", "owner-1", inviteDto);
-
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("clinic-receptionist-1");
-        assertThat(result.getName()).isEqualTo("Maria Santos");
-        assertThat(result.getEmail()).isEqualTo("maria@example.com");
-
-        verify(clinicRepository).findById("clinic-1");
-        verify(userRepository).findByEmail("maria@example.com");
-        verify(clinicReceptionistRepository).existsByClinicIdAndUserId("clinic-1", "receptionist-1");
-        verify(userRepository).save(receptionist);
-        verify(clinicReceptionistRepository).save(any(ClinicReceptionist.class));
+        assertThat(result.getId()).isEqualTo("notification-1");
+        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(captor.capture());
+        Notification saved = captor.getValue();
+        assertThat(saved.getType()).isEqualTo(NotificationType.RECEPTIONIST_INVITE);
+        assertThat(saved.getStatus()).isEqualTo(NotificationStatus.PENDING);
+        assertThat(saved.getTargetUser()).isSameAs(receptionist);
+        assertThat(saved.getClinic()).isSameAs(clinic);
+        assertThat(receptionist.getRole()).isEqualTo(UserRole.PATIENT);
+        verify(userRepository, never()).save(any());
+        verify(clinicReceptionistRepository, never()).save(any());
     }
 
     @Test
@@ -124,9 +122,8 @@ class InviteReceptionistServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Clinic");
 
-        verify(clinicRepository).findById("unknown-clinic");
         verify(userRepository, never()).findByEmail(any());
-        verify(clinicReceptionistRepository, never()).save(any());
+        verify(notificationRepository, never()).save(any());
     }
 
     @Test
@@ -137,9 +134,8 @@ class InviteReceptionistServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Only clinic owner can invite receptionists");
 
-        verify(clinicRepository).findById("clinic-1");
         verify(userRepository, never()).findByEmail(any());
-        verify(clinicReceptionistRepository, never()).save(any());
+        verify(notificationRepository, never()).save(any());
     }
 
     @Test
@@ -151,9 +147,36 @@ class InviteReceptionistServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("User with email");
 
-        verify(clinicRepository).findById("clinic-1");
-        verify(userRepository).findByEmail("maria@example.com");
-        verify(clinicReceptionistRepository, never()).save(any());
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_professionalInvitee_isRefusedAndNothingIsCreated() {
+        receptionist.setRole(UserRole.PROFESSIONAL);
+        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
+
+        assertThatThrownBy(() -> service.execute("clinic-1", "owner-1", inviteDto))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Professionals and admins cannot be invited");
+
+        assertThat(receptionist.getRole()).isEqualTo(UserRole.PROFESSIONAL);
+        verify(notificationRepository, never()).save(any());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_adminInvitee_isRefusedAndNothingIsCreated() {
+        receptionist.setRole(UserRole.ADMIN);
+        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
+
+        assertThatThrownBy(() -> service.execute("clinic-1", "owner-1", inviteDto))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Professionals and admins cannot be invited");
+
+        assertThat(receptionist.getRole()).isEqualTo(UserRole.ADMIN);
+        verify(notificationRepository, never()).save(any());
     }
 
     @Test
@@ -166,9 +189,21 @@ class InviteReceptionistServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("already a receptionist of this clinic");
 
-        verify(clinicRepository).findById("clinic-1");
-        verify(userRepository).findByEmail("maria@example.com");
-        verify(clinicReceptionistRepository).existsByClinicIdAndUserId("clinic-1", "receptionist-1");
-        verify(clinicReceptionistRepository, never()).save(any());
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_pendingInvitationAlreadyExists_throwsBadRequestException() {
+        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
+        when(notificationRepository.existsByClinicIdAndTargetUserIdAndTypeAndStatus(
+                "clinic-1", "receptionist-1", NotificationType.RECEPTIONIST_INVITE, NotificationStatus.PENDING))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> service.execute("clinic-1", "owner-1", inviteDto))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("pending receptionist invitation already exists");
+
+        verify(notificationRepository, never()).save(any());
     }
 }

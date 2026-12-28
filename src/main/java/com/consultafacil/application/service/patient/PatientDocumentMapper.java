@@ -7,12 +7,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class PatientDocumentMapper {
 
-    public PatientDocumentResponseDTO toDTO(PatientDocument d) {
+    /** @param fileUrl already resolved for the caller (short-lived read URL) */
+    public PatientDocumentResponseDTO toDTO(PatientDocument d, String fileUrl) {
         return new PatientDocumentResponseDTO(
                 d.getId(),
                 d.getDocumentType() != null ? d.getDocumentType().name() : null,
                 d.getDocumentLabel(),
-                d.getFileUrl(),
+                fileUrl,
                 d.getFileName(),
                 d.getUploadedAt() != null ? d.getUploadedAt().toString() : null
         );

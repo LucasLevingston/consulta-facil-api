@@ -47,4 +47,12 @@ public class NotificationRepositoryAdapter implements NotificationRepositoryPort
         return notificationRepository.existsByClinicIdAndProfessionalProfileIdAndStatus(
                 clinicId, professionalProfileId, status);
     }
+
+    @Override
+    public boolean existsByClinicIdAndTargetUserIdAndTypeAndStatus(
+            String clinicId, String targetUserId,
+            com.consultafacil.domain.enums.NotificationType type, NotificationStatus status) {
+        return notificationRepository.existsByClinicIdAndTargetUserIdAndTypeAndStatus(
+                clinicId, targetUserId, type, status);
+    }
 }

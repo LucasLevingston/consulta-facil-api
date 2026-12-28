@@ -78,6 +78,7 @@ class UploadExamServiceTest {
         when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
         when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patientProfile));
         when(storagePort.upload(any(), anyString(), anyString(), anyString())).thenReturn("https://s3/exam.pdf");
+        when(storagePort.resolveUrl(any())).thenAnswer(inv -> inv.getArgument(0));
 
         var file = new MockMultipartFile("file", "exam.pdf", "application/pdf", "content".getBytes());
         var result = service.execute("exam-1", "u-1", file);

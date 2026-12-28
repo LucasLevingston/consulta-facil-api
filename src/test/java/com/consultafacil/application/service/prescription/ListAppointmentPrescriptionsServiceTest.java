@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import com.consultafacil.domain.port.out.StoragePort;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -40,6 +41,7 @@ class ListAppointmentPrescriptionsServiceTest {
     @Mock PrescriptionRepositoryPort prescriptionRepository;
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock UserRepositoryPort userRepository;
+    @Mock StoragePort storagePort;
     @Spy OwnershipValidator ownershipValidator = new OwnershipValidator();
 
     @InjectMocks ListAppointmentPrescriptionsService service;

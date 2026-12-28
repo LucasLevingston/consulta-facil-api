@@ -64,7 +64,7 @@ public class UploadExamService implements UploadExamUseCase {
                 .examName(e.getExamName())
                 .instructions(e.getInstructions())
                 .status(e.getStatus())
-                .fileUrl(e.getFileUrl())
+                .fileUrl(storagePort.resolveUrl(e.getFileUrl()))
                 .fileName(e.getFileName())
                 .professionalNotes(e.getProfessionalNotes())
                 .createdAt(e.getCreatedAt())
