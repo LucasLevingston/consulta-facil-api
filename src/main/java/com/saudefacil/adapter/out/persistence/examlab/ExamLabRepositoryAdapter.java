@@ -26,6 +26,11 @@ public class ExamLabRepositoryAdapter implements ExamLabRepositoryPort {
     }
 
     @Override
+    public Optional<ExamLab> findByIdForUpdate(String id) {
+        return examLabRepository.findByIdForUpdate(id);
+    }
+
+    @Override
     public List<ExamLab> findByStatus(String status) {
         return examLabRepository.findByStatus(status);
     }

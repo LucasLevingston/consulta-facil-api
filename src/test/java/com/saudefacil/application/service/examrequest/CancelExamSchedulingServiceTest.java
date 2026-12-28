@@ -104,4 +104,15 @@ class CancelExamSchedulingServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("already cancelled");
     }
+
+    @Test
+    void execute_examWithResult_keepsItsStatus() {
+        examRequest.setStatus(ExamRequestStatus.UPLOADED);
+        when(examSchedulingRepository.findById("sched-1")).thenReturn(Optional.of(scheduling));
+
+        assertThatThrownBy(() -> service.execute("sched-1", "u-patient"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Only scheduled");
+        org.assertj.core.api.Assertions.assertThat(examRequest.getStatus()).isEqualTo(ExamRequestStatus.UPLOADED);
+    }
 }

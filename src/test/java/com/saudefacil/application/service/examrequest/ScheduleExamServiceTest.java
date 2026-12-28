@@ -36,6 +36,8 @@ class ScheduleExamServiceTest {
     @Mock ExamLabRepositoryPort examLabRepository;
     @Mock ExamSchedulingRepositoryPort examSchedulingRepository;
 
+    @Mock ExamSlotValidator slotValidator;
+
     @InjectMocks ScheduleExamService service;
 
     User patientUser;
@@ -89,7 +91,7 @@ class ScheduleExamServiceTest {
     @Test
     void execute_success_createsSchedulingAndUpdatesStatus() {
         when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
-        when(examLabRepository.findById("lab-1")).thenReturn(Optional.of(examLab));
+        when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.of(examLab));
         when(examSchedulingRepository.findByExamLabIdAndScheduledDate("lab-1", date)).thenReturn(List.of());
         when(examSchedulingRepository.save(any())).thenAnswer(inv -> {
             ExamScheduling s = inv.getArgument(0);
@@ -154,7 +156,7 @@ class ScheduleExamServiceTest {
                 .build();
 
         when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
-        when(examLabRepository.findById("lab-1")).thenReturn(Optional.of(examLab));
+        when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.of(examLab));
         when(examSchedulingRepository.findByExamLabIdAndScheduledDate("lab-1", date))
                 .thenReturn(List.of(existing));
 
@@ -166,7 +168,7 @@ class ScheduleExamServiceTest {
     @Test
     void execute_examLabNotFound_throwsResourceNotFoundException() {
         when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
-        when(examLabRepository.findById("lab-1")).thenReturn(Optional.empty());
+        when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("u-patient", dto))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -177,7 +179,7 @@ class ScheduleExamServiceTest {
         ExamScheduling cancelled = ExamScheduling.builder()
                 .id("sched-old").examRequest(examRequest).status(ExamSchedulingStatus.CANCELLED).build();
         when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
-        when(examLabRepository.findById("lab-1")).thenReturn(Optional.of(examLab));
+        when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.of(examLab));
         when(examSchedulingRepository.findByExamRequestId("exam-1")).thenReturn(List.of(cancelled));
         when(examSchedulingRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -186,5 +188,28 @@ class ScheduleExamServiceTest {
         assertThat(result.getId()).isEqualTo("sched-old");
         assertThat(result.getStatus()).isEqualTo(ExamSchedulingStatus.SCHEDULED);
         assertThat(result.getScheduledTime()).isEqualTo(time);
+    }
+
+    @Test
+    void execute_examWithResult_cannotBeScheduledAgain() {
+        examRequest.setStatus(ExamRequestStatus.UPLOADED);
+        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+
+        assertThatThrownBy(() -> service.execute("u-patient", dto))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Only pending");
+        verify(examSchedulingRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_slotNotOffered_savesNothing() {
+        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.of(examLab));
+        doThrow(new BadRequestException("The lab does not offer this time slot"))
+                .when(slotValidator).validate("lab-1", date, time);
+
+        assertThatThrownBy(() -> service.execute("u-patient", dto))
+                .isInstanceOf(BadRequestException.class);
+        verify(examSchedulingRepository, never()).save(any());
     }
 }
