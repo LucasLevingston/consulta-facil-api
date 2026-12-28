@@ -41,7 +41,8 @@ public class RemoveReceptionistService implements RemoveReceptionistUseCase {
         User user = entry.getUser();
         clinicReceptionistRepository.delete(entry);
 
-        if (!clinicReceptionistRepository.existsByUserId(user.getId())) {
+        // Only demote accounts that are receptionists: a professional or admin keeps its role.
+        if (user.getRole() == UserRole.RECEPTIONIST && !clinicReceptionistRepository.existsByUserId(user.getId())) {
             user.setRole(UserRole.PATIENT);
             userRepository.save(user);
         }

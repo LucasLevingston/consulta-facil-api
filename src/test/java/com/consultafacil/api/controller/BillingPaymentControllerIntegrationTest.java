@@ -29,7 +29,7 @@ class BillingPaymentControllerIntegrationTest extends BillingPaymentControllerTe
     void createPayment_returnsOkWithValidPayload() throws Exception {
         // The endpoint is protected by anyRequest().authenticated()
         mockMvc.perform(post("/billing/payments")
-                        .header("Authorization", "Bearer " + patientToken)
+                        .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validDto())))
                 .andExpect(status().isOk())
@@ -47,6 +47,15 @@ class BillingPaymentControllerIntegrationTest extends BillingPaymentControllerTe
     }
 
     @Test
+    void createPayment_forbiddenForPatient() throws Exception {
+        mockMvc.perform(post("/billing/payments")
+                        .header("Authorization", "Bearer " + patientToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validDto())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void createPayment_returns400WhenAmountMissing() throws Exception {
         CreateBillingPaymentDTO dto = new CreateBillingPaymentDTO();
         dto.setPaymentType(PaymentType.CONSULTATION);
@@ -54,7 +63,7 @@ class BillingPaymentControllerIntegrationTest extends BillingPaymentControllerTe
         dto.setPayerId(patientUserId);
 
         mockMvc.perform(post("/billing/payments")
-                        .header("Authorization", "Bearer " + patientToken)
+                        .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isUnprocessableEntity());
@@ -67,17 +76,25 @@ class BillingPaymentControllerIntegrationTest extends BillingPaymentControllerTe
         dto.setPayerId(patientUserId);
 
         mockMvc.perform(post("/billing/payments")
-                        .header("Authorization", "Bearer " + patientToken)
+                        .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
-    void getById_returns404ForNonExistentPayment() throws Exception {
+    void getById_returns404ForNonExistentPaymentWhenAdmin() throws Exception {
+        mockMvc.perform(get("/billing/payments/non-existent-id")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getById_returns403ForNonExistentPaymentWhenNotOwner() throws Exception {
+        // Existence is not disclosed to non-owners: unknown ids are denied like foreign ones
         mockMvc.perform(get("/billing/payments/non-existent-id")
                         .header("Authorization", "Bearer " + patientToken))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -90,7 +107,7 @@ class BillingPaymentControllerIntegrationTest extends BillingPaymentControllerTe
     void getById_returnsPaymentWhenExists() throws Exception {
         // Create first
         String createResp = mockMvc.perform(post("/billing/payments")
-                        .header("Authorization", "Bearer " + patientToken)
+                        .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validDto())))
                 .andExpect(status().isOk())
@@ -115,7 +132,7 @@ class BillingPaymentControllerIntegrationTest extends BillingPaymentControllerTe
     void myPayments_returnsListForPayer() throws Exception {
         // Create a payment first
         mockMvc.perform(post("/billing/payments")
-                        .header("Authorization", "Bearer " + patientToken)
+                        .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validDto())))
                 .andExpect(status().isOk());

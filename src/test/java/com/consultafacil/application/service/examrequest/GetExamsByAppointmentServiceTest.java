@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import com.consultafacil.domain.port.out.StoragePort;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -26,13 +27,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -41,6 +38,7 @@ class GetExamsByAppointmentServiceTest {
     @Mock ExamRequestRepositoryPort examRequestRepository;
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock UserRepositoryPort userRepository;
+    @Mock StoragePort storagePort;
     @Spy OwnershipValidator ownershipValidator = new OwnershipValidator();
 
     GetExamsByAppointmentService service;
@@ -80,7 +78,8 @@ class GetExamsByAppointmentServiceTest {
         appointment.setProfessional(professional);
         appointment.setScheduledAt(LocalDateTime.now().plusDays(2));
         service = new GetExamsByAppointmentService(
-                examRequestRepository, appointmentRepository, userRepository, ownershipValidator);
+                examRequestRepository, appointmentRepository, userRepository, ownershipValidator, storagePort);
+        when(storagePort.resolveUrl(anyString())).thenAnswer(inv -> inv.getArgument(0));
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
     }
 

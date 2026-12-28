@@ -1,23 +1,29 @@
 package com.consultafacil.application.service.clinic;
 
+import com.consultafacil.api.dto.notification.NotificationResponseDTO;
 import com.consultafacil.api.dto.receptionist.InviteReceptionistDTO;
-import com.consultafacil.api.dto.receptionist.ReceptionistResponseDTO;
+import com.consultafacil.application.port.in.clinic.InviteReceptionistUseCase;
+import com.consultafacil.application.service.notification.NotificationMapper;
 import com.consultafacil.core.exception.BadRequestException;
 import com.consultafacil.core.exception.ResourceNotFoundException;
 import com.consultafacil.domain.entity.Clinic;
-import com.consultafacil.domain.entity.ClinicReceptionist;
+import com.consultafacil.domain.entity.Notification;
 import com.consultafacil.domain.entity.User;
+import com.consultafacil.domain.enums.NotificationStatus;
+import com.consultafacil.domain.enums.NotificationType;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
 import com.consultafacil.domain.port.out.clinic.ClinicRepositoryPort;
+import com.consultafacil.domain.port.out.notification.NotificationRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
-import com.consultafacil.application.port.in.clinic.InviteReceptionistUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
-
+/**
+ * Invites an existing account to work as receptionist. Nothing changes for the invitee until they accept
+ * the RECEPTIONIST_INVITE notification (see AcceptInviteService). Professionals and admins are never invited.
+ */
 @Service
 @RequiredArgsConstructor
 public class InviteReceptionistService implements InviteReceptionistUseCase {
@@ -25,9 +31,11 @@ public class InviteReceptionistService implements InviteReceptionistUseCase {
     private final ClinicRepositoryPort clinicRepository;
     private final UserRepositoryPort userRepository;
     private final ClinicReceptionistRepositoryPort clinicReceptionistRepository;
+    private final NotificationRepositoryPort notificationRepository;
+    private final NotificationMapper notificationMapper;
 
     @Transactional
-    public ReceptionistResponseDTO execute(String clinicId, String ownerUserId, InviteReceptionistDTO dto) {
+    public NotificationResponseDTO execute(String clinicId, String ownerUserId, InviteReceptionistDTO dto) {
         Clinic clinic = clinicRepository.findById(clinicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Clinic", clinicId));
 
@@ -35,34 +43,29 @@ public class InviteReceptionistService implements InviteReceptionistUseCase {
             throw new BadRequestException("Only clinic owner can invite receptionists");
         }
 
-        User receptionist = userRepository.findByEmail(dto.getEmail())
+        User invitee = userRepository.findByEmail(dto.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException("User with email " + dto.getEmail(), dto.getEmail()));
 
-        if (clinicReceptionistRepository.existsByClinicIdAndUserId(clinicId, receptionist.getId())) {
+        if (invitee.getRole() == UserRole.PROFESSIONAL || invitee.getRole() == UserRole.ADMIN) {
+            throw new BadRequestException("Professionals and admins cannot be invited as receptionists");
+        }
+        if (clinicReceptionistRepository.existsByClinicIdAndUserId(clinicId, invitee.getId())) {
             throw new BadRequestException("User is already a receptionist of this clinic");
         }
+        if (notificationRepository.existsByClinicIdAndTargetUserIdAndTypeAndStatus(
+                clinicId, invitee.getId(), NotificationType.RECEPTIONIST_INVITE, NotificationStatus.PENDING)) {
+            throw new BadRequestException("A pending receptionist invitation already exists for this user");
+        }
 
-        receptionist.setRole(UserRole.RECEPTIONIST);
-        userRepository.save(receptionist);
-
-        ClinicReceptionist entry = ClinicReceptionist.builder()
-                .id(UUID.randomUUID().toString())
+        Notification invitation = Notification.builder()
+                .type(NotificationType.RECEPTIONIST_INVITE)
+                .title("Convite para recepção")
+                .message("Você foi convidado para trabalhar como recepcionista da clínica " + clinic.getName() + ".")
+                .targetUser(invitee)
                 .clinic(clinic)
-                .user(receptionist)
+                .status(NotificationStatus.PENDING)
                 .build();
 
-        ClinicReceptionist saved = clinicReceptionistRepository.save(entry);
-
-        return toDTO(saved);
-    }
-
-    private ReceptionistResponseDTO toDTO(ClinicReceptionist r) {
-        return ReceptionistResponseDTO.builder()
-                .id(r.getId())
-                .userId(r.getUser().getId())
-                .name(r.getUser().getName())
-                .email(r.getUser().getEmail())
-                .createdAt(r.getCreatedAt())
-                .build();
+        return notificationMapper.toResponseDTO(notificationRepository.save(invitation));
     }
 }

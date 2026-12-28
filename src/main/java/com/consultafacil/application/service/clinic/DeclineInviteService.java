@@ -24,7 +24,8 @@ public class DeclineInviteService implements DeclineInviteUseCase {
     public NotificationResponseDTO execute(String notificationId, String userId) {
         Notification notification = getAndValidate(notificationId, userId);
 
-        if (notification.getType() != NotificationType.CLINIC_INVITE) {
+        if (notification.getType() != NotificationType.CLINIC_INVITE
+                && notification.getType() != NotificationType.RECEPTIONIST_INVITE) {
             throw new BadRequestException("This notification is not a clinic invitation");
         }
         if (notification.getStatus() != NotificationStatus.PENDING) {

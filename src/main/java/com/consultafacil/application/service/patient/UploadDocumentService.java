@@ -42,6 +42,6 @@ public class UploadDocumentService implements UploadDocumentUseCase {
                 .fileUrl(fileUrl)
                 .fileName(file.getOriginalFilename())
                 .build();
-        return mapper.toDTO(documentRepository.save(doc));
+        return mapper.toDTO(documentRepository.save(doc), storagePort.resolveUrl(fileUrl));
     }
 }

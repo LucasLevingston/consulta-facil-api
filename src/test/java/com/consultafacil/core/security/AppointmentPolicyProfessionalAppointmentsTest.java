@@ -4,6 +4,8 @@ import com.consultafacil.domain.entity.ProfessionalProfile;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
+import com.consultafacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
+import com.consultafacil.domain.port.out.clinic.ClinicRepositoryPort;
 import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,11 +36,18 @@ class AppointmentPolicyProfessionalAppointmentsTest {
     @Mock
     ClinicMemberRepositoryPort clinicMemberRepository;
 
+    @Mock
+    ClinicRepositoryPort clinicRepository;
+
+    @Mock
+    ClinicReceptionistRepositoryPort clinicReceptionistRepository;
+
     AppointmentPolicy policy;
 
     @BeforeEach
     void setUp() {
-        policy = new AppointmentPolicy(new RoleAuthorizationChecker(), professionalProfileRepository, clinicMemberRepository);
+        policy = new AppointmentPolicy(new RoleAuthorizationChecker(), professionalProfileRepository,
+                clinicMemberRepository, clinicRepository, clinicReceptionistRepository);
     }
 
     private static Authentication authFor(String userId, UserRole role) {

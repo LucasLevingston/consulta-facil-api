@@ -13,6 +13,12 @@ public class NoOpStorageAdapter implements StoragePort {
     }
 
     @Override
+    public String uploadPublic(byte[] content, String filename, String contentType, String folder) {
+        log.warn("[Storage] AWS desabilitado — upload público ignorado para {}/{}", folder, filename);
+        return "";
+    }
+
+    @Override
     public void delete(String key) {
         log.warn("[Storage] AWS desabilitado — delete ignorado para {}", key);
     }

@@ -20,6 +20,10 @@ public class MercadoPagoWebhookValidator {
     @Value("${mercadopago.webhook-secret:}")
     private String webhookSecret;
 
+    /** Only true in local/test profiles. Defaults to false: unsigned webhooks are rejected. */
+    @Value("${mercadopago.skip-signature-validation:false}")
+    private boolean skipSignatureValidation;
+
     /**
      * Validates MercadoPago webhook signature.
      * Spec: https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks
@@ -27,12 +31,17 @@ public class MercadoPagoWebhookValidator {
      * x-signature header format: ts=<epoch>,v1=<hmac_sha256>
      * HMAC manifest: id:<dataId>;request-id:<requestId>;ts:<ts>
      *
-     * If webhook-secret is blank, validation is skipped (dev/test mode).
+     * If webhook-secret is blank, the webhook is rejected unless skip-signature-validation is enabled
+     * (local/test profiles only).
      */
     public void validate(String dataId, String requestId, String xSignature) {
         if (webhookSecret == null || webhookSecret.isBlank()) {
-            log.warn("MERCADOPAGO_WEBHOOK_SECRET not configured — skipping signature validation");
-            return;
+            if (skipSignatureValidation) {
+                log.warn("MERCADOPAGO_WEBHOOK_SECRET not configured — skipping signature validation (skip enabled)");
+                return;
+            }
+            log.error("MERCADOPAGO_WEBHOOK_SECRET not configured — rejecting webhook");
+            throw new WebhookAuthenticationException("MercadoPago webhook secret not configured");
         }
 
         if (xSignature == null || xSignature.isBlank()) {

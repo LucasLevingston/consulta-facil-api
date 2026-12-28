@@ -53,14 +53,24 @@ class TwilioWebhookValidatorTest {
     }
 
     @Test
-    void validate_blankAuthToken_shouldSkipAndNotThrow() {
+    void validate_blankAuthToken_shouldRejectByDefault() {
         properties.setAuthToken("");
-        assertThatCode(() -> validator.validate(URL, Map.of(), "any-sig")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> validator.validate(URL, Map.of(), "any-sig"))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("not configured");
     }
 
     @Test
-    void validate_nullAuthToken_shouldSkipAndNotThrow() {
+    void validate_nullAuthToken_shouldRejectByDefault() {
         properties.setAuthToken(null);
+        assertThatThrownBy(() -> validator.validate(URL, Map.of(), "any-sig"))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void validate_blankAuthToken_withSkipEnabled_shouldSkipAndNotThrow() {
+        properties.setAuthToken("");
+        properties.setSkipSignatureValidation(true);
         assertThatCode(() -> validator.validate(URL, Map.of(), "any-sig")).doesNotThrowAnyException();
     }
 

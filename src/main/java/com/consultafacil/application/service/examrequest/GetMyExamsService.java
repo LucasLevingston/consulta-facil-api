@@ -10,6 +10,7 @@ import com.consultafacil.domain.enums.ExamRequestStatus;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
+import com.consultafacil.domain.port.out.StoragePort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ public class GetMyExamsService implements GetMyExamsUseCase {
 
     private final ExamRequestRepositoryPort examRequestRepository;
     private final UserRepositoryPort userRepository;
+    private final StoragePort storagePort;
 
     @Transactional(readOnly = true)
     @Override
@@ -57,7 +59,7 @@ public class GetMyExamsService implements GetMyExamsUseCase {
                 .examName(e.getExamName())
                 .instructions(e.getInstructions())
                 .status(e.getStatus())
-                .fileUrl(e.getFileUrl())
+                .fileUrl(storagePort.resolveUrl(e.getFileUrl()))
                 .fileName(e.getFileName())
                 .professionalNotes(e.getProfessionalNotes())
                 .createdAt(e.getCreatedAt())

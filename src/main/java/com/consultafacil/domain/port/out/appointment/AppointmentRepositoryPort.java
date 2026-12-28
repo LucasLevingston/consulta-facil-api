@@ -56,6 +56,9 @@ public interface AppointmentRepositoryPort {
     List<Appointment> findClinicQueueAppointments(
             String clinicId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
 
+    List<Appointment> findReceptionistQueueAppointments(
+            String userId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
+
     Page<PatientSummary> findProfessionalPatientsByName(
             String professionalId, String search, Pageable pageable);
 

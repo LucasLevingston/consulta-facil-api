@@ -115,3 +115,83 @@ jobs:
           name: test-reports
           path: build/reports/tests/test/
           retention-days: 7
+
+  boot-smoke:
+    name: Boot smoke (Railway profile)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: consulta_facil_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build image (docker build .)
+        run: docker build -t consulta-facil-api:ci .
+
+      - name: Start app with railway profile and only required variables
+        # --network host: the service containers are reachable on localhost, as on Railway's private network.
+        # DB_USERNAME=cfapp is created by db/migration-railway/R__create_app_user.sql during Flyway.
+        # All values are dummy CI values, not secrets.
+        run: |
+          docker run -d --name cf-api --network host \
+            -e SPRING_PROFILES_ACTIVE=railway \
+            -e PGHOST=localhost \
+            -e PGPORT=5432 \
+            -e PGDATABASE=consulta_facil_db \
+            -e PGUSER=postgres \
+            -e PGPASSWORD=postgres \
+            -e FLYWAY_DB_USERNAME=postgres \
+            -e FLYWAY_DB_PASSWORD=postgres \
+            -e DB_USERNAME=cfapp \
+            -e DB_PASSWORD=ci-dummy-cfapp-password \
+            -e REDIS_URL=redis://localhost:6379 \
+            -e JWT_SECRET=ci-dummy-jwt-secret-0123456789abcdef0123456789abcdef0123456789abcdef0123456789 \
+            -e APP_URL=http://localhost:3000 \
+            -e CORS_ALLOWED_ORIGINS=http://localhost:3000 \
+            consulta-facil-api:ci
+
+      - name: Poll /v1/actuator/health until 200
+        run: |
+          for i in $(seq 1 72); do
+            code=$(curl -s -o /tmp/health.json -w '%{http_code}' http://localhost:8080/v1/actuator/health || true)
+            if [ "$code" = "200" ]; then
+              echo "Health OK after $((i * 5))s: $(cat /tmp/health.json)"
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' cf-api 2>/dev/null)" != "true" ]; then
+              echo "::error::Container exited before becoming healthy"
+              break
+            fi
+            sleep 5
+          done
+          echo "::error::Health check did not return 200 (last code: ${code:-none})"
+          exit 1
+
+      - name: Print app logs on failure
+        if: failure()
+        run: |
+          docker logs cf-api || true
+          docker rm -f cf-api || true

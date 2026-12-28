@@ -6,6 +6,7 @@ import com.consultafacil.domain.entity.PatientDocument;
 import com.consultafacil.domain.entity.PatientProfile;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.DocumentType;
+import com.consultafacil.domain.port.out.StoragePort;
 import com.consultafacil.domain.port.out.patient.PatientDocumentRepositoryPort;
 import com.consultafacil.domain.port.out.patient.PatientProfileRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,6 +28,7 @@ class ListDocumentsServiceTest {
 
     @Mock PatientProfileRepositoryPort patientProfileRepository;
     @Mock PatientDocumentRepositoryPort documentRepository;
+    @Mock StoragePort storagePort;
 
     ListDocumentsService service;
 
@@ -39,7 +42,8 @@ class ListDocumentsServiceTest {
         service = new ListDocumentsService(
                 new PatientProfileFinder(patientProfileRepository),
                 documentRepository,
-                new PatientDocumentMapper());
+                new PatientDocumentMapper(),
+                storagePort);
     }
 
     @Test
@@ -103,6 +107,7 @@ class ListDocumentsServiceTest {
 
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
         when(documentRepository.findByPatientProfileId("pat-1")).thenReturn(List.of(doc));
+        when(storagePort.resolveUrl(anyString())).thenAnswer(inv -> inv.getArgument(0));
 
         List<PatientDocumentResponseDTO> result = service.execute("user-1");
 

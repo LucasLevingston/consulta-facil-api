@@ -101,17 +101,21 @@ class ReceptionistControllerIntegrationTest {
     }
 
     @Test
-    void inviteReceptionist_shouldReturn201AndAssignRole() throws Exception {
-        mockMvc.perform(post("/clinics/{clinicId}/receptionists", clinicId)
+    void inviteReceptionist_shouldReturn202AndAssignRoleOnlyWhenAccepted() throws Exception {
+        String inviteResp = mockMvc.perform(post("/clinics/{clinicId}/receptionists", clinicId)
                 .header("Authorization", "Bearer " + ownerToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("email", receptionistEmail))))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value(receptionistEmail))
-                .andExpect(jsonPath("$.id").isString());
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.type").value("RECEPTIONIST_INVITE"))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andReturn().getResponse().getContentAsString();
 
-        User receptionistUser = userRepository.findByEmail(receptionistEmail).orElseThrow();
-        assert receptionistUser.getRole() == UserRole.RECEPTIONIST;
+        assert userRepository.findByEmail(receptionistEmail).orElseThrow().getRole() == UserRole.PATIENT;
+
+        acceptInviteAsReceptionist(objectMapper.readTree(inviteResp).get("id").asText());
+
+        assert userRepository.findByEmail(receptionistEmail).orElseThrow().getRole() == UserRole.RECEPTIONIST;
     }
 
     @Test
@@ -120,7 +124,7 @@ class ReceptionistControllerIntegrationTest {
                 .header("Authorization", "Bearer " + ownerToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("email", receptionistEmail))))
-                .andExpect(status().isCreated());
+                .andExpect(status().isAccepted());
 
         mockMvc.perform(post("/clinics/{clinicId}/receptionists", clinicId)
                 .header("Authorization", "Bearer " + ownerToken)
@@ -131,11 +135,13 @@ class ReceptionistControllerIntegrationTest {
 
     @Test
     void getReceptionists_shouldReturnList() throws Exception {
-        mockMvc.perform(post("/clinics/{clinicId}/receptionists", clinicId)
+        String inviteResp = mockMvc.perform(post("/clinics/{clinicId}/receptionists", clinicId)
                 .header("Authorization", "Bearer " + ownerToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("email", receptionistEmail))))
-                .andExpect(status().isCreated());
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+        acceptInviteAsReceptionist(objectMapper.readTree(inviteResp).get("id").asText());
 
         mockMvc.perform(get("/clinics/{clinicId}/receptionists", clinicId)
                 .header("Authorization", "Bearer " + ownerToken))
@@ -150,10 +156,15 @@ class ReceptionistControllerIntegrationTest {
                 .header("Authorization", "Bearer " + ownerToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("email", receptionistEmail))))
-                .andExpect(status().isCreated())
+                .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString();
+        acceptInviteAsReceptionist(objectMapper.readTree(inviteResp).get("id").asText());
 
-        String receptionistId = objectMapper.readTree(inviteResp).get("id").asText();
+        String listResp = mockMvc.perform(get("/clinics/{clinicId}/receptionists", clinicId)
+                .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String receptionistId = objectMapper.readTree(listResp).get(0).get("id").asText();
 
         mockMvc.perform(delete("/clinics/{clinicId}/receptionists/{receptionistId}", clinicId, receptionistId)
                 .header("Authorization", "Bearer " + ownerToken))
@@ -169,7 +180,7 @@ class ReceptionistControllerIntegrationTest {
                 .header("Authorization", "Bearer " + ownerToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("email", receptionistEmail))))
-                .andExpect(status().isCreated())
+                .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString();
         String receptionistId = objectMapper.readTree(inviteResp).get("id").asText();
 
@@ -226,6 +237,14 @@ class ReceptionistControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("email", receptionistEmail))))
                 .andExpect(status().isBadRequest());
+    }
+
+    /** The invitee answers the RECEPTIONIST_INVITE notification with their own token. */
+    private void acceptInviteAsReceptionist(String notificationId) throws Exception {
+        String recepToken = loginAndGetToken(receptionistEmail, "recep1234");
+        mockMvc.perform(put("/notifications/{id}/accept", notificationId)
+                .header("Authorization", "Bearer " + recepToken))
+                .andExpect(status().isOk());
     }
 
     private String loginAndGetToken(String email, String password) throws Exception {

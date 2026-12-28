@@ -12,6 +12,8 @@ import com.consultafacil.domain.enums.NotificationStatus;
 import com.consultafacil.domain.enums.NotificationType;
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
+import com.consultafacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
+import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import com.consultafacil.domain.port.out.notification.NotificationRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +39,12 @@ class AcceptInviteServiceTest {
     ClinicMemberRepositoryPort clinicMemberRepository;
 
     @Mock
+    ClinicReceptionistRepositoryPort clinicReceptionistRepository;
+
+    @Mock
+    UserRepositoryPort userRepository;
+
+    @Mock
     NotificationMapper notificationMapper;
 
     AcceptInviteService service;
@@ -49,7 +57,8 @@ class AcceptInviteServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AcceptInviteService(notificationRepository, clinicMemberRepository, notificationMapper);
+        service = new AcceptInviteService(notificationRepository, clinicMemberRepository, notificationMapper,
+                clinicReceptionistRepository, userRepository);
 
         owner = User.builder()
                 .id("user-owner")

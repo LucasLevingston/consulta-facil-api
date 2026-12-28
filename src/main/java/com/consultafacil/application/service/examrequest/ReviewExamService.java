@@ -9,6 +9,7 @@ import com.consultafacil.domain.enums.ExamRequestStatus;
 import com.consultafacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
 import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import com.consultafacil.application.port.in.examrequest.ReviewExamUseCase;
+import com.consultafacil.domain.port.out.StoragePort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ public class ReviewExamService implements ReviewExamUseCase {
 
     private final ExamRequestRepositoryPort examRequestRepository;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
+    private final StoragePort storagePort;
 
     @Transactional
     public ExamRequestResponseDTO execute(String examId, String professionalUserId, ReviewExamRequestDTO dto) {
@@ -54,7 +56,7 @@ public class ReviewExamService implements ReviewExamUseCase {
                 .examName(e.getExamName())
                 .instructions(e.getInstructions())
                 .status(e.getStatus())
-                .fileUrl(e.getFileUrl())
+                .fileUrl(storagePort.resolveUrl(e.getFileUrl()))
                 .fileName(e.getFileName())
                 .professionalNotes(e.getProfessionalNotes())
                 .createdAt(e.getCreatedAt())

@@ -35,6 +35,10 @@ public class GetQueueService implements GetQueueUseCase {
             appointments = appointmentRepository
                     .findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
                             profile.getId(), statuses, startOfDay, endOfDay);
+        } else if ("ROLE_RECEPTIONIST".equals(role)) {
+            // Receptionists see only the clinics they are registered at, never the whole platform queue.
+            appointments = appointmentRepository
+                    .findReceptionistQueueAppointments(userId, statuses, startOfDay, endOfDay);
         } else {
             appointments = appointmentRepository
                     .findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(statuses, startOfDay, endOfDay);

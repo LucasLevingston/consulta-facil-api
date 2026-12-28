@@ -46,7 +46,7 @@ class UploadAvatarServiceTest {
         when(file.getBytes()).thenReturn("content".getBytes());
         when(file.getOriginalFilename()).thenReturn("avatar-u-1.jpg");
         when(file.getContentType()).thenReturn("image/jpeg");
-        when(storagePort.upload(any(), eq("avatar-u-1.jpg"), eq("image/jpeg"), eq("avatars")))
+        when(storagePort.uploadPublic(any(), eq("avatar-u-1.jpg"), eq("image/jpeg"), eq("avatars")))
                 .thenReturn(S3_URL);
     }
 

@@ -42,14 +42,24 @@ class MercadoPagoWebhookValidatorTest {
     }
 
     @Test
-    void validate_blankSecret_shouldSkipAndNotThrow() {
+    void validate_blankSecret_shouldRejectByDefault() {
         ReflectionTestUtils.setField(validator, "webhookSecret", "");
-        assertThatCode(() -> validator.validate("data-1", "req-1", "ts=123,v1=abc")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> validator.validate("data-1", "req-1", "ts=123,v1=abc"))
+                .isInstanceOf(WebhookAuthenticationException.class)
+                .hasMessageContaining("secret not configured");
     }
 
     @Test
-    void validate_nullSecret_shouldSkipAndNotThrow() {
+    void validate_nullSecret_shouldRejectByDefault() {
         ReflectionTestUtils.setField(validator, "webhookSecret", null);
+        assertThatThrownBy(() -> validator.validate("data-1", "req-1", "ts=123,v1=abc"))
+                .isInstanceOf(WebhookAuthenticationException.class);
+    }
+
+    @Test
+    void validate_blankSecret_withSkipEnabled_shouldSkipAndNotThrow() {
+        ReflectionTestUtils.setField(validator, "webhookSecret", "");
+        ReflectionTestUtils.setField(validator, "skipSignatureValidation", true);
         assertThatCode(() -> validator.validate("data-1", "req-1", "ts=123,v1=abc")).doesNotThrowAnyException();
     }
 

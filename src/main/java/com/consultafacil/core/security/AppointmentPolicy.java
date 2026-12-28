@@ -2,6 +2,8 @@ package com.consultafacil.core.security;
 
 import com.consultafacil.domain.enums.UserRole;
 import com.consultafacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
+import com.consultafacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
+import com.consultafacil.domain.port.out.clinic.ClinicRepositoryPort;
 import com.consultafacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -14,6 +16,8 @@ public class AppointmentPolicy {
     private final RoleAuthorizationChecker checker;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
     private final ClinicMemberRepositoryPort clinicMemberRepository;
+    private final ClinicRepositoryPort clinicRepository;
+    private final ClinicReceptionistRepositoryPort clinicReceptionistRepository;
 
     public boolean canScheduleAppointment(Authentication auth) {
         return checker.is(auth, UserRole.PATIENT);
@@ -71,6 +75,33 @@ public class AppointmentPolicy {
 
     public boolean canViewQueue(Authentication auth) {
         return checker.is(auth, UserRole.PROFESSIONAL, UserRole.ADMIN, UserRole.RECEPTIONIST);
+    }
+
+    /**
+     * Clinic queue of {@code clinicId}: admin; the clinic owner; a professional with a membership row in
+     * this clinic; a receptionist registered at this clinic. Receptionists of other clinics are denied.
+     */
+    public boolean canViewClinicQueue(Authentication auth, String clinicId) {
+        if (checker.is(auth, UserRole.ADMIN)) return true;
+        String callerUserId = currentUserId(auth);
+        if (callerUserId == null || clinicId == null) return false;
+        if (isClinicOwner(clinicId, callerUserId)) return true;
+        if (checker.is(auth, UserRole.RECEPTIONIST)) {
+            return clinicReceptionistRepository.existsByClinicIdAndUserId(clinicId, callerUserId);
+        }
+        if (checker.is(auth, UserRole.PROFESSIONAL)) {
+            return professionalProfileRepository.findByUserId(callerUserId)
+                    .map(profile -> clinicMemberRepository.existsByClinicIdAndProfessionalProfileId(
+                            clinicId, profile.getId()))
+                    .orElse(false);
+        }
+        return false;
+    }
+
+    private boolean isClinicOwner(String clinicId, String callerUserId) {
+        return clinicRepository.findById(clinicId)
+                .map(clinic -> clinic.getOwner() != null && callerUserId.equals(clinic.getOwner().getId()))
+                .orElse(false);
     }
 
     public boolean canCallPatient(Authentication auth) {

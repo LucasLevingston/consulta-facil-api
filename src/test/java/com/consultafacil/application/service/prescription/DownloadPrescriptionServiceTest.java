@@ -8,6 +8,7 @@ import com.consultafacil.domain.entity.Prescription;
 import com.consultafacil.domain.entity.ProfessionalProfile;
 import com.consultafacil.domain.entity.User;
 import com.consultafacil.domain.enums.UserRole;
+import com.consultafacil.domain.port.out.StoragePort;
 import com.consultafacil.domain.port.out.prescription.PrescriptionRepositoryPort;
 import com.consultafacil.domain.port.out.user.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,6 +35,7 @@ class DownloadPrescriptionServiceTest {
 
     @Mock PrescriptionRepositoryPort prescriptionRepository;
     @Mock UserRepositoryPort userRepository;
+    @Mock StoragePort storagePort;
     @Spy OwnershipValidator ownershipValidator = new OwnershipValidator();
 
     @InjectMocks DownloadPrescriptionService service;
@@ -57,6 +60,7 @@ class DownloadPrescriptionServiceTest {
                 .build();
 
         when(prescriptionRepository.findById("rx-1")).thenReturn(Optional.of(prescription));
+        when(storagePort.resolveUrl(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 
     @Test

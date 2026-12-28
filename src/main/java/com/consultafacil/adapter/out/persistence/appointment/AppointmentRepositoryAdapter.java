@@ -107,6 +107,12 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     }
 
     @Override
+    public List<Appointment> findReceptionistQueueAppointments(
+            String userId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end) {
+        return appointmentRepository.findReceptionistQueueAppointments(userId, statuses, start, end);
+    }
+
+    @Override
     public Page<PatientSummary> findProfessionalPatientsByName(
             String professionalId, String search, Pageable pageable) {
         return appointmentRepository.findProfessionalPatientsByName(professionalId, search, pageable);

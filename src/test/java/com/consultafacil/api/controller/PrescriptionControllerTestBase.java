@@ -70,6 +70,7 @@ abstract class PrescriptionControllerTestBase {
         // Mock storage upload — returns a fake URL
         when(storagePort.upload(any(), anyString(), anyString(), anyString()))
                 .thenReturn("https://s3.example.com/prescriptions/test.pdf");
+        when(storagePort.resolveUrl(any())).thenAnswer(inv -> inv.getArgument(0));
         doNothing().when(emailPort).sendPrescriptionAvailable(anyString(), anyString(), anyString());
 
         // Register professional user

@@ -184,4 +184,19 @@ class RemoveReceptionistServiceTest {
         verify(clinicReceptionistRepository).existsByUserId("receptionist-1");
         verify(userRepository, never()).save(any());
     }
+
+    @Test
+    void execute_staleEntryOfProfessional_keepsProfessionalRole() {
+        User professional = User.builder().id("prof-1").role(UserRole.PROFESSIONAL).build();
+        ClinicReceptionist staleEntry = ClinicReceptionist.builder()
+                .id("clinic-receptionist-2").clinic(clinic).user(professional).build();
+        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicReceptionistRepository.findById("clinic-receptionist-2")).thenReturn(Optional.of(staleEntry));
+
+        service.execute("clinic-1", "clinic-receptionist-2", "owner-1");
+
+        verify(clinicReceptionistRepository).delete(staleEntry);
+        org.junit.jupiter.api.Assertions.assertEquals(UserRole.PROFESSIONAL, professional.getRole());
+        verify(userRepository, never()).save(any());
+    }
 }
