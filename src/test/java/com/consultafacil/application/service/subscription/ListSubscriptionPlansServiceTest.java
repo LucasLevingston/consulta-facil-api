@@ -43,6 +43,7 @@ class ListSubscriptionPlansServiceTest {
                 .containsExactly(new BigDecimal("0.00"), new BigDecimal("12.34"));
         assertThat(plans).extracting(SubscriptionPlanInfoDTO::getMaxAppointmentsPerMonth)
                 .containsExactly(15, -1);
+        assertThat(plans).extracting(SubscriptionPlanInfoDTO::getTier).containsExactly("FREE", "CLINIC");
         assertThat(plans.get(1).getFeatures()).containsExactly("A", "B");
     }
 

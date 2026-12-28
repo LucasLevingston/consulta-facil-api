@@ -32,6 +32,7 @@ public class ListSubscriptionPlansService implements ListSubscriptionPlansUseCas
         return SubscriptionPlanInfoDTO.builder()
                 .plan(plan.subscriptionPlan())
                 .name(plan.getName())
+                .tier(plan.getTier())
                 .monthlyPrice(plan.getPrice())
                 .features(features(plan))
                 .maxAppointmentsPerMonth(plan.getMaxAppointments() != null ? plan.getMaxAppointments() : -1)

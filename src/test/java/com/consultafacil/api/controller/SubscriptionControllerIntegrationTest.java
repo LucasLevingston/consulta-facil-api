@@ -219,4 +219,10 @@ class SubscriptionControllerIntegrationTest {
                 .content(objectMapper.writeValueAsString(payload)))
                 .andExpect(status().isBadGateway());
     }
+
+    @Test
+    void testListPlansIsPublic() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/subscriptions/plans"))
+                .andExpect(status().isOk());
+    }
 }
