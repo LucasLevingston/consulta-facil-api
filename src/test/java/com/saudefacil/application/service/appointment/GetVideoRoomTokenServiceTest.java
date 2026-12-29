@@ -1,7 +1,11 @@
 package com.saudefacil.application.service.appointment;
 
 import com.saudefacil.api.dto.appointment.VideoRoomResponseDTO;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.domain.entity.Appointment;
+import com.saudefacil.domain.enums.AppointmentPaymentStatus;
+import com.saudefacil.domain.enums.AppointmentStatus;
+import java.math.BigDecimal;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;

@@ -38,6 +38,8 @@ public class CreateVideoRoomService implements CreateVideoRoomUseCase {
             throw new AccessDeniedException("Only appointment participants can access video room");
         }
 
+        VideoRoomEligibility.requireEligible(appointment);
+
         // Calculate expiry: appointment scheduledAt + 90 minutes
         LocalDateTime expiryDateTime = appointment.getScheduledAt().plusMinutes(90);
         long expiryEpochSeconds = expiryDateTime.atZone(clock.getZone()).toEpochSecond();
