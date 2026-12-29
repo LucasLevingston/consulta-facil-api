@@ -9,7 +9,7 @@ Um `docker compose` sobe Caddy (HTTPS), API, site, Postgres e Redis. Arquivos v�
 - **R2:** crie 3 buckets: privado (arquivos clínicos), público (avatares) e backup. Ative acesso público **somente** no de avatares (domínio próprio em *Settings > Custom Domains*). Crie um token para os dois primeiros e outro só para o de backup.
 - **E-mail:** conta no Resend ou Brevo com o domínio do remetente verificado.
 - **Obrigatórios:** domínio, senhas, R2 e SMTP. Se faltar um deles, o `docker compose` para na hora e diz qual é.
-- **Mercado Pago (opcional):** se preencher `MERCADOPAGO_ACCESS_TOKEN`, preencha também `MERCADOPAGO_WEBHOOK_SECRET`. No painel do Mercado Pago, em *Suas integrações > Webhooks*, cadastre `https://DOMINIO/v1/subscriptions/webhook` (assinaturas dos planos), marque os eventos de pagamentos e de planos e assinaturas e copie a assinatura secreta. Os pagamentos de consultas avisam a API sozinhos.
+- **Mercado Pago (opcional):** se preencher `MERCADOPAGO_ACCESS_TOKEN`, preencha também `MERCADOPAGO_WEBHOOK_SECRET`. No painel do Mercado Pago, em *Suas integrações > Webhooks*, cadastre `https://DOMINIO/v1/subscriptions/webhook` (assinaturas dos planos), marque os eventos de pagamentos e de planos e assinaturas e copie a assinatura secreta. Os pagamentos de consultas só ficam ligados com `ONLINE_PAYMENTS_ENABLED=true` (padrão `false`); sem isso, o token não basta.
 
 ## 2. Preparar a VPS
 
@@ -90,7 +90,7 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml up -d --force-recreate caddy
 ```
 
-Mudou o `DOMAIN` ou `DAILYCO_ENABLED`? Refaça o build do `web` (esses valores ficam gravados no build).
+Mudou o `DOMAIN`, `DAILYCO_ENABLED`, `ONLINE_PAYMENTS_ENABLED` ou algum dado legal (`LEGAL_ENTITY_NAME`, `COMPANY_CNPJ`, `LEGAL_FORUM`, `CONTACT_EMAIL` etc.)? Refaça o build do `web` (esses valores ficam gravados no build).
 
 ## 6. Backup diário
 

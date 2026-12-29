@@ -69,6 +69,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:?defina MAIL_FROM no .env}
       # Opcionais
       MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
+      # Cobrança de consultas: desligada sem esta flag, mesmo com o token (mesma flag usada no site)
+      MERCADOPAGO_APPOINTMENT_PAYMENTS_ENABLED: ${ONLINE_PAYMENTS_ENABLED:-false}
       # Com o token preenchido, o segredo é obrigatório: sem ele todo aviso de pagamento é rejeitado
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_ACCESS_TOKEN:+${MERCADOPAGO_WEBHOOK_SECRET:?defina MERCADOPAGO_WEBHOOK_SECRET no .env (obrigatório com MERCADOPAGO_ACCESS_TOKEN)}}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -105,6 +107,11 @@ services:
         NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
         NEXT_PUBLIC_CONTACT_EMAIL: ${CONTACT_EMAIL:-}
         NEXT_PUBLIC_LEGAL_ENTITY_NAME: ${LEGAL_ENTITY_NAME:-}
+        NEXT_PUBLIC_COMPANY_CNPJ: ${COMPANY_CNPJ:-}
+        NEXT_PUBLIC_LEGAL_FORUM: ${LEGAL_FORUM:-}
+        NEXT_PUBLIC_HOSTING_PROVIDER: ${HOSTING_PROVIDER:-}
+        NEXT_PUBLIC_EMAIL_PROVIDER: ${EMAIL_PROVIDER:-}
+        NEXT_PUBLIC_ONLINE_PAYMENTS_ENABLED: ${ONLINE_PAYMENTS_ENABLED:-false}
     image: saude-facil-web:latest
     mem_limit: 512m
 
