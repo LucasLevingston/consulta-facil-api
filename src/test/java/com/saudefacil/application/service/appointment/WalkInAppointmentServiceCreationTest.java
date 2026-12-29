@@ -95,8 +95,9 @@ class WalkInAppointmentServiceCreationTest extends WalkInAppointmentServiceScena
             verify(userRepository).save(userCaptor.capture());
             User savedUser = userCaptor.getValue();
             assertThat(savedUser.getName()).isEqualTo("Maria Santos");
-            assertThat(savedUser.getCpf()).isEqualTo("98765432100");
-            assertThat(savedUser.getEmail()).contains("walkin-98765432100@saudefacil.local");
+            assertThat(savedUser.getCpf()).isNull();
+            assertThat(savedUser.getWalkInCpf()).isEqualTo("98765432100");
+            assertThat(savedUser.getEmail()).startsWith("walkin-").endsWith("@saudefacil.local");
         }
     }
 

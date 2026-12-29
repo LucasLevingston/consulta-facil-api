@@ -37,6 +37,7 @@ class PatientWalkInAccessIntegrationTest extends PatientProfileControllerTestBas
 
         CreateWalkInAppointmentDTO dto = new CreateWalkInAppointmentDTO();
         dto.setPatientId(patientProfileId);
+        dto.setIdentityVerified(true);
         dto.setProfessionalId(professionalProfileId);
         dto.setPerformedAt(LocalDateTime.now().minusHours(2));
         dto.setPaymentStatus(AppointmentPaymentStatus.FREE);
