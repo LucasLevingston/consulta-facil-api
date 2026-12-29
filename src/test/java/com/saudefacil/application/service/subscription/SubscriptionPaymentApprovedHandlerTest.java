@@ -260,4 +260,10 @@ class SubscriptionPaymentApprovedHandlerTest {
 
         assertThat(subscription.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
     }
+
+    @Test
+    void renewalAndPaymentRecordShareOneTransaction() throws Exception {
+        assertThat(SubscriptionPaymentApprovedHandler.class.getMethod("execute", String.class)
+                .isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class)).isTrue();
+    }
 }

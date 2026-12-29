@@ -3,6 +3,8 @@ package com.saudefacil.application.service.clinic;
 import com.saudefacil.api.dto.clinic.ClinicMemberDTO;
 import com.saudefacil.api.dto.clinic.ClinicResponseDTO;
 import com.saudefacil.domain.entity.Clinic;
+import com.saudefacil.domain.entity.ProfessionalProfile;
+import com.saudefacil.domain.enums.ProfessionalProfileStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -12,6 +14,7 @@ public class ClinicMapper {
 
     public ClinicResponseDTO toResponseDTO(Clinic clinic) {
         List<ClinicMemberDTO> members = clinic.getMembers().stream()
+                .filter(m -> isListed(m.getProfessionalProfile()))
                 .map(m -> ClinicMemberDTO.builder()
                         .professionalProfileId(m.getProfessionalProfile().getId())
                         .professionalName(m.getProfessionalProfile().getUser().getName())
@@ -39,5 +42,10 @@ public class ClinicMapper {
                 .members(members)
                 .createdAt(clinic.getCreatedAt())
                 .build();
+    }
+
+    // The clinic page is public: closed accounts and hidden profiles stay registered, but are not shown.
+    private boolean isListed(ProfessionalProfile profile) {
+        return profile.getStatus() != ProfessionalProfileStatus.REJECTED && profile.getUser().getDeletedAt() == null;
     }
 }

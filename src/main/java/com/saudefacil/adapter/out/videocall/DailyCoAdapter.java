@@ -34,10 +34,12 @@ public class DailyCoAdapter implements VideoCallPort {
     public VideoCallResult createRoom(String appointmentId, long expiryEpochSeconds) {
         try {
             HttpHeaders headers = createAuthHeaders();
-            String roomProperties = String.format("\"properties\":{\"exp\":%d,\"enable_screenshare\":false}",
+            // Private: joining requires a meeting token, which only the appointment participants receive.
+            String roomSettings = String.format(
+                    "\"privacy\":\"private\",\"properties\":{\"exp\":%d,\"enable_screenshare\":false}",
                     expiryEpochSeconds);
 
-            ResponseEntity<String> response = createOrUpdateRoom(appointmentId, roomProperties, headers);
+            ResponseEntity<String> response = createOrUpdateRoom(appointmentId, roomSettings, headers);
             if (response.getStatusCode() != HttpStatus.OK) {
                 log.error("[Daily.co] Failed to create room for appointment {}: status {}", appointmentId, response.getStatusCode());
                 return new VideoCallResult("", "", "");
@@ -86,13 +88,13 @@ public class DailyCoAdapter implements VideoCallPort {
 
     // The room is named after the appointment, so the token can be issued for it later. Daily.co answers
     // 400 when the name is taken: the room is then updated, which also covers a rescheduled appointment.
-    private ResponseEntity<String> createOrUpdateRoom(String roomName, String roomProperties, HttpHeaders headers) {
+    private ResponseEntity<String> createOrUpdateRoom(String roomName, String roomSettings, HttpHeaders headers) {
         String rooms = properties.getApiUrl() + "/rooms";
         try {
-            String body = "{\"name\":\"" + roomName + "\"," + roomProperties + "}";
+            String body = "{\"name\":\"" + roomName + "\"," + roomSettings + "}";
             return restTemplate.postForEntity(rooms, new HttpEntity<>(body, headers), String.class);
         } catch (HttpClientErrorException.BadRequest e) {
-            String body = "{" + roomProperties + "}";
+            String body = "{" + roomSettings + "}";
             return restTemplate.postForEntity(rooms + "/" + roomName, new HttpEntity<>(body, headers), String.class);
         }
     }
