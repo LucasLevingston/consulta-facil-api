@@ -116,6 +116,24 @@ class SubscriptionPaymentApprovedHandlerTest {
     }
 
     @Test
+    void chargeArrivingAfterTheAccountWasClosed_isRecordedWithoutReopeningIt() {
+        user.setDeletedAt(LocalDateTime.now());
+        subscription.setStatus(SubscriptionStatus.CANCELLED);
+        LocalDateTime paidUntil = subscription.getExpiresAt();
+        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(subscription));
+
+        try (var mp = mercadoPagoReturns("approved", "u-1|monthly")) {
+            handler.execute("1001");
+        }
+
+        verify(paymentRecorder).recordPayment("sub-1", "1001", new BigDecimal("149.90"), "CREDIT_CARD");
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.CANCELLED);
+        assertThat(subscription.getExpiresAt()).isEqualTo(paidUntil);
+        verify(subscriptionRepository, never()).save(any());
+        verifyNoInteractions(renewalNotifier);
+    }
+
+    @Test
     void approvedPayment_createsSubscriptionForUserWithoutOne() {
         when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.empty());
         when(userRepository.findById("u-1")).thenReturn(Optional.of(user));
@@ -241,23 +259,5 @@ class SubscriptionPaymentApprovedHandlerTest {
         }
 
         assertThat(subscription.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
-    }
-
-    @Test
-    void chargeArrivingAfterTheAccountWasClosed_isRecordedWithoutReopeningIt() {
-        user.setDeletedAt(LocalDateTime.now());
-        subscription.setStatus(SubscriptionStatus.CANCELLED);
-        LocalDateTime paidUntil = subscription.getExpiresAt();
-        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(subscription));
-
-        try (var mp = mercadoPagoReturns("approved", "u-1|monthly")) {
-            handler.execute("1001");
-        }
-
-        verify(paymentRecorder).recordPayment("sub-1", "1001", new BigDecimal("149.90"), "CREDIT_CARD");
-        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.CANCELLED);
-        assertThat(subscription.getExpiresAt()).isEqualTo(paidUntil);
-        verify(subscriptionRepository, never()).save(any());
-        verifyNoInteractions(renewalNotifier);
     }
 }
