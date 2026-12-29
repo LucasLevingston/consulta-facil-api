@@ -1,7 +1,11 @@
 package com.saudefacil.application.service.appointment;
 
 import com.saudefacil.api.dto.appointment.VideoRoomResponseDTO;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.domain.entity.Appointment;
+import com.saudefacil.domain.enums.AppointmentPaymentStatus;
+import com.saudefacil.domain.enums.AppointmentStatus;
+import java.math.BigDecimal;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
@@ -270,5 +274,60 @@ class GetVideoRoomTokenServiceTest {
                 .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(videoCallPort);
+    }
+
+    @Test
+    void execute_rejectsCanceledAppointment() {
+        testAppointment.setStatus(AppointmentStatus.CANCELED);
+        when(appointmentRepository.findById("appointment-1")).thenReturn(Optional.of(testAppointment));
+
+        assertThatThrownBy(() -> service.execute("appointment-1", "patient-user-1"))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(videoCallPort);
+    }
+
+    @Test
+    void execute_rejectsCompletedAppointment() {
+        testAppointment.setStatus(AppointmentStatus.COMPLETED);
+        when(appointmentRepository.findById("appointment-1")).thenReturn(Optional.of(testAppointment));
+
+        assertThatThrownBy(() -> service.execute("appointment-1", "professional-user-1"))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(videoCallPort);
+    }
+
+    @Test
+    void execute_rejectsUnpaidChargeableAppointment() {
+        testAppointment.setPaymentAmount(new BigDecimal("150.00"));
+        testAppointment.setPaymentStatus(AppointmentPaymentStatus.PENDING_PAYMENT);
+        when(appointmentRepository.findById("appointment-1")).thenReturn(Optional.of(testAppointment));
+
+        assertThatThrownBy(() -> service.execute("appointment-1", "patient-user-1"))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(videoCallPort);
+    }
+
+    @Test
+    void execute_rejectsChargeableAppointmentPricedByProfessional_whenUnpaid() {
+        professional.updateConsultationPrice(new BigDecimal("200.00"));
+        testAppointment.setPaymentStatus(AppointmentPaymentStatus.UNPAID);
+        when(appointmentRepository.findById("appointment-1")).thenReturn(Optional.of(testAppointment));
+
+        assertThatThrownBy(() -> service.execute("appointment-1", "patient-user-1"))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(videoCallPort);
+    }
+
+    @Test
+    void execute_returnsToken_whenChargeableAppointmentIsPaid() {
+        testAppointment.setPaymentAmount(new BigDecimal("150.00"));
+        testAppointment.setPaymentStatus(AppointmentPaymentStatus.PAID);
+        when(appointmentRepository.findById("appointment-1")).thenReturn(Optional.of(testAppointment));
+        when(videoCallPort.createToken(eq("appointment-1"), eq("patient-user-1"), anyLong()))
+                .thenReturn(new VideoCallPort.VideoCallResult("https://room.example.com", "paid-token", "1"));
+
+        VideoRoomResponseDTO result = service.execute("appointment-1", "patient-user-1");
+
+        assertThat(result.token()).isEqualTo("paid-token");
     }
 }
