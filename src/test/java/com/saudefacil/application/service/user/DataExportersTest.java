@@ -63,8 +63,8 @@ class DataExportersTest {
                 .thenReturn(Optional.of(MedicalRecord.builder().allergies("Nenhuma").build()));
         when(vaccines.findByPatientProfileId("p-1"))
                 .thenReturn(List.of(PatientVaccine.builder().vaccineName("Vacina Teste").build()));
-        when(appointments.findByPatientId(eq("p-1"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(Appointment.builder().id("a-1").build())));
+        when(appointments.findByPatientIdIncludingArchived("p-1"))
+                .thenReturn(List.of(Appointment.builder().id("a-1").build()));
         when(medicalHistories.findByAppointmentId("a-1"))
                 .thenReturn(Optional.of(MedicalHistory.builder().chiefComplaint("Exemplo").build()));
         HealthDataExporter exporter = new HealthDataExporter(medicalRecords, medicalHistories, vaccines,

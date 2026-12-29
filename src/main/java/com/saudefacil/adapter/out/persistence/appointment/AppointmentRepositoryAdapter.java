@@ -23,7 +23,7 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
 
     @Override
     public Page<Appointment> findAll(Pageable pageable) {
-        return appointmentRepository.findAll(pageable);
+        return appointmentRepository.findByArchivedAtIsNull(pageable);
     }
 
     @Override
@@ -33,22 +33,22 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
 
     @Override
     public Optional<Appointment> findById(String id) {
-        return appointmentRepository.findById(id);
+        return appointmentRepository.findById(id).filter(found -> !found.isArchived());
     }
 
     @Override
     public Page<Appointment> findByPatientId(String patientId, Pageable pageable) {
-        return appointmentRepository.findByPatientId(patientId, pageable);
+        return appointmentRepository.findByPatientIdAndArchivedAtIsNull(patientId, pageable);
     }
 
     @Override
     public Page<Appointment> findByProfessionalId(String professionalId, Pageable pageable) {
-        return appointmentRepository.findByProfessionalId(professionalId, pageable);
+        return appointmentRepository.findByProfessionalIdAndArchivedAtIsNull(professionalId, pageable);
     }
 
     @Override
     public Page<Appointment> findByProfessionalIdAndSource(String professionalId, AppointmentSource source, Pageable pageable) {
-        return appointmentRepository.findByProfessionalIdAndSource(professionalId, source, pageable);
+        return appointmentRepository.findByProfessionalIdAndSourceAndArchivedAtIsNull(professionalId, source, pageable);
     }
 
     @Override
@@ -59,7 +59,7 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
 
     @Override
     public List<Appointment> findByPatientIdAndStatus(String patientId, AppointmentStatus status) {
-        return appointmentRepository.findByPatientIdAndStatus(patientId, status);
+        return appointmentRepository.findByPatientIdAndStatusAndArchivedAtIsNull(patientId, status);
     }
 
     @Override
@@ -77,27 +77,27 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     @Override
     public List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetween(
             String professionalId, AppointmentStatus status, LocalDateTime start, LocalDateTime end) {
-        return appointmentRepository.findByProfessionalIdAndStatusAndScheduledAtBetween(
+        return appointmentRepository.findByProfessionalIdAndStatusAndScheduledAtBetweenAndArchivedAtIsNull(
                 professionalId, status, start, end);
     }
 
     @Override
     public List<Appointment> findByProfessionalIdAndScheduledAtBetween(
             String professionalId, LocalDateTime start, LocalDateTime end) {
-        return appointmentRepository.findByProfessionalIdAndScheduledAtBetween(professionalId, start, end);
+        return appointmentRepository.findByProfessionalIdAndScheduledAtBetweenAndArchivedAtIsNull(professionalId, start, end);
     }
 
     @Override
     public List<Appointment> findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
             String professionalId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end) {
-        return appointmentRepository.findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
+        return appointmentRepository.findByProfessionalIdAndStatusInAndScheduledAtBetweenAndArchivedAtIsNullOrderByCheckedInAt(
                 professionalId, statuses, start, end);
     }
 
     @Override
     public List<Appointment> findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(
             List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end) {
-        return appointmentRepository.findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(
+        return appointmentRepository.findByStatusInAndScheduledAtBetweenAndArchivedAtIsNullOrderByCheckedInAt(
                 statuses, start, end);
     }
 
@@ -131,11 +131,6 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     }
 
     @Override
-    public void delete(Appointment appointment) {
-        appointmentRepository.delete(appointment);
-    }
-
-    @Override
     public List<Object[]> findRatingDistributionByProfessionalId(String professionalId) {
         return appointmentRepository.findRatingDistributionByProfessionalId(professionalId);
     }
@@ -148,5 +143,10 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     @Override
     public List<PatientSummary> summarizeByPatientUserIds(List<String> userIds) {
         return appointmentRepository.summarizeByPatientUserIds(userIds);
+    }
+
+    @Override
+    public List<Appointment> findByPatientIdIncludingArchived(String patientId) {
+        return appointmentRepository.findByPatientId(patientId, Pageable.unpaged()).getContent();
     }
 }

@@ -130,6 +130,10 @@ public class Appointment {
     @Version
     private long version;
 
+    /** Set when removed from the screens; the row and its clinical records are kept (Lei 13.787/2018). */
+    @Column(name = "archived_at")
+    private LocalDateTime archivedAt;
+
     // --- Factory method ---
 
     public static Appointment schedule(PatientProfile patient, ProfessionalProfile professional,
@@ -151,6 +155,14 @@ public class Appointment {
     }
 
     // --- Domain behaviour methods ---
+
+    public void archive(LocalDateTime now) {
+        this.archivedAt = now;
+    }
+
+    public boolean isArchived() {
+        return archivedAt != null;
+    }
 
     public void confirm() {
         if (this.status != AppointmentStatus.PENDING) {

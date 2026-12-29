@@ -8,7 +8,7 @@ public class ProfessionalRatingCalculator {
 
     public Double computeRating(ProfessionalProfile profile) {
         return profile.getAppointments().stream()
-                .filter(a -> a.getRating() != null)
+                .filter(a -> !a.isArchived() && a.getRating() != null)
                 .mapToInt(a -> a.getRating())
                 .average()
                 .stream()

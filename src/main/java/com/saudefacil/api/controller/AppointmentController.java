@@ -179,7 +179,7 @@ public class AppointmentController {
 
     @DeleteMapping("/{appointmentId}")
     @PreAuthorize("@appointmentPolicy.canDeleteAppointment(authentication)")
-    @Operation(summary = "Delete appointment")
+    @Operation(summary = "Archive appointment (hidden, not removed)")
     public ResponseEntity<Void> deleteAppointment(@PathVariable String appointmentId) {
         deleteAppointment.delete(appointmentId);
         return ResponseEntity.noContent().build();

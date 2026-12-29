@@ -52,7 +52,7 @@ class ListMyPrescriptionsServiceTest {
                 .medications("Paracetamol 500mg")
                 .build();
         Page<Prescription> page = new PageImpl<>(List.of(rx));
-        when(prescriptionRepository.findByPatientIdOrderByCreatedAtDesc(eq(patientId), eq(Pageable.unpaged())))
+        when(prescriptionRepository.findVisibleByPatientId(eq(patientId), eq(Pageable.unpaged())))
                 .thenReturn(page);
 
         Page<PrescriptionDTO> result = service.execute(patientUserId, Pageable.unpaged());
