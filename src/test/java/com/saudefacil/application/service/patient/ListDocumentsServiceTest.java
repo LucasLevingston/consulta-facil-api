@@ -57,7 +57,7 @@ class ListDocumentsServiceTest {
     @Test
     void execute_noDocuments_returnsEmptyList() {
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
-        when(documentRepository.findByPatientProfileId("pat-1")).thenReturn(List.of());
+        when(documentRepository.findActiveByPatientProfileId("pat-1")).thenReturn(List.of());
 
         List<PatientDocumentResponseDTO> result = service.execute("user-1");
 
@@ -84,7 +84,7 @@ class ListDocumentsServiceTest {
                 .build();
 
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
-        when(documentRepository.findByPatientProfileId("pat-1")).thenReturn(List.of(doc1, doc2));
+        when(documentRepository.findActiveByPatientProfileId("pat-1")).thenReturn(List.of(doc1, doc2));
 
         List<PatientDocumentResponseDTO> result = service.execute("user-1");
 
@@ -106,7 +106,7 @@ class ListDocumentsServiceTest {
                 .build();
 
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
-        when(documentRepository.findByPatientProfileId("pat-1")).thenReturn(List.of(doc));
+        when(documentRepository.findActiveByPatientProfileId("pat-1")).thenReturn(List.of(doc));
         when(storagePort.resolveUrl(anyString())).thenAnswer(inv -> inv.getArgument(0));
 
         List<PatientDocumentResponseDTO> result = service.execute("user-1");

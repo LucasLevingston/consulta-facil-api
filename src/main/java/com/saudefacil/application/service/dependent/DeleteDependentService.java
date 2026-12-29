@@ -6,6 +6,7 @@ import com.saudefacil.domain.port.out.dependent.DependentRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -18,6 +19,7 @@ public class DeleteDependentService implements DeleteDependentUseCase {
     @Transactional
     public void execute(String dependentId, String guardianUserId) {
         Dependent dependent = accessValidator.findOwnedDependent(dependentId, guardianUserId);
-        dependentRepository.delete(dependent);
+        dependent.archive(LocalDateTime.now());
+        dependentRepository.save(dependent);
     }
 }

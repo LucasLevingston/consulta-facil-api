@@ -26,12 +26,12 @@ public class PatientDocumentRepositoryAdapter implements PatientDocumentReposito
     }
 
     @Override
-    public Optional<PatientDocument> findById(String id) {
-        return patientDocumentRepository.findById(id);
+    public List<PatientDocument> findActiveByPatientProfileId(String patientProfileId) {
+        return patientDocumentRepository.findByPatientProfileIdAndArchivedAtIsNull(patientProfileId);
     }
 
     @Override
-    public void delete(PatientDocument document) {
-        patientDocumentRepository.delete(document);
+    public Optional<PatientDocument> findById(String id) {
+        return patientDocumentRepository.findById(id).filter(found -> !found.isArchived());
     }
 }

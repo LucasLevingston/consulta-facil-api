@@ -22,16 +22,11 @@ public class DependentRepositoryAdapter implements DependentRepositoryPort {
 
     @Override
     public List<Dependent> findByGuardianId(String guardianUserId) {
-        return dependentRepository.findByGuardianId(guardianUserId);
+        return dependentRepository.findByGuardianIdAndArchivedAtIsNull(guardianUserId);
     }
 
     @Override
     public Optional<Dependent> findById(String id) {
-        return dependentRepository.findById(id);
-    }
-
-    @Override
-    public void delete(Dependent dependent) {
-        dependentRepository.delete(dependent);
+        return dependentRepository.findById(id).filter(found -> !found.isArchived());
     }
 }

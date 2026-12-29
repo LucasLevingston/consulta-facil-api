@@ -9,9 +9,12 @@ public interface PatientDocumentRepositoryPort {
 
     PatientDocument save(PatientDocument document);
 
+    /** Every record, archived ones included: for the holder's data export and record checks. */
     List<PatientDocument> findByPatientProfileId(String patientProfileId);
 
-    Optional<PatientDocument> findById(String id);
+    /** Only what is still shown on screen. */
+    List<PatientDocument> findActiveByPatientProfileId(String patientProfileId);
 
-    void delete(PatientDocument document);
+    /** Empty when archived. */
+    Optional<PatientDocument> findById(String id);
 }
