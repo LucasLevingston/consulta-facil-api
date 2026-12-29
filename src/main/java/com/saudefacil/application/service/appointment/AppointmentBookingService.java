@@ -49,6 +49,7 @@ public class AppointmentBookingService {
                 patient, professional, command.scheduledAt(), command.reason(), command.notes(),
                 command.modality() != null ? command.modality() : AppointmentModality.IN_PERSON,
                 service, paymentAmount, chosenMethod);
+        availabilityValidator.assertPatientFree(patient.getId(), command.scheduledAt(), duration, null);
         appointment.setDurationMinutes(duration);
         appointmentLimitGuard.ensureCanCreate(professional, command.scheduledAt());
         Appointment saved = appointmentRepository.save(appointment);

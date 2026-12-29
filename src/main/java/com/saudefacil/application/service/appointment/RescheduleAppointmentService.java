@@ -33,8 +33,11 @@ public class RescheduleAppointmentService implements RescheduleAppointmentUseCas
         if (duration == null && appointment.getService() != null) {
             duration = appointment.getService().getDurationMinutes();
         }
-        appointment.setDurationMinutes(availabilityValidator.validate(new BookingSlot(
-                appointment.getProfessional().getId(), command.newScheduledAt(), duration, appointment.getId())));
+        int resolvedDuration = availabilityValidator.validate(new BookingSlot(
+                appointment.getProfessional().getId(), command.newScheduledAt(), duration, appointment.getId()));
+        availabilityValidator.assertPatientFree(appointment.getPatient().getId(), command.newScheduledAt(),
+                resolvedDuration, appointment.getId());
+        appointment.setDurationMinutes(resolvedDuration);
 
         appointment.reschedule(command.newScheduledAt(), command.newReason());
 

@@ -108,6 +108,38 @@ class AppointmentAvailabilityValidatorTest {
                 .hasMessageContaining("working hours");
     }
 
+    private void patientAppointments(Appointment... appointments) {
+        when(appointmentRepository.findByPatientIdAndScheduledAtBetween(eq("pat-1"), any(), any()))
+                .thenReturn(List.of(appointments));
+    }
+
+    @Test
+    void rejectsPatientBookingOverlappingAnotherProfessional() {
+        patientAppointments(booked(monday.withHour(10), AppointmentStatus.CONFIRMED));
+
+        assertThatThrownBy(() -> validator.assertPatientFree("pat-1", monday.withHour(10).withMinute(30), 30, null))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Patient already has an appointment");
+    }
+
+    @Test
+    void allowsPatientAdjacentCancelledOrMovedAppointment() {
+        patientAppointments(booked(monday.withHour(10), AppointmentStatus.CONFIRMED));
+        validator.assertPatientFree("pat-1", monday.withHour(11), 30, null);
+        validator.assertPatientFree("pat-1", monday.withHour(10), 30, "a-1");
+
+        patientAppointments(booked(monday.withHour(10), AppointmentStatus.CANCELED));
+        validator.assertPatientFree("pat-1", monday.withHour(10), 30, null);
+    }
+
+    @Test
+    void rejectsPatientOverlapWhenNewSlotStartsEarlierAndCoversExisting() {
+        patientAppointments(booked(monday.withHour(10), AppointmentStatus.PENDING));
+
+        assertThatThrownBy(() -> validator.assertPatientFree("pat-1", monday.withHour(9).withMinute(45), 30, null))
+                .hasMessageContaining("Patient already has an appointment");
+    }
+
     @Test
     void rejectsInactiveScheduleDay() {
         when(scheduleRepository.findByProfessionalId("prof-1")).thenReturn(List.of(mondaySchedule(false)));

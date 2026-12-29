@@ -51,6 +51,10 @@ public interface AppointmentRepositoryPort {
     List<Appointment> findByProfessionalIdAndScheduledAtBetween(
             String professionalId, LocalDateTime start, LocalDateTime end);
 
+    /** Every professional's appointments of this patient in the window (not archived). */
+    List<Appointment> findByPatientIdAndScheduledAtBetween(
+            String patientId, LocalDateTime start, LocalDateTime end);
+
     List<Appointment> findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
             String professionalId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
 

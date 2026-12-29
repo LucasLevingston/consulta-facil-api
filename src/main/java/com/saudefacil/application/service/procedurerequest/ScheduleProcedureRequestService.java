@@ -54,6 +54,7 @@ public class ScheduleProcedureRequestService implements ScheduleProcedureRequest
 
         int duration = availabilityValidator.validate(new BookingSlot(request.getProfessional().getId(),
                 dto.getScheduledAt(), request.getService().getDurationMinutes(), null));
+        availabilityValidator.assertPatientFree(request.getPatient().getId(), dto.getScheduledAt(), duration, null);
 
         Appointment appointment = Appointment.builder()
                 .patient(request.getPatient())
