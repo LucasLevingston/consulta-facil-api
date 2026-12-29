@@ -88,6 +88,12 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     }
 
     @Override
+    public List<Appointment> findByPatientIdAndScheduledAtBetween(
+            String patientId, LocalDateTime start, LocalDateTime end) {
+        return appointmentRepository.findByPatientIdAndScheduledAtBetweenAndArchivedAtIsNull(patientId, start, end);
+    }
+
+    @Override
     public List<Appointment> findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
             String professionalId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end) {
         return appointmentRepository.findByProfessionalIdAndStatusInAndScheduledAtBetweenAndArchivedAtIsNullOrderByCheckedInAt(

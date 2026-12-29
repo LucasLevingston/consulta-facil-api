@@ -86,6 +86,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     @EntityGraph(attributePaths = {"service"})
     List<Appointment> findByProfessionalIdAndScheduledAtBetweenAndArchivedAtIsNull(
             String professionalId, LocalDateTime start, LocalDateTime end);
+
+    @EntityGraph(attributePaths = {"service"})
+    List<Appointment> findByPatientIdAndScheduledAtBetweenAndArchivedAtIsNull(
+            String patientId, LocalDateTime start, LocalDateTime end);
     /** Row lock (SELECT ... FOR UPDATE) that serialises bookings of one professional until commit. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM ProfessionalProfile p WHERE p.id = :professionalId")

@@ -43,6 +43,25 @@ public class AppointmentAvailabilityValidator {
         return duration;
     }
 
+    /**
+     * A patient cannot hold two appointments at the same time, even with different professionals.
+     * Called right after {@link #validate} within the same transaction.
+     */
+    public void assertPatientFree(String patientId, LocalDateTime start, int durationMinutes,
+                                  String ignoredAppointmentId) {
+        LocalDateTime end = start.plusMinutes(durationMinutes);
+        boolean overlaps = appointmentRepository
+                .findByPatientIdAndScheduledAtBetween(patientId, start.minusDays(1), end)
+                .stream()
+                .filter(a -> a.getStatus() != AppointmentStatus.CANCELED)
+                .filter(a -> ignoredAppointmentId == null || !ignoredAppointmentId.equals(a.getId()))
+                .anyMatch(a -> a.getScheduledAt().isBefore(end)
+                        && start.isBefore(a.getScheduledAt().plusMinutes(durationProvider.resolve(a, List.of()))));
+        if (overlaps) {
+            throw new BadRequestException("Patient already has an appointment scheduled at this time");
+        }
+    }
+
     private void assertWithinSchedule(LocalDateTime start, LocalDateTime end,
                                       List<ProfessionalSchedule> schedules) {
         if (schedules.isEmpty()) {
