@@ -1,14 +1,10 @@
 package com.saudefacil.application.service.user;
 
-import com.saudefacil.domain.entity.PatientProfile;
-import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
-import com.saudefacil.domain.enums.DocumentType;
 import com.saudefacil.domain.port.out.StoragePort;
 import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
-import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
 import com.saudefacil.domain.port.out.whatsapp.WhatsAppConversationRepositoryPort;
 import com.saudefacil.application.service.whatsapp.PhoneNumberUtils;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +29,7 @@ public class AccountCloser {
     private final PasswordResetTokenRepositoryPort passwordResetTokens;
     private final MagicLinkTokenRepositoryPort magicLinkTokens;
     private final StoragePort storage;
-    private final ProcedureRequestRepositoryPort procedureRequests;
+    private final ClinicalRecordsChecker clinicalRecords;
     private final WhatsAppConversationRepositoryPort whatsAppConversations;
 
     public void close(User user) {
@@ -50,7 +46,7 @@ public class AccountCloser {
         user.setEmailNotificationsEnabled(false);
         user.setWhatsappNotificationsEnabled(false);
         user.setDeletedAt(LocalDateTime.now());
-        if (!hasClinicalRecords(user)) {
+        if (!clinicalRecords.hasRecords(user)) {
             anonymize(user);
         }
     }
@@ -95,19 +91,6 @@ public class AccountCloser {
             }
         }
         return numbers;
-    }
-
-    // Prescriptions, exams and clinical notes always hang from an appointment; procedure requests may not.
-    private boolean hasClinicalRecords(User user) {
-        PatientProfile patient = user.getPatientProfile();
-        ProfessionalProfile professional = user.getProfessionalProfile();
-        return (professional != null && !professional.getAppointments().isEmpty())
-                || (patient != null && (!patient.getAppointments().isEmpty()
-                || patient.getMedicalRecord() != null
-                || !patient.getVaccines().isEmpty()
-                || patient.getDocuments().stream().anyMatch(d -> d.getDocumentType() == DocumentType.OTHER)))
-                || (patient != null && !procedureRequests.findByPatientId(patient.getId()).isEmpty())
-                || (professional != null && !procedureRequests.findByProfessionalId(professional.getId()).isEmpty());
     }
 
     private void anonymize(User user) {
