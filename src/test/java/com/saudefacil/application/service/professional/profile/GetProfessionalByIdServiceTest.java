@@ -59,11 +59,29 @@ class GetProfessionalByIdServiceTest {
     }
 
     @Test
+    void execute_hiddenProfile_throwsNotFound() {
+        profile.withdrawFromSearch();
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
+
+        assertThatThrownBy(() -> service.execute("prof-1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
     void execute_notFound_throwsNotFound() {
         when(finder.findWithAllCollections("bad"))
                 .thenThrow(new ResourceNotFoundException("Professional", "bad"));
 
         assertThatThrownBy(() -> service.execute("bad"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void execute_closedAccount_throwsNotFound() {
+        profile.getUser().setDeletedAt(java.time.LocalDateTime.now());
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
+
+        assertThatThrownBy(() -> service.execute("prof-1"))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 }

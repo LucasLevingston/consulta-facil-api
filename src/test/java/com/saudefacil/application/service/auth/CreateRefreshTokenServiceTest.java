@@ -45,4 +45,13 @@ class CreateRefreshTokenServiceTest {
         assertThat(result.getToken()).isNotBlank();
         assertThat(result.isRevoked()).isFalse();
     }
+
+    @Test
+    void createFor_closedAccount_isRefused() {
+        user.setDeletedAt(java.time.LocalDateTime.now());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.createFor(user))
+                .isInstanceOf(com.saudefacil.core.exception.UnauthorizedException.class);
+        verify(refreshTokenRepository, org.mockito.Mockito.never()).save(any());
+    }
 }

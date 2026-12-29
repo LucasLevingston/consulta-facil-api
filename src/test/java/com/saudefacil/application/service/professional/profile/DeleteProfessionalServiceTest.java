@@ -22,6 +22,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -79,12 +80,14 @@ class DeleteProfessionalServiceTest {
     }
 
     @Test
-    void execute_found_deletesProfile() {
+    void execute_found_hidesProfileWithoutRemovingIt() {
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(profile));
 
         service.execute("prof-1");
 
-        verify(professionalProfileRepository).delete(profile);
+        assertThat(profile.getStatus()).isEqualTo(ProfessionalProfileStatus.REJECTED);
+        verify(professionalProfileRepository).save(profile);
+        verify(professionalProfileRepository, never()).delete(any());
     }
 
     @Test
