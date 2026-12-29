@@ -184,4 +184,15 @@ class RequestMagicLinkServiceTest {
                 .matches("^[a-f0-9]{32}$")
                 .doesNotContain("-");
     }
+
+    @Test
+    void execute_closedAccount_sendsNothing() {
+        testUser.setDeletedAt(java.time.LocalDateTime.now());
+        org.mockito.Mockito.when(userRepository.findByEmail("closed@example.com"))
+                .thenReturn(java.util.Optional.of(testUser));
+
+        service.execute("closed@example.com");
+
+        org.mockito.Mockito.verifyNoInteractions(tokenRepository, emailPort);
+    }
 }

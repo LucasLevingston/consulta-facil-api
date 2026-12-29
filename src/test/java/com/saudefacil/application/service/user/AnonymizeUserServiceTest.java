@@ -3,10 +3,14 @@ package com.saudefacil.application.service.user;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.UserRole;
+import com.saudefacil.domain.port.out.StoragePort;
+import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
+import com.saudefacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
+import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -22,9 +26,18 @@ import static org.mockito.Mockito.when;
 class AnonymizeUserServiceTest {
 
     @Mock UserRepositoryPort userRepository;
-    @Mock AccountAccessRevoker accessRevoker;
+    @Mock RefreshTokenRepositoryPort refreshTokens;
+    @Mock PasswordResetTokenRepositoryPort passwordResetTokens;
+    @Mock MagicLinkTokenRepositoryPort magicLinkTokens;
+    @Mock StoragePort storage;
 
-    @InjectMocks AnonymizeUserService service;
+    AnonymizeUserService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new AnonymizeUserService(userRepository,
+                new AccountCloser(refreshTokens, passwordResetTokens, magicLinkTokens, storage));
+    }
 
     private User buildUser() {
         return User.builder()

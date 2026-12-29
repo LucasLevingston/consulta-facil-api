@@ -36,6 +36,9 @@ public class ResetPasswordService implements ResetPasswordUseCase {
         }
 
         User user = token.getUser();
+        if (user.getDeletedAt() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid reset token");
+        }
         user.setPassword(passwordEncoder.encode(newPassword));
         user.resetLoginAttempts();
         token.setUsed(true);
