@@ -34,6 +34,7 @@ class RescheduleAppointmentServiceTest {
     @Mock OwnershipValidator ownershipValidator;
     @Mock AppointmentAvailabilityValidator availabilityValidator;
     @Mock com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort appointmentNotification;
+    @Mock com.saudefacil.application.service.subscription.ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
     @InjectMocks RescheduleAppointmentService service;
 
     Appointment appointment;
@@ -85,5 +86,25 @@ class RescheduleAppointmentServiceTest {
         service.execute(new RescheduleAppointmentCommand("appt-1", "u-1", newDate, null));
 
         org.mockito.Mockito.verify(appointmentNotification).notifyRescheduled(appointment);
+    }
+
+    @Test void execute_checksMonthlyLimitForTheNewDate() {
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+
+        service.execute(new RescheduleAppointmentCommand("appt-1", "u-1", newDate, null));
+
+        org.mockito.Mockito.verify(appointmentLimitGuard)
+                .ensureCanReschedule(appointment.getProfessional(), appointment, newDate);
+    }
+
+    @Test void execute_monthlyLimitReached_doesNotSaveNorNotify() {
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        doThrow(new com.saudefacil.domain.exception.MonthlyAppointmentLimitExceededException(15))
+                .when(appointmentLimitGuard).ensureCanReschedule(any(), any(), any());
+
+        assertThatThrownBy(() -> service.execute(new RescheduleAppointmentCommand("appt-1", "u-1", newDate, null)))
+                .isInstanceOf(com.saudefacil.domain.exception.MonthlyAppointmentLimitExceededException.class);
+        org.mockito.Mockito.verify(appointmentRepository, never()).save(any());
+        org.mockito.Mockito.verify(appointmentNotification, never()).notifyRescheduled(any());
     }
 }

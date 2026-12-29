@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.subscription;
 
+import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.Plan;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.Subscription;
@@ -32,6 +33,24 @@ public class ProfessionalMonthlyAppointmentLimitGuard {
     private final AppointmentRepositoryPort appointmentRepository;
 
     public void ensureCanCreate(ProfessionalProfile professional, LocalDateTime scheduledAt) {
+        ensureWithinLimit(professional, scheduledAt, null);
+    }
+
+    /**
+     * A move inside the same month does not raise that month's count, so it is never blocked.
+     * A move into another month counts the appointments already booked there, never the moved one.
+     */
+    public void ensureCanReschedule(ProfessionalProfile professional, Appointment appointment,
+                                    LocalDateTime newScheduledAt) {
+        if (appointment.getScheduledAt() != null
+                && YearMonth.from(appointment.getScheduledAt()).equals(YearMonth.from(newScheduledAt))) {
+            return;
+        }
+        ensureWithinLimit(professional, newScheduledAt, appointment.getId());
+    }
+
+    private void ensureWithinLimit(ProfessionalProfile professional, LocalDateTime scheduledAt,
+                                   String ignoredAppointmentId) {
         Integer limit = monthlyLimit(professional.getUser().getId());
         if (limit == null) {
             return;
@@ -41,6 +60,8 @@ public class ProfessionalMonthlyAppointmentLimitGuard {
                         professional.getId(), month.atDay(1).atStartOfDay(), month.atEndOfMonth().atTime(LocalTime.MAX))
                 .stream()
                 .filter(appointment -> appointment.getStatus() != AppointmentStatus.CANCELED)
+                .filter(appointment -> ignoredAppointmentId == null
+                        || !ignoredAppointmentId.equals(appointment.getId()))
                 .count();
         if (used >= limit) {
             throw new MonthlyAppointmentLimitExceededException(limit);

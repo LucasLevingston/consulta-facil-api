@@ -61,4 +61,17 @@ class GetBusySlotsServiceTest {
         assertThatThrownBy(() -> service.execute("prof-1", day, day.plusDays(63)))
                 .isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    void busySlotCoversTheBreakThatFollowsTheConsultation() {
+        when(scheduleRepository.findByProfessionalId("prof-1")).thenReturn(List.of(
+                com.saudefacil.domain.entity.ProfessionalSchedule.builder().dayOfWeek("MONDAY")
+                        .startTime(java.time.LocalTime.of(8, 0)).endTime(java.time.LocalTime.of(12, 0))
+                        .consultationDurationMinutes(30).breakBetweenConsultationsMinutes(10).isActive(true).build()));
+        when(appointmentRepository.findByProfessionalIdAndScheduledAtBetween(eq("prof-1"), any(), any()))
+                .thenReturn(List.of(at(9, AppointmentStatus.CONFIRMED, 60)));
+
+        assertThat(service.execute("prof-1", day, null))
+                .containsExactly(new BusySlotDTO(day.atTime(9, 0), 70));
+    }
 }

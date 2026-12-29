@@ -43,7 +43,8 @@ public class GetBusySlotsService implements GetBusySlotsUseCase {
                 .filter(a -> a.getStatus() != AppointmentStatus.CANCELED)
                 .filter(a -> a.getScheduledAt().isBefore(end))
                 .sorted(Comparator.comparing(Appointment::getScheduledAt))
-                .map(a -> new BusySlotDTO(a.getScheduledAt(), durationProvider.resolve(a, schedules)))
+                .map(a -> new BusySlotDTO(a.getScheduledAt(), durationProvider.resolve(a, schedules)
+                        + durationProvider.resolveBreak(a.getScheduledAt(), schedules)))
                 .toList();
     }
 }
