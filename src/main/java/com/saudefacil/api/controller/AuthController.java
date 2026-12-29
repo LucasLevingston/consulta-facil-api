@@ -27,11 +27,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.time.Duration;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
@@ -53,6 +57,9 @@ public class AuthController {
 
     @Value("${app.url:http://localhost:3000}")
     private String appUrl;
+
+    @Value("${google.redirect-uri:}")
+    private String googleRedirectUri = "";
 
     @PostMapping("/login")
     @Operation(summary = "Login", description = "Authenticates the user and returns a JWT token")
@@ -102,20 +109,43 @@ public class AuthController {
     @GetMapping("/google/redirect")
     @Operation(summary = "Google OAuth redirect", description = "Redirects the browser to Google's OAuth consent screen")
     public ResponseEntity<Void> googleRedirect() {
+        String state = UUID.randomUUID().toString();
         return ResponseEntity.status(HttpStatus.FOUND)
-                .location(URI.create(googleOAuthRedirect.buildAuthorizationUrl()))
+                .header(HttpHeaders.SET_COOKIE, stateCookie(state, Duration.ofMinutes(10)))
+                .location(URI.create(googleOAuthRedirect.buildAuthorizationUrl(state)))
                 .build();
     }
 
     @GetMapping("/google/callback")
     @Operation(summary = "Google OAuth callback", description = "Exchanges the authorization code for a JWT and redirects to the frontend")
-    public ResponseEntity<Void> googleCallback(@RequestParam String code) {
+    public ResponseEntity<Void> googleCallback(
+            @RequestParam String code,
+            @RequestParam(required = false) String state,
+            @CookieValue(name = "oauth_state", required = false) String expectedState) {
+        String page = appUrl + "/auth/google-callback";
+        // The login only completes in the browser that started it.
+        if (state == null || !state.equals(expectedState)) {
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(page)).build();
+        }
         LoginResponseDTO result = googleOAuthCallback.execute(code);
-        String redirect = appUrl + "/auth/google-callback?token=" + result.getToken()
-                + "&refreshToken=" + result.getRefreshToken();
+        // Fragment, not query string: it is not sent to servers, so it stays out of access logs and referrers.
+        String redirect = page + "#token=" + result.getToken() + "&refreshToken=" + result.getRefreshToken();
         return ResponseEntity.status(HttpStatus.FOUND)
+                .header(HttpHeaders.SET_COOKIE, stateCookie("", Duration.ZERO))
                 .location(URI.create(redirect))
                 .build();
+    }
+
+    /** SameSite=Lax: the cookie must come back on the top-level navigation from Google. */
+    private String stateCookie(String value, Duration maxAge) {
+        return ResponseCookie.from("oauth_state", value)
+                .httpOnly(true)
+                .secure(googleRedirectUri.startsWith("https://"))
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(maxAge)
+                .build()
+                .toString();
     }
 
     @PostMapping("/refresh")
