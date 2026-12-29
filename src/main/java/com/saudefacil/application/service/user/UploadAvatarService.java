@@ -32,22 +32,26 @@ public class UploadAvatarService implements UploadAvatarUseCase {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
 
+        byte[] content;
         try {
-            byte[] content = file.getBytes();
-            // Validated before the current avatar is deleted, so a rejected file changes nothing.
-            UploadFileType type = fileValidator.requireAvatarImage(content);
-            if (user.getImageId() != null) {
-                storagePort.deletePublic(user.getImageId());
-            }
-            String imageUrl = storagePort.uploadPublic(content, type.storageName(), type.contentType(), "avatars");
-            if (imageUrl.isBlank()) {
-                throw new ServiceUnavailableException("Envio de imagem indisponível: armazenamento não configurado");
-            }
-            String imageId = storagePort.publicKeyOf(imageUrl);
-            user.updateAvatar(imageUrl, imageId);
+            content = file.getBytes();
         } catch (IOException e) {
             throw new RuntimeException("Failed to upload avatar", e);
         }
-        return mapper.toResponseDTO(userRepository.save(user));
+        // Validated first, so a rejected file changes nothing.
+        UploadFileType type = fileValidator.requireAvatarImage(content);
+        // The new image is stored and saved before the old one is removed. If the upload fails,
+        // the user keeps a working avatar URL instead of one pointing at a deleted object.
+        String imageUrl = storagePort.uploadPublic(content, type.storageName(), type.contentType(), "avatars");
+        if (imageUrl.isBlank()) {
+            throw new ServiceUnavailableException("Envio de imagem indisponível: armazenamento não configurado");
+        }
+        String oldImageId = user.getImageId();
+        user.updateAvatar(imageUrl, storagePort.publicKeyOf(imageUrl));
+        UserResponseDTO response = mapper.toResponseDTO(userRepository.save(user));
+        if (oldImageId != null) {
+            storagePort.deletePublic(oldImageId);
+        }
+        return response;
     }
 }
