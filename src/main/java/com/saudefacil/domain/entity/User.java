@@ -70,6 +70,10 @@ public class User {
     @Column(unique = true)
     private String cpf;
 
+    /** CPF typed by the staff on a walk-in record. It does not reserve the CPF for login or registration. */
+    @Column(name = "walk_in_cpf", length = 14)
+    private String walkInCpf;
+
     private LocalDate birthDate;
 
     @Enumerated(EnumType.STRING)
@@ -125,6 +129,13 @@ public class User {
 
     public boolean isCurrentlyLocked() {
         return this.lockedUntil != null && this.lockedUntil.isAfter(LocalDateTime.now());
+    }
+
+    /** A record the staff created at the desk: nobody can sign in to it. */
+    public boolean isWalkInRecord() {
+        boolean createdByStaff = walkInCpf != null
+                || (email != null && email.startsWith("walkin-") && email.endsWith(".local"));
+        return createdByStaff && password == null && googleId == null;
     }
 
     public void promote(UserRole newRole) {

@@ -69,6 +69,7 @@ class WalkInPatientAccessIntegrationTest {
                                 "professionalId", profile.getId(),
                                 "patientName", "Pessoa Teste",
                                 "patientCpf", "300.000.000-01",
+                                "identityVerified", true,
                                 "performedAt", LocalDateTime.now().minusDays(1).withNano(0).toString(),
                                 "paymentStatus", "FREE"))))
                 .andExpect(status().is2xxSuccessful())

@@ -72,6 +72,10 @@ public class Appointment {
     @Column
     private LocalDateTime previousScheduledAt;
 
+    /** User who confirmed the identity document before a walk-in was linked to an account. */
+    @Column(name = "identity_verified_by", length = 36)
+    private String identityVerifiedBy;
+
     @Column
     private LocalDateTime checkedInAt;
 
