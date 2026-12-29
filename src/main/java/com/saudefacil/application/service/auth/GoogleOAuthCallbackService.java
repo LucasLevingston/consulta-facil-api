@@ -27,6 +27,7 @@ public class GoogleOAuthCallbackService implements GoogleOAuthCallbackUseCase {
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final CreateRefreshTokenService createRefreshTokenService;
+    private final UnprovenPasswordRevoker unprovenPasswordRevoker;
     private final GoogleOAuthProperties googleProps;
 
     @Override
@@ -38,6 +39,7 @@ public class GoogleOAuthCallbackService implements GoogleOAuthCallbackUseCase {
                 .orElseGet(() -> findOrCreateByEmail(info));
 
         if (user.getGoogleId() == null) {
+            unprovenPasswordRevoker.revokeIfEmailUnproven(user);
             user.setGoogleId(info.sub());
             user = userRepository.save(user);
         }

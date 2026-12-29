@@ -32,6 +32,7 @@ class GoogleLoginServiceTest {
     @Mock PatientProfileRepositoryPort patientProfileRepository;
     @Mock JwtTokenProvider jwtTokenProvider;
     @Mock CreateRefreshTokenService createRefreshTokenService;
+    @Mock UnprovenPasswordRevoker unprovenPasswordRevoker;
 
     @InjectMocks GoogleLoginService service;
 

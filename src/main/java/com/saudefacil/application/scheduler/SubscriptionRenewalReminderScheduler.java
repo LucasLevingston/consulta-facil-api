@@ -44,6 +44,12 @@ public class SubscriptionRenewalReminderScheduler {
         List<Subscription> expiringSoon = subscriptionRepository.findActiveExpiringBetween(from, to);
         if (expiringSoon.isEmpty()) return;
 
+        if (!emailPort.isDeliveryEnabled()) {
+            log.warn("[RenewalReminder] {} lembrete(s) NÃO enviado(s): nenhum provedor de e-mail configurado",
+                expiringSoon.size());
+            return;
+        }
+
         log.info("[RenewalReminder] Sending reminder for {} subscription(s)", expiringSoon.size());
         for (Subscription subscription : expiringSoon) {
             sendReminder(subscription);

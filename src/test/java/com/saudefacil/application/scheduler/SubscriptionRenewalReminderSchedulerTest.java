@@ -38,6 +38,21 @@ class SubscriptionRenewalReminderSchedulerTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(scheduler, "appUrl", "http://localhost:3000");
+        lenient().when(emailPort.isDeliveryEnabled()).thenReturn(true);
+    }
+
+    @Test
+    void sendRenewalReminders_noEmailProvider_doesNotSendNorReportSent() {
+        User user = User.builder().id("u1").email("pro@test.com").name("Carlos").build();
+        Subscription sub = Subscription.builder()
+                .id("sub-1").user(user).planId("monthly")
+                .status(SubscriptionStatus.ACTIVE).expiresAt(LocalDateTime.now().plusDays(7)).build();
+        when(subscriptionRepository.findActiveExpiringBetween(any(), any())).thenReturn(List.of(sub));
+        when(emailPort.isDeliveryEnabled()).thenReturn(false);
+
+        scheduler.sendRenewalReminders();
+
+        verify(emailPort, never()).sendSubscriptionRenewalReminder(any(), any(), any(), anyInt(), any());
     }
 
     @Test

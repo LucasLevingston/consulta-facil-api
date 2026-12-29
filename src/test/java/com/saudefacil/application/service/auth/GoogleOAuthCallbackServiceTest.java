@@ -33,6 +33,7 @@ class GoogleOAuthCallbackServiceTest {
     @Mock PatientProfileRepositoryPort patientProfileRepository;
     @Mock JwtTokenProvider jwtTokenProvider;
     @Mock CreateRefreshTokenService createRefreshTokenService;
+    @Mock UnprovenPasswordRevoker unprovenPasswordRevoker;
     @Mock GoogleOAuthProperties googleProps;
 
     @InjectMocks GoogleOAuthCallbackService service;

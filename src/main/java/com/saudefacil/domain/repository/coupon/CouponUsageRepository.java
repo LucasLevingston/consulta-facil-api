@@ -7,6 +7,7 @@ import java.util.List;
 
 public interface CouponUsageRepository extends JpaRepository<CouponUsage, String> {
     boolean existsByUserIdAndCouponId(String userId, String couponId);
+    long countByUserIdAndCouponId(String userId, String couponId);
     List<CouponUsage> findByCouponId(String couponId);
     long countByCouponId(String couponId);
     List<CouponUsage> findByUserId(String userId);

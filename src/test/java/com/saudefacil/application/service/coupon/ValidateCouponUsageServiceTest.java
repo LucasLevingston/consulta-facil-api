@@ -6,6 +6,7 @@ import com.saudefacil.domain.entity.Coupon;
 import com.saudefacil.domain.enums.CouponStatus;
 import com.saudefacil.domain.enums.CouponType;
 import com.saudefacil.domain.port.out.coupon.CouponRepositoryPort;
+import com.saudefacil.domain.port.out.coupon.CouponUsageRepositoryPort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.when;
 class ValidateCouponUsageServiceTest {
 
     @Mock CouponRepositoryPort couponRepository;
+    @Mock CouponUsageRepositoryPort couponUsageRepository;
 
     @InjectMocks ValidateCouponUsageService service;
 
@@ -150,6 +152,30 @@ class ValidateCouponUsageServiceTest {
         coupon.setMaxUses(null);
         coupon.setCurrentUses(9999);
         when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(coupon));
+
+        CouponValidationResultDTO result = service.execute("SAVE10", "u-1", new BigDecimal("100.00"));
+
+        assertThat(result.isValid()).isTrue();
+    }
+
+    @Test
+    void execute_userAlreadyReachedPerUserLimit_returnsInvalidResult() {
+        Coupon coupon = activeCoupon();
+        when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(coupon));
+        when(couponUsageRepository.countByUserIdAndCouponId("u-1", "c-1")).thenReturn(1L);
+
+        CouponValidationResultDTO result = service.execute("SAVE10", "u-1", new BigDecimal("100.00"));
+
+        assertThat(result.isValid()).isFalse();
+        assertThat(result.getMessage()).contains("número máximo");
+    }
+
+    @Test
+    void execute_userBelowPerUserLimit_returnsValidResult() {
+        Coupon coupon = activeCoupon();
+        coupon.setMaxUsesPerUser(2);
+        when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(coupon));
+        when(couponUsageRepository.countByUserIdAndCouponId("u-1", "c-1")).thenReturn(1L);
 
         CouponValidationResultDTO result = service.execute("SAVE10", "u-1", new BigDecimal("100.00"));
 

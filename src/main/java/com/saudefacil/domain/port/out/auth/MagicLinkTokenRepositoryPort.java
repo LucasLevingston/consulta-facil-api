@@ -13,5 +13,7 @@ public interface MagicLinkTokenRepositoryPort {
 
     void deleteByUserId(String userId);
 
+    boolean existsUsedByUserId(String userId);
+
     long countByUserIdAndCreatedAtAfter(String userId, LocalDateTime since);
 }

@@ -11,4 +11,6 @@ public interface PasswordResetTokenRepositoryPort {
     Optional<PasswordResetToken> findByToken(String token);
 
     void deleteByUserId(String userId);
+
+    boolean existsUsedByUserId(String userId);
 }
