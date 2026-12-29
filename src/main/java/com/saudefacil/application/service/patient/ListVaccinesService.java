@@ -22,7 +22,7 @@ public class ListVaccinesService implements ListVaccinesUseCase {
     @Transactional(readOnly = true)
     public List<PatientVaccineDTO> execute(String userId) {
         PatientProfile profile = profileFinder.findOrThrow(userId);
-        return vaccineRepository.findByPatientProfileId(profile.getId())
+        return vaccineRepository.findActiveByPatientProfileId(profile.getId())
                 .stream().map(mapper::toDTO).toList();
     }
 }

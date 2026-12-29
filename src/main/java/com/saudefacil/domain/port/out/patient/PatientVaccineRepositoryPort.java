@@ -9,9 +9,12 @@ public interface PatientVaccineRepositoryPort {
 
     PatientVaccine save(PatientVaccine vaccine);
 
+    /** Every record, archived ones included: for the holder's data export and record checks. */
     List<PatientVaccine> findByPatientProfileId(String patientProfileId);
 
-    Optional<PatientVaccine> findById(String id);
+    /** Only what is still shown on screen. */
+    List<PatientVaccine> findActiveByPatientProfileId(String patientProfileId);
 
-    void delete(PatientVaccine vaccine);
+    /** Empty when archived. */
+    Optional<PatientVaccine> findById(String id);
 }

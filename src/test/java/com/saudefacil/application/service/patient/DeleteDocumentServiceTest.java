@@ -6,7 +6,6 @@ import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.DocumentType;
 import com.saudefacil.domain.port.out.patient.PatientDocumentRepositoryPort;
 import com.saudefacil.domain.port.out.patient.PatientProfileRepositoryPort;
-import com.saudefacil.domain.port.out.StoragePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -23,14 +23,13 @@ class DeleteDocumentServiceTest {
 
     @Mock PatientProfileRepositoryPort patientProfileRepository;
     @Mock PatientDocumentRepositoryPort documentRepository;
-    @Mock StoragePort storagePort;
 
     DeleteDocumentService service;
 
     @BeforeEach
     void setUp() {
         service = new DeleteDocumentService(
-                new PatientProfileFinder(patientProfileRepository), new PatientOwnershipGuard(), documentRepository, storagePort);
+                new PatientProfileFinder(patientProfileRepository), new PatientOwnershipGuard(), documentRepository);
     }
 
     private PatientProfile profile(String profileId, String userId) {
@@ -39,7 +38,7 @@ class DeleteDocumentServiceTest {
     }
 
     @Test
-    void deleteDocument_valid_removesFromS3AndDb() {
+    void deleteDocument_valid_archivesAndKeepsRow() {
         PatientProfile p = profile("pat-1", "user-1");
         PatientDocument doc = PatientDocument.builder()
                 .id("doc-1").documentType(DocumentType.CPF)
@@ -48,11 +47,10 @@ class DeleteDocumentServiceTest {
 
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(p));
         when(documentRepository.findById("doc-1")).thenReturn(Optional.of(doc));
-        when(storagePort.keyOf(doc.getFileUrl())).thenReturn("patient-documents/uuid.pdf");
 
         service.execute("user-1", "doc-1");
 
-        verify(storagePort).delete("patient-documents/uuid.pdf");
-        verify(documentRepository).delete(doc);
+        assertThat(doc.getArchivedAt()).isNotNull();
+        verify(documentRepository).save(doc);
     }
 }

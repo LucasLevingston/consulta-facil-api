@@ -179,7 +179,7 @@ public class PatientProfileController {
 
     @DeleteMapping("/me/vaccines/{vaccineId}")
     @PreAuthorize("@carePolicy.canManageOwnVaccines(authentication)")
-    @Operation(summary = "Delete a vaccine")
+    @Operation(summary = "Archive a vaccine (hidden, not removed)")
     public ResponseEntity<Void> deleteVaccine(@PathVariable String vaccineId) {
         deleteVaccine.execute(SecurityUtils.getCurrentUserId(), vaccineId);
         return ResponseEntity.noContent().build();
@@ -207,7 +207,7 @@ public class PatientProfileController {
 
     @DeleteMapping("/me/documents/{documentId}")
     @PreAuthorize("@carePolicy.canManageOwnDocuments(authentication)")
-    @Operation(summary = "Delete a document")
+    @Operation(summary = "Archive a document (hidden, not removed)")
     public ResponseEntity<Void> deleteDocument(@PathVariable String documentId) {
         deleteDocument.execute(SecurityUtils.getCurrentUserId(), documentId);
         return ResponseEntity.noContent().build();
