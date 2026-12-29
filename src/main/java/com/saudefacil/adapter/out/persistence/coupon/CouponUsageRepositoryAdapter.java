@@ -30,6 +30,11 @@ public class CouponUsageRepositoryAdapter implements CouponUsageRepositoryPort {
     }
 
     @Override
+    public long countByUserIdAndCouponId(String userId, String couponId) {
+        return couponUsageRepository.countByUserIdAndCouponId(userId, couponId);
+    }
+
+    @Override
     public long countByCouponId(String couponId) {
         return couponUsageRepository.countByCouponId(couponId);
     }

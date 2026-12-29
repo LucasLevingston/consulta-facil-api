@@ -7,6 +7,7 @@ import com.saudefacil.domain.entity.Coupon;
 import com.saudefacil.domain.enums.CouponStatus;
 import com.saudefacil.domain.enums.CouponType;
 import com.saudefacil.domain.port.out.coupon.CouponRepositoryPort;
+import com.saudefacil.domain.port.out.coupon.CouponUsageRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 public class ValidateCouponUsageService implements ValidateCouponUsageUseCase {
 
     private final CouponRepositoryPort couponRepository;
+    private final CouponUsageRepositoryPort couponUsageRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -41,6 +43,11 @@ public class ValidateCouponUsageService implements ValidateCouponUsageUseCase {
 
         if (coupon.getMaxUses() != null && coupon.getCurrentUses() >= coupon.getMaxUses()) {
             return CouponValidationResultDTO.invalid("Cupom esgotado");
+        }
+
+        long userUses = couponUsageRepository.countByUserIdAndCouponId(userId, coupon.getId());
+        if (userUses >= coupon.getMaxUsesPerUser()) {
+            return CouponValidationResultDTO.invalid("Você já utilizou este cupom o número máximo de vezes permitido");
         }
 
         BigDecimal discount = calculateDiscount(coupon, amount);
