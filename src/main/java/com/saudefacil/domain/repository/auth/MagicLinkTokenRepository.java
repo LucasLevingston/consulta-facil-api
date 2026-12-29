@@ -10,5 +10,6 @@ import java.util.Optional;
 public interface MagicLinkTokenRepository extends JpaRepository<MagicLinkToken, String> {
     Optional<MagicLinkToken> findByToken(String token);
     void deleteByUserId(String userId);
+    boolean existsByUserIdAndUsedTrue(String userId);
     long countByUserIdAndCreatedAtAfter(String userId, java.time.LocalDateTime since);
 }
