@@ -13,12 +13,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class AnonymizeUserService implements AnonymizeUserUseCase {
 
     private final UserRepositoryPort userRepository;
+    private final AccountDataEraser dataEraser;
 
     @Override
     @Transactional
     public void execute(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+        dataEraser.erase(user);
         DeleteUserService.anonymize(user);
         userRepository.save(user);
     }

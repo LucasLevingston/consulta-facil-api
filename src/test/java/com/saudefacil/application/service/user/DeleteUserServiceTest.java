@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 class DeleteUserServiceTest {
 
     @Mock UserRepositoryPort userRepository;
+    @Mock AccountDataEraser dataEraser;
 
     @InjectMocks DeleteUserService service;
 

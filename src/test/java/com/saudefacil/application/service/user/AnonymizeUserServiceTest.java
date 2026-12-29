@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 class AnonymizeUserServiceTest {
 
     @Mock UserRepositoryPort userRepository;
+    @Mock AccountDataEraser dataEraser;
 
     @InjectMocks AnonymizeUserService service;
 
