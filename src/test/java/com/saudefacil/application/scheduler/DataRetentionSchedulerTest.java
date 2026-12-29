@@ -9,6 +9,8 @@ import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -17,6 +19,7 @@ import org.mockito.quality.Strictness;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -101,5 +104,27 @@ class DataRetentionSchedulerTest {
 
         verify(anonymizeUser).execute("u-5");
         verify(anonymizeUser).execute("u-6");
+    }
+
+    @Test
+    void anonymizeInactiveUsers_runsOnServerZone_notHardcodedBrazilZone() throws NoSuchMethodException {
+        Scheduled scheduled = DataRetentionScheduler.class
+                .getMethod("anonymizeInactiveUsers")
+                .getAnnotation(Scheduled.class);
+
+        assertThat(scheduled.zone()).isEmpty();
+    }
+
+    @Test
+    void anonymizeInactiveUsers_cutoffIsFiveYearsBeforeServerNow() {
+        candidates();
+        LocalDateTime before = LocalDateTime.now().minusYears(5).minusMinutes(1);
+
+        scheduler.anonymizeInactiveUsers();
+
+        ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(userRepository).findByCreatedAtBeforeAndDeletedAtIsNull(cutoff.capture());
+        LocalDateTime after = LocalDateTime.now().minusYears(5).plusMinutes(1);
+        assertThat(cutoff.getValue()).isBetween(before, after);
     }
 }
