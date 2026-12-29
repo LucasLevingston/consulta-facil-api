@@ -5,12 +5,10 @@ import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.enums.AppointmentPaymentStatus;
 import com.saudefacil.domain.enums.AppointmentStatus;
 
-import java.math.BigDecimal;
-
 /**
  * Decides whether an appointment may open a video room or receive a video token.
- * Cancelled and completed appointments never qualify. When the appointment carries a charge
- * (its own amount, or the professional's consultation price), payment must be settled.
+ * Cancelled and completed appointments never qualify. An online charge that is
+ * pending or refunded also blocks it.
  */
 final class VideoRoomEligibility {
 
@@ -23,20 +21,11 @@ final class VideoRoomEligibility {
             throw new BadRequestException("Video room is not available for a canceled or completed appointment");
         }
 
-        if (isChargeable(appointment) && !isPaid(appointment.getPaymentStatus())) {
+        // UNPAID is the default for appointments settled outside the platform, so only an
+        // online charge that is still open or was refunded blocks the room.
+        AppointmentPaymentStatus payment = appointment.getPaymentStatus();
+        if (payment == AppointmentPaymentStatus.PENDING_PAYMENT || payment == AppointmentPaymentStatus.REFUNDED) {
             throw new BadRequestException("Video room is available only after the appointment is paid");
         }
-    }
-
-    private static boolean isChargeable(Appointment appointment) {
-        BigDecimal amount = appointment.getPaymentAmount();
-        if (amount == null && appointment.getProfessional() != null) {
-            amount = appointment.getProfessional().getConsultationPrice();
-        }
-        return amount != null && amount.compareTo(BigDecimal.ZERO) > 0;
-    }
-
-    private static boolean isPaid(AppointmentPaymentStatus status) {
-        return status == AppointmentPaymentStatus.PAID || status == AppointmentPaymentStatus.FREE;
     }
 }

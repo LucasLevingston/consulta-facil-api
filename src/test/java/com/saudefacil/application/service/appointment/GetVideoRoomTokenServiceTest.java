@@ -308,14 +308,26 @@ class GetVideoRoomTokenServiceTest {
     }
 
     @Test
-    void execute_rejectsChargeableAppointmentPricedByProfessional_whenUnpaid() {
-        professional.updateConsultationPrice(new BigDecimal("200.00"));
-        testAppointment.setPaymentStatus(AppointmentPaymentStatus.UNPAID);
+    void execute_rejectsRefundedAppointment() {
+        testAppointment.setPaymentStatus(AppointmentPaymentStatus.REFUNDED);
         when(appointmentRepository.findById("appointment-1")).thenReturn(Optional.of(testAppointment));
 
         assertThatThrownBy(() -> service.execute("appointment-1", "patient-user-1"))
                 .isInstanceOf(BadRequestException.class);
         verifyNoInteractions(videoCallPort);
+    }
+
+    @Test
+    void execute_returnsToken_whenAppointmentIsSettledOutsideThePlatform() {
+        professional.updateConsultationPrice(new BigDecimal("200.00"));
+        testAppointment.setPaymentStatus(AppointmentPaymentStatus.UNPAID);
+        when(appointmentRepository.findById("appointment-1")).thenReturn(Optional.of(testAppointment));
+        when(videoCallPort.createToken(eq("appointment-1"), eq("patient-user-1"), anyLong()))
+                .thenReturn(new VideoCallPort.VideoCallResult("https://room.example.com", "offline-token", "1"));
+
+        VideoRoomResponseDTO result = service.execute("appointment-1", "patient-user-1");
+
+        assertThat(result.token()).isEqualTo("offline-token");
     }
 
     @Test
