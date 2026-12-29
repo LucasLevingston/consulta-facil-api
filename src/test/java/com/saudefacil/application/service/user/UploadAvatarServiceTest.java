@@ -10,6 +10,7 @@ import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -94,14 +96,32 @@ class UploadAvatarServiceTest {
     }
 
     @Test
-    void execute_existingImage_deletesOldBeforeUpload() throws IOException {
+    void execute_existingImage_deletesOldAfterUploadAndSave() throws IOException {
         User user = buildUserWithImage("u-2");
         when(userRepository.findById("u-2")).thenReturn(Optional.of(user));
         when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.execute("u-2", file);
 
-        verify(storagePort).deletePublic("avatars/old.jpg");
+        InOrder order = inOrder(storagePort, userRepository);
+        order.verify(storagePort).uploadPublic(any(), any(), any(), any());
+        order.verify(userRepository).save(user);
+        order.verify(storagePort).deletePublic("avatars/old.jpg");
+    }
+
+    @Test
+    void execute_uploadFails_keepsCurrentAvatarAndDoesNotDelete() {
+        User user = buildUserWithImage("u-8");
+        when(userRepository.findById("u-8")).thenReturn(Optional.of(user));
+        when(storagePort.uploadPublic(any(), any(), any(), any()))
+                .thenThrow(new RuntimeException("S3 unavailable"));
+
+        assertThatThrownBy(() -> service.execute("u-8", file))
+                .isInstanceOf(RuntimeException.class);
+
+        assertThat(user.getImageId()).isEqualTo("avatars/old.jpg");
+        verify(storagePort, never()).deletePublic(any());
+        verify(userRepository, never()).save(any());
     }
 
     @Test
