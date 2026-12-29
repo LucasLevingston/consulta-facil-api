@@ -38,6 +38,11 @@ public class PrescriptionRepositoryAdapter implements PrescriptionRepositoryPort
     }
 
     @Override
+    public Page<Prescription> findVisibleByPatientId(String patientId, Pageable pageable) {
+        return prescriptionRepository.findVisibleByPatientId(patientId, pageable);
+    }
+
+    @Override
     public List<Prescription> findByProfessionalIdAndAppointmentId(String professionalId, String appointmentId) {
         return prescriptionRepository.findByProfessionalIdAndAppointmentId(professionalId, appointmentId);
     }

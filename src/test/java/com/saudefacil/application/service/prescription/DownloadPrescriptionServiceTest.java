@@ -106,4 +106,12 @@ class DownloadPrescriptionServiceTest {
         assertThatThrownBy(() -> service.execute("u-patient", "missing"))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void download_prescriptionOfArchivedAppointment_throwsNotFound() {
+        prescription.getAppointment().archive(java.time.LocalDateTime.now());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.execute("u-patient", "rx-1"))
+                .isInstanceOf(com.saudefacil.core.exception.ResourceNotFoundException.class);
+    }
 }

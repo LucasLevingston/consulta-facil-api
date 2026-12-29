@@ -11,17 +11,17 @@ import java.util.List;
 
 public interface AppointmentAnalyticsRepository extends JpaRepository<Appointment, String> {
 
-    long countByStatus(AppointmentStatus status);
+    long countByStatusAndArchivedAtIsNull(AppointmentStatus status);
 
     @Query("SELECT YEAR(a.scheduledAt), MONTH(a.scheduledAt), COUNT(a) FROM Appointment a " +
-           "WHERE a.scheduledAt >= :since " +
+           "WHERE a.scheduledAt >= :since AND a.archivedAt IS NULL " +
            "GROUP BY YEAR(a.scheduledAt), MONTH(a.scheduledAt) " +
            "ORDER BY YEAR(a.scheduledAt), MONTH(a.scheduledAt)")
     List<Object[]> countByMonth(@Param("since") LocalDateTime since);
 
-    @Query("SELECT a.status, COUNT(a) FROM Appointment a GROUP BY a.status")
+    @Query("SELECT a.status, COUNT(a) FROM Appointment a WHERE a.archivedAt IS NULL GROUP BY a.status")
     List<Object[]> groupByStatus();
 
-    @Query("SELECT a.modality, COUNT(a) FROM Appointment a GROUP BY a.modality")
+    @Query("SELECT a.modality, COUNT(a) FROM Appointment a WHERE a.archivedAt IS NULL GROUP BY a.modality")
     List<Object[]> groupByModality();
 }

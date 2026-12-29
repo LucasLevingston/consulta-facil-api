@@ -22,7 +22,7 @@ public class AppointmentAnalyticsRepositoryAdapter implements AppointmentAnalyti
 
     @Override
     public long countByStatus(AppointmentStatus status) {
-        return appointmentAnalyticsRepository.countByStatus(status);
+        return appointmentAnalyticsRepository.countByStatusAndArchivedAtIsNull(status);
     }
 
     @Override

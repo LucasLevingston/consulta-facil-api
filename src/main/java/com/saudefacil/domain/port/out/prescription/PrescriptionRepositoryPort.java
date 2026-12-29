@@ -17,5 +17,8 @@ public interface PrescriptionRepositoryPort {
 
     Page<Prescription> findByPatientIdOrderByCreatedAtDesc(String patientId, Pageable pageable);
 
+    /** Leaves out prescriptions of archived appointments. */
+    Page<Prescription> findVisibleByPatientId(String patientId, Pageable pageable);
+
     List<Prescription> findByProfessionalIdAndAppointmentId(String professionalId, String appointmentId);
 }
