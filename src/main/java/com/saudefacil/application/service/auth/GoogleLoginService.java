@@ -26,6 +26,7 @@ public class GoogleLoginService implements GoogleLoginUseCase {
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final CreateRefreshTokenService createRefreshTokenService;
+    private final UnprovenPasswordRevoker unprovenPasswordRevoker;
 
     @Override
     @Transactional
@@ -37,6 +38,7 @@ public class GoogleLoginService implements GoogleLoginUseCase {
 
         // link googleId if account existed by email but had no googleId yet
         if (user.getGoogleId() == null) {
+            unprovenPasswordRevoker.revokeIfEmailUnproven(user);
             user.setGoogleId(info.sub());
             user = userRepository.save(user);
         }

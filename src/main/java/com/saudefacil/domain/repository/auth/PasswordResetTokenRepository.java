@@ -10,4 +10,5 @@ import java.util.Optional;
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, String> {
     Optional<PasswordResetToken> findByToken(String token);
     void deleteByUserId(String userId);
+    boolean existsByUserIdAndUsedTrue(String userId);
 }

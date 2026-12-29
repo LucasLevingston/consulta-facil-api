@@ -31,6 +31,11 @@ public class MagicLinkTokenRepositoryAdapter implements MagicLinkTokenRepository
     }
 
     @Override
+    public boolean existsUsedByUserId(String userId) {
+        return magicLinkTokenRepository.existsByUserIdAndUsedTrue(userId);
+    }
+
+    @Override
     public long countByUserIdAndCreatedAtAfter(String userId, LocalDateTime since) {
         return magicLinkTokenRepository.countByUserIdAndCreatedAtAfter(userId, since);
     }

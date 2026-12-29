@@ -28,4 +28,9 @@ public class PasswordResetTokenRepositoryAdapter implements PasswordResetTokenRe
     public void deleteByUserId(String userId) {
         passwordResetTokenRepository.deleteByUserId(userId);
     }
+
+    @Override
+    public boolean existsUsedByUserId(String userId) {
+        return passwordResetTokenRepository.existsByUserIdAndUsedTrue(userId);
+    }
 }
