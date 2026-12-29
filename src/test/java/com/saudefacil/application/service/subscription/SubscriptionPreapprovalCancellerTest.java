@@ -2,8 +2,10 @@ package com.saudefacil.application.service.subscription;
 
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.mercadopago.client.preapproval.PreapprovalClient;
+import com.mercadopago.client.preapproval.PreapprovalUpdateRequest;
 import com.mercadopago.resources.preapproval.Preapproval;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +36,16 @@ class SubscriptionPreapprovalCancellerTest {
         try (MockedConstruction<PreapprovalClient> mp = mockConstruction(PreapprovalClient.class)) {
             canceller.cancel("pa-1");
             verify(mp.constructed().get(0)).update(eq("pa-1"), any());
+        }
+    }
+
+    @Test
+    void cancel_sendsDocumentedCanceledStatus() throws Exception {
+        try (MockedConstruction<PreapprovalClient> mp = mockConstruction(PreapprovalClient.class)) {
+            canceller.cancel("pa-1");
+            ArgumentCaptor<PreapprovalUpdateRequest> captor = ArgumentCaptor.forClass(PreapprovalUpdateRequest.class);
+            verify(mp.constructed().get(0)).update(eq("pa-1"), captor.capture());
+            assertThat(captor.getValue().getStatus()).isEqualTo("canceled");
         }
     }
 

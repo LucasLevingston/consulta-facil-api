@@ -15,7 +15,8 @@ public class SubscriptionPreapprovalCanceller {
         if (preapprovalId == null || preapprovalId.isBlank()) return;
         PreapprovalClient client = new PreapprovalClient();
         try {
-            client.update(preapprovalId, PreapprovalUpdateRequest.builder().status("cancelled").build());
+            // The MercadoPago docs spell the cancel value "canceled" (one L).
+            client.update(preapprovalId, PreapprovalUpdateRequest.builder().status("canceled").build());
             log.info("[Subscription] Preapproval {} cancelled at MercadoPago", preapprovalId);
         } catch (Exception e) {
             if (isAlreadyCancelled(client, preapprovalId)) return;
