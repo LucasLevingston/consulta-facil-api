@@ -1,5 +1,7 @@
 package com.saudefacil.application.service.subscription;
 
+import com.saudefacil.domain.entity.PaidPeriod;
+import java.time.LocalDateTime;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.domain.entity.PendingCheckout;
 import com.mercadopago.client.preapproval.PreapprovalClient;
@@ -203,5 +205,50 @@ class SubscriptionCheckoutServiceTest {
 
         assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.PENDING);
         assertThat(sub.getPlanId()).isEqualTo("monthly");
+    }
+
+    private LocalDateTime startDateSentFor(Subscription existing) {
+        when(userRepository.findById("u-1")).thenReturn(Optional.of(user));
+        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(existing));
+        Preapproval preapproval = mock(Preapproval.class);
+        var request = org.mockito.ArgumentCaptor.forClass(PreapprovalCreateRequest.class);
+        try (var mp = mockConstruction(PreapprovalClient.class,
+                (client, ctx) -> when(client.create(any(PreapprovalCreateRequest.class))).thenReturn(preapproval))) {
+            service.execute("u-1", "monthly", null, null);
+            try {
+                verify(mp.constructed().get(0)).create(request.capture());
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        }
+        return request.getValue().getAutoRecurring().getStartDate()
+                .atZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime();
+    }
+
+    @Test
+    void createCheckout_withUnusedPaidValue_defersTheFirstCharge() {
+        LocalDateTime now = LocalDateTime.now();
+        Subscription existing = Subscription.builder()
+                .id("sub-1").user(user).planId("old-plan").status(SubscriptionStatus.ACTIVE)
+                .paidPeriod(new PaidPeriod(new BigDecimal("299.80"), now.minusDays(1), now.plusDays(29)))
+                .build();
+
+        LocalDateTime startDate = startDateSentFor(existing);
+
+        // About 289.80 unused is about 58 days of a 149.90 month.
+        assertThat(startDate).isBetween(now.plusDays(57), now.plusDays(60));
+        assertThat(existing.getPendingCheckout().getFirstChargeAt()).isEqualTo(startDate);
+        assertThat(existing.getPendingCheckout().getCreditAt()).isNotNull();
+    }
+
+    @Test
+    void createCheckout_duringTrial_chargesRightAway() {
+        Subscription trial = Subscription.builder()
+                .id("sub-1").user(user).planId("free").status(SubscriptionStatus.ACTIVE)
+                .trialEndsAt(LocalDateTime.now().plusDays(10))
+                .build();
+
+        assertThat(startDateSentFor(trial)).isBefore(LocalDateTime.now().plusMinutes(1));
+        assertThat(trial.getPendingCheckout().getFirstChargeAt()).isNull();
     }
 }

@@ -3,6 +3,7 @@ package com.saudefacil.application.service.subscription;
 import java.math.BigDecimal;
 import com.saudefacil.application.port.in.subscription.HandlePaymentApprovedUseCase;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
+import com.saudefacil.domain.entity.PaidPeriod;
 import com.saudefacil.domain.entity.Plan;
 import com.saudefacil.domain.entity.Subscription;
 import com.saudefacil.domain.enums.SubscriptionStatus;
@@ -43,7 +44,8 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
         Long numericId = parseId(paymentId);
         if (numericId == null) return;
         Payment payment = fetchPayment(numericId);
-        if (!"approved".equals(payment.getStatus())) return;
+        // A card validation is refunded by MercadoPago and pays for nothing.
+        if (!"approved".equals(payment.getStatus()) || "card_validation".equals(payment.getOperationType())) return;
         String ref = payment.getExternalReference();
         if (ref == null || !ref.contains("|")) return;
 
@@ -61,6 +63,13 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
 
         LocalDateTime newExpiry = nextExpiry(subscription, plan);
 
+        // The charged amount already carries any coupon.
+        BigDecimal charged = payment.getTransactionAmount() != null ? payment.getTransactionAmount() : plan.getPrice();
+        LocalDateTime now = LocalDateTime.now();
+        BigDecimal unused = subscription.getPaidPeriod() == null
+                ? BigDecimal.ZERO : subscription.getPaidPeriod().remainingValue(now);
+        subscription.setPaidPeriod(new PaidPeriod(unused.add(charged), now, newExpiry));
+
         subscription.setPlanId(planId);
         subscription.setPlan(plan.subscriptionPlan());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
@@ -69,8 +78,7 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
         subscriptionRepository.save(subscription);
         log.info("[Subscription] Renewed for userId={} plan={} expiresAt={}", userId, planId, newExpiry);
 
-        // The only place a subscription charge is recorded; the charged amount already carries any coupon.
-        BigDecimal charged = payment.getTransactionAmount() != null ? payment.getTransactionAmount() : plan.getPrice();
+        // The only place a subscription charge is recorded.
         paymentRecorder.recordPayment(subscription.getId(), paymentId, charged, "CREDIT_CARD");
         renewalNotifier.sendRenewalEmail(subscription.getUser(), plan, newExpiry);
     }

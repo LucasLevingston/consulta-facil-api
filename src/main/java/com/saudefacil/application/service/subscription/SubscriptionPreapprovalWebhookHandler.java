@@ -3,7 +3,10 @@ package com.saudefacil.application.service.subscription;
 import com.saudefacil.application.port.in.subscription.HandlePreapprovalWebhookUseCase;
 import com.saudefacil.application.port.in.coupon.RecordCouponUseUseCase;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
+import com.saudefacil.domain.entity.PaidPeriod;
+import com.saudefacil.domain.entity.PendingCheckout;
 import com.saudefacil.domain.entity.Plan;
+import com.saudefacil.domain.entity.PlanCredit;
 import com.saudefacil.domain.entity.Subscription;
 import com.saudefacil.domain.enums.SubscriptionStatus;
 import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
@@ -71,19 +74,53 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
 
     private void authorize(Subscription sub, String preapprovalId) {
         if (sub.isAwaitingAuthorization(preapprovalId)) {
+            LocalDateTime now = LocalDateTime.now();
+            if (sub.getPendingCheckout().isCreditStale(now)) {
+                discardStaleCheckout(sub, preapprovalId);
+                return;
+            }
             // Cancel the replaced plan first: if it fails nothing is saved and MercadoPago retries.
             if (!preapprovalId.equals(sub.getMpPreapprovalId())) {
                 preapprovalCanceller.cancel(sub.getMpPreapprovalId());
             }
+            PlanCredit credit = creditForPendingPlan(sub, now);
+            LocalDateTime firstChargeAt = sub.getPendingCheckout().getFirstChargeAt();
             boolean keepsPeriod = hasPaidPeriodOfPendingPlan(sub);
             sub.promotePendingCheckout();
-            activate(sub, preapprovalId, keepsPeriod);
+            if (credit == null) {
+                activate(sub, preapprovalId, keepsPeriod);
+            } else {
+                applyCredit(sub, credit, firstChargeAt, now);
+                activate(sub, preapprovalId, true);
+            }
         } else if (sub.getStatus() == SubscriptionStatus.PENDING && sub.getPendingCheckout() == null) {
             activate(sub, preapprovalId, false);
         } else if (sub.getStatus() == SubscriptionStatus.ACTIVE && sub.isCancelAtPeriodEnd()) {
             sub.setCancelAtPeriodEnd(false);
             subscriptionRepository.save(sub);
         }
+    }
+
+    private void discardStaleCheckout(Subscription sub, String preapprovalId) {
+        preapprovalCanceller.cancel(preapprovalId);
+        sub.setPendingCheckout(null);
+        subscriptionRepository.save(sub);
+        log.warn("[Subscription] Preapproval {} discarded: authorized after its credit expired", preapprovalId);
+    }
+
+    private PlanCredit creditForPendingPlan(Subscription sub, LocalDateTime now) {
+        PendingCheckout checkout = sub.getPendingCheckout();
+        return planRepository.findBySlug(checkout.getPlanId())
+                .flatMap(plan -> PlanCredit.of(sub, plan.priceAfter(checkout.getDiscountApplied()),
+                        plan.durationDays(), now))
+                .orElse(null);
+    }
+
+    /** The first charge is not marked as covering this time: it adds a period on top of the credit. */
+    private void applyCredit(Subscription sub, PlanCredit credit, LocalDateTime firstChargeAt, LocalDateTime now) {
+        boolean chargeIsLater = firstChargeAt != null && firstChargeAt.isAfter(credit.accessUntil());
+        sub.setExpiresAt(chargeIsLater ? firstChargeAt : credit.accessUntil());
+        sub.setPaidPeriod(new PaidPeriod(credit.value(), now, credit.paidUntil()));
     }
 
     private boolean hasPaidPeriodOfPendingPlan(Subscription sub) {
@@ -97,7 +134,7 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
                 && sub.getExpiresAt().isAfter(LocalDateTime.now());
     }
 
-    /** keepsPeriod: the same plan still has time left, so the coming charge adds a period on top of it. */
+    /** keepsPeriod: the current expiry already stands, so the coming charge adds a period on top of it. */
     private void activate(Subscription sub, String preapprovalId, boolean keepsPeriod) {
         Plan plan = planRepository.findBySlug(sub.getPlanId()).orElse(null);
         sub.setStatus(SubscriptionStatus.ACTIVE);
@@ -109,6 +146,8 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
         if (!keepsPeriod) {
             // Marks that the first charge is still to come, so it does not add a second period.
             sub.setMpPaymentId(preapprovalId);
+            // A period granted before any charge has no value to credit later.
+            sub.setPaidPeriod(null);
             if (plan != null) {
                 sub.setExpiresAt(LocalDateTime.now().plusDays(plan.durationDays()));
             }

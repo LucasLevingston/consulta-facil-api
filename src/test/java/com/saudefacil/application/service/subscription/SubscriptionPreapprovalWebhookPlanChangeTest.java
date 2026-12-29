@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.subscription;
 
+import com.saudefacil.domain.entity.PaidPeriod;
 import com.saudefacil.application.port.in.coupon.RecordCouponUseUseCase;
 import com.saudefacil.domain.entity.PendingCheckout;
 import com.saudefacil.domain.entity.Plan;
@@ -190,5 +191,63 @@ class SubscriptionPreapprovalWebhookPlanChangeTest {
         assertThat(sub.getMpPaymentId()).isEqualTo("pa-new");
         assertThat(sub.getExpiresAt()).isBetween(
                 LocalDateTime.now().plusDays(29), LocalDateTime.now().plusDays(31));
+    }
+
+    private Subscription changingPlanWithCredit(LocalDateTime creditAt) {
+        LocalDateTime now = LocalDateTime.now();
+        Subscription sub = changingPlan();
+        sub.setMpPaymentId("123456");
+        sub.setTrialEndsAt(null);
+        sub.setExpiresAt(now.plusDays(15));
+        sub.setPaidPeriod(new PaidPeriod(new BigDecimal("599.60"), now.minusDays(15), now.plusDays(15)));
+        sub.getPendingCheckout().setCreditAt(creditAt);
+        sub.getPendingCheckout().setFirstChargeAt(now.plusDays(60));
+        return sub;
+    }
+
+    @Test
+    void authorizedPlanChange_convertsTheUnusedValue_andTheFirstChargeAddsOnTop() {
+        Subscription sub = changingPlanWithCredit(LocalDateTime.now());
+
+        receive("pa-new", "authorized");
+
+        verify(preapprovalCanceller).cancel("pa-old");
+        assertThat(sub.getPlanId()).isEqualTo("monthly");
+        // About 299.80 unused is 60 days of a 149.90 month.
+        assertThat(sub.getExpiresAt()).isBetween(LocalDateTime.now().plusDays(59), LocalDateTime.now().plusDays(61));
+        assertThat(sub.getPaidPeriod().getValue()).isBetween(new BigDecimal("299.70"), new BigDecimal("299.80"));
+        assertThat(sub.getMpPaymentId()).isEqualTo("123456");
+    }
+
+    @Test
+    void authorizedPlanChange_neverEndsBeforeTheFirstCharge() {
+        Subscription sub = changingPlanWithCredit(LocalDateTime.now());
+        LocalDateTime firstCharge = LocalDateTime.now().plusDays(70);
+        sub.getPendingCheckout().setFirstChargeAt(firstCharge);
+
+        receive("pa-new", "authorized");
+
+        assertThat(sub.getExpiresAt()).isEqualTo(firstCharge);
+    }
+
+    @Test
+    void checkoutAuthorizedADayLate_isDiscarded_andTheCurrentPlanStays() {
+        Subscription sub = changingPlanWithCredit(LocalDateTime.now().minusHours(25));
+
+        receive("pa-new", "authorized");
+
+        verify(preapprovalCanceller).cancel("pa-new");
+        assertThat(sub.getPlanId()).isEqualTo("starter");
+        assertThat(sub.getMpPreapprovalId()).isEqualTo("pa-old");
+        assertThat(sub.getPendingCheckout()).isNull();
+    }
+
+    @Test
+    void authorizedWithoutPaidValue_leavesNothingToCredit() {
+        Subscription sub = changingPlan();
+
+        receive("pa-new", "authorized");
+
+        assertThat(sub.getPaidPeriod()).isNull();
     }
 }

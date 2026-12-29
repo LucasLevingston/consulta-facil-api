@@ -74,6 +74,9 @@ public class Subscription {
     @Embedded
     private PendingCheckout pendingCheckout;
 
+    @Embedded
+    private PaidPeriod paidPeriod;
+
     @Column(name = "created_at", updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

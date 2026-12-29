@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.subscription;
 
+import com.saudefacil.domain.entity.PaidPeriod;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.domain.enums.SubscriptionPlan;
 import com.saudefacil.domain.entity.Plan;
@@ -241,5 +242,33 @@ class SubscriptionPaymentApprovedHandlerTest {
         }
 
         assertThat(subscription.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
+    }
+
+    @Test
+    void approvedPayment_addsTheChargeToTheUnusedPaidValue() {
+        LocalDateTime now = LocalDateTime.now();
+        subscription.setPaidPeriod(new PaidPeriod(new BigDecimal("100.00"), now.minusDays(15), now.plusDays(15)));
+        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(subscription));
+
+        try (var mp = mercadoPagoReturns("approved", "u-1|monthly")) {
+            handler.execute("1001");
+        }
+
+        assertThat(subscription.getPaidPeriod().getValue())
+                .isBetween(new BigDecimal("199.80"), new BigDecimal("199.91"));
+        assertThat(subscription.getPaidPeriod().getUntil()).isEqualTo(subscription.getExpiresAt());
+    }
+
+    @Test
+    void cardValidationCharge_isIgnored() {
+        Payment payment = mock(Payment.class);
+        when(payment.getStatus()).thenReturn("approved");
+        when(payment.getOperationType()).thenReturn("card_validation");
+        try (var mp = mockConstruction(PaymentClient.class,
+                (client, ctx) -> when(client.get(anyLong())).thenReturn(payment))) {
+            handler.execute("1001");
+        }
+
+        verify(subscriptionRepository, never()).save(any());
     }
 }
