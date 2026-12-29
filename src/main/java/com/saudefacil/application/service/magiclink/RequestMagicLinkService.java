@@ -53,8 +53,8 @@ public class RequestMagicLinkService implements RequestMagicLinkUseCase {
             return;
         }
 
-        tokenRepository.deleteByUserId(user.getId());
-
+        // Older links are kept (each is single-use and expires in 15 min): deleting them here would
+        // empty the hourly count above, so the limit could never be reached.
         String rawToken = UUID.randomUUID().toString().replace("-", "");
         tokenRepository.save(MagicLinkToken.builder()
                 .user(user)

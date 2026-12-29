@@ -102,7 +102,7 @@ class RequestMagicLinkServiceTest {
     }
 
     @Test
-    void execute_deletePreviousTokens_beforeIssuingNew() {
+    void execute_keepsPreviousTokens_soTheHourlyLimitCountsThem() {
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(testUser));
         when(tokenRepository.countByUserIdAndCreatedAtAfter(eq("user-123"), any(LocalDateTime.class)))
@@ -110,7 +110,7 @@ class RequestMagicLinkServiceTest {
 
         service.execute("test@example.com");
 
-        verify(tokenRepository).deleteByUserId("user-123");
+        verify(tokenRepository, never()).deleteByUserId(anyString());
         verify(tokenRepository).save(any());
     }
 
