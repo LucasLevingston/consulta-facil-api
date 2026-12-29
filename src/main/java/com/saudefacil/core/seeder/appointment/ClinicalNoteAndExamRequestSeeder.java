@@ -101,7 +101,7 @@ public class ClinicalNoteAndExamRequestSeeder {
                 ExamRequestStatus.UPLOADED, ExamRequestStatus.PENDING);
 
         var completedAppointments = appointmentRepository
-                .findByPatientIdAndStatus(patientProfile.getId(), AppointmentStatus.COMPLETED);
+                .findByPatientIdAndStatusAndArchivedAtIsNull(patientProfile.getId(), AppointmentStatus.COMPLETED);
 
         if (completedAppointments.isEmpty()) {
             log.warn("[Seed] Nenhuma consulta COMPLETED encontrada para o paciente de teste; exam requests ignorados.");
