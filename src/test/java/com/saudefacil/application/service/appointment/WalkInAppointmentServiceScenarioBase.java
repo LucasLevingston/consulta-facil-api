@@ -4,6 +4,7 @@ import java.time.Clock;
 import com.saudefacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
 import com.saudefacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
 import com.saudefacil.api.dto.appointment.CreateWalkInAppointmentDTO;
+import com.saudefacil.application.service.subscription.ProfessionalMonthlyAppointmentLimitGuard;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
@@ -48,6 +49,9 @@ abstract class WalkInAppointmentServiceScenarioBase {
     @Mock
     protected ClinicMemberRepositoryPort clinicMemberRepository;
 
+    @Mock
+    protected ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
+
     protected WalkInAppointmentService service;
     protected User adminUser;
     protected User receptionistUser;
@@ -65,7 +69,8 @@ abstract class WalkInAppointmentServiceScenarioBase {
                 professionalProfileRepository,
                 Clock.systemDefaultZone(),
                 clinicReceptionistRepository,
-                clinicMemberRepository
+                clinicMemberRepository,
+                appointmentLimitGuard
         );
 
         adminUser = User.builder()
