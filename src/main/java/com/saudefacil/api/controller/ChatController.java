@@ -3,6 +3,7 @@ package com.saudefacil.api.controller;
 import com.saudefacil.api.dto.messaging.SendMessageDTO;
 import com.saudefacil.application.port.in.conversation.SendMessageUseCase;
 import com.saudefacil.core.security.CustomUserDetails;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
@@ -22,7 +23,7 @@ public class ChatController {
     @MessageMapping("/chat/{conversationId}")
     public void handleMessage(
             @DestinationVariable String conversationId,
-            @Payload SendMessageDTO dto,
+            @Payload @Valid SendMessageDTO dto,
             Principal principal) {
         if (principal == null) {
             log.warn("Unauthenticated WS message attempt on conversation {}", conversationId);
