@@ -8,11 +8,16 @@ import com.saudefacil.domain.port.out.StoragePort;
 import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
+import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
+import com.saudefacil.domain.port.out.whatsapp.WhatsAppConversationRepositoryPort;
+import com.saudefacil.application.service.whatsapp.PhoneNumberUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Closes an account without removing records. Only sessions, access tokens and the profile photo are
@@ -28,12 +33,15 @@ public class AccountCloser {
     private final PasswordResetTokenRepositoryPort passwordResetTokens;
     private final MagicLinkTokenRepositoryPort magicLinkTokens;
     private final StoragePort storage;
+    private final ProcedureRequestRepositoryPort procedureRequests;
+    private final WhatsAppConversationRepositoryPort whatsAppConversations;
 
     public void close(User user) {
         refreshTokens.deleteByUserId(user.getId());
         passwordResetTokens.deleteByUserId(user.getId());
         magicLinkTokens.deleteByUserId(user.getId());
         removePhoto(user);
+        detachWhatsAppHistory(user);
         if (user.getProfessionalProfile() != null) {
             user.getProfessionalProfile().withdrawFromSearch();
         }
@@ -60,7 +68,36 @@ public class AccountCloser {
         user.setImageId(null);
     }
 
-    // Prescriptions, exams and clinical notes always hang from an appointment.
+    // Phone numbers get new holders: the stored history stays, but no longer answers to the number.
+    private void detachWhatsAppHistory(User user) {
+        if (user.getPhone() == null || user.getPhone().isBlank()) {
+            return;
+        }
+        String suffix = ":" + user.getId().substring(0, Math.min(8, user.getId().length()));
+        for (String number : whatsAppNumbers(user.getPhone())) {
+            whatsAppConversations.findByPhoneNumber(number).ifPresent(conversation -> {
+                conversation.setPhoneNumber("closed:" + number + suffix);
+                whatsAppConversations.save(conversation);
+            });
+        }
+    }
+
+    // The provider sends E.164, at times without the ninth digit of Brazilian mobile numbers.
+    private Set<String> whatsAppNumbers(String phone) {
+        Set<String> numbers = new LinkedHashSet<>();
+        for (String form : PhoneNumberUtils.storedForms(phone)) {
+            if (!form.startsWith("+")) {
+                continue;
+            }
+            numbers.add(form);
+            if (form.startsWith("+55") && form.length() == 14 && form.charAt(5) == '9') {
+                numbers.add(form.substring(0, 5) + form.substring(6));
+            }
+        }
+        return numbers;
+    }
+
+    // Prescriptions, exams and clinical notes always hang from an appointment; procedure requests may not.
     private boolean hasClinicalRecords(User user) {
         PatientProfile patient = user.getPatientProfile();
         ProfessionalProfile professional = user.getProfessionalProfile();
@@ -68,7 +105,9 @@ public class AccountCloser {
                 || (patient != null && (!patient.getAppointments().isEmpty()
                 || patient.getMedicalRecord() != null
                 || !patient.getVaccines().isEmpty()
-                || patient.getDocuments().stream().anyMatch(d -> d.getDocumentType() == DocumentType.OTHER)));
+                || patient.getDocuments().stream().anyMatch(d -> d.getDocumentType() == DocumentType.OTHER)))
+                || (patient != null && !procedureRequests.findByPatientId(patient.getId()).isEmpty())
+                || (professional != null && !procedureRequests.findByProfessionalId(professional.getId()).isEmpty());
     }
 
     private void anonymize(User user) {

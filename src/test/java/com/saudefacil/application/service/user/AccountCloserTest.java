@@ -14,6 +14,10 @@ import com.saudefacil.domain.port.out.StoragePort;
 import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
+import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
+import com.saudefacil.domain.port.out.whatsapp.WhatsAppConversationRepositoryPort;
+import com.saudefacil.domain.entity.ProcedureRequest;
+import com.saudefacil.domain.entity.WhatsAppConversation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,10 +25,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AccountCloserTest {
@@ -33,6 +40,8 @@ class AccountCloserTest {
     @Mock PasswordResetTokenRepositoryPort passwordResetTokens;
     @Mock MagicLinkTokenRepositoryPort magicLinkTokens;
     @Mock StoragePort storage;
+    @Mock ProcedureRequestRepositoryPort procedureRequests;
+    @Mock WhatsAppConversationRepositoryPort whatsAppConversations;
 
     @InjectMocks AccountCloser closer;
 
@@ -107,6 +116,39 @@ class AccountCloserTest {
         closer.close(user);
 
         assertThat(user.getDeletedAt()).isNotNull();
+    }
+
+    @Test
+    void close_withProcedureRequestOnly_keepsIdentification() {
+        when(procedureRequests.findByPatientId("p-1")).thenReturn(List.of(ProcedureRequest.builder().build()));
+
+        assertKept(holder().patientProfile(PatientProfile.builder().id("p-1").build()).build());
+    }
+
+    @Test
+    void close_professionalWithProcedureRequestOnly_keepsIdentification() {
+        when(procedureRequests.findByProfessionalId("pr-1")).thenReturn(List.of(ProcedureRequest.builder().build()));
+
+        assertKept(holder().professionalProfile(ProfessionalProfile.builder().id("pr-1").build()).build());
+    }
+
+    @Test
+    void close_detachesWhatsAppHistoryFromTheNumberWithoutRemovingIt() {
+        WhatsAppConversation withNinthDigit = WhatsAppConversation.builder()
+                .phoneNumber("+5583900000000").historyJson("[1]").build();
+        WhatsAppConversation withoutNinthDigit = WhatsAppConversation.builder()
+                .phoneNumber("+558300000000").historyJson("[2]").build();
+        when(whatsAppConversations.findByPhoneNumber("+5583900000000")).thenReturn(Optional.of(withNinthDigit));
+        when(whatsAppConversations.findByPhoneNumber("+558300000000")).thenReturn(Optional.of(withoutNinthDigit));
+
+        closer.close(holder().build());
+
+        assertThat(withNinthDigit.getPhoneNumber()).isEqualTo("closed:+5583900000000:u-1");
+        assertThat(withoutNinthDigit.getPhoneNumber()).isEqualTo("closed:+558300000000:u-1");
+        assertThat(withNinthDigit.getHistoryJson()).isEqualTo("[1]");
+        assertThat(withNinthDigit.getPhoneNumber()).hasSizeLessThanOrEqualTo(50);
+        verify(whatsAppConversations).save(withNinthDigit);
+        verify(whatsAppConversations).save(withoutNinthDigit);
     }
 
     private void assertKept(User user) {
