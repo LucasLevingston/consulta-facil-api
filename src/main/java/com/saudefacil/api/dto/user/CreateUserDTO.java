@@ -37,4 +37,8 @@ public class CreateUserDTO {
     private String imageUrl;
 
     private Gender gender;
+
+    /** Version of the terms and privacy policy shown to the person who accepted them. */
+    @Size(max = 10, message = "Versão dos termos deve ter no máximo 10 caracteres")
+    private String acceptedTermsVersion;
 }
