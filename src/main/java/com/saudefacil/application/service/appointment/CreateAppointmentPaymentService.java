@@ -36,6 +36,8 @@ public class CreateAppointmentPaymentService implements CreateAppointmentPayment
 
     @Transactional
     public PaymentResponseDTO execute(String appointmentId, String patientUserId, BigDecimal amount) {
+        mpConfig.requireAppointmentPaymentsEnabled();
+
         var patientProfile = patientProfileRepository.findByUserId(patientUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("PatientProfile", patientUserId));
 
