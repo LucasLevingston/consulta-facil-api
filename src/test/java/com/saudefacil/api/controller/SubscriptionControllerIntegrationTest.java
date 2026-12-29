@@ -166,6 +166,12 @@ class SubscriptionControllerIntegrationTest {
     }
 
     @Test
+    void testListPlansIsPublic() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/subscriptions/plans"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void testWebhookIgnoresUnknownEventType() throws Exception {
         Map<String, Object> payload = Map.of("type", "unknown_event", "data", Map.of("id", "x"));
 
