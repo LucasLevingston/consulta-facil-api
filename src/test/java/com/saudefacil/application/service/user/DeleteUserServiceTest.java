@@ -10,6 +10,8 @@ import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
 import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
 import com.saudefacil.domain.port.out.whatsapp.WhatsAppConversationRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
+import com.saudefacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
+import com.saudefacil.domain.port.out.prescription.PrescriptionRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,6 +35,8 @@ class DeleteUserServiceTest {
     @Mock MagicLinkTokenRepositoryPort magicLinkTokens;
     @Mock StoragePort storage;
     @Mock ProcedureRequestRepositoryPort procedureRequests;
+    @Mock ExamRequestRepositoryPort examRequests;
+    @Mock PrescriptionRepositoryPort prescriptions;
     @Mock WhatsAppConversationRepositoryPort whatsAppConversations;
 
     DeleteUserService service;
@@ -41,7 +45,8 @@ class DeleteUserServiceTest {
     void setUp() {
         service = new DeleteUserService(userRepository,
                 new AccountCloser(refreshTokens, passwordResetTokens, magicLinkTokens, storage,
-                        procedureRequests, whatsAppConversations));
+                        new ClinicalRecordsChecker(examRequests, prescriptions, procedureRequests),
+                        whatsAppConversations));
     }
 
     @Test
