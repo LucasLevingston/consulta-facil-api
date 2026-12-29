@@ -5,8 +5,8 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: consulta-facil
-  namespace: consulta-facil
+  name: saude-facil
+  namespace: saude-facil
   annotations:
     nginx.ingress.kubernetes.io/proxy-body-size: "10m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
@@ -18,10 +18,10 @@ spec:
   # Uncomment and fill in for TLS:
   # tls:
   #   - hosts:
-  #       - consulta-facil.com
-  #     secretName: consulta-facil-tls
+  #       - app.example.com
+  #     secretName: saude-facil-tls
   rules:
-    - host: consulta-facil.com
+    - host: app.example.com
       http:
         paths:
           # API — all /v1/* traffic routes to the Spring Boot service
