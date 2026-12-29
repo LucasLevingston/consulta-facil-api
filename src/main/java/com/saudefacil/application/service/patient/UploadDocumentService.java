@@ -1,5 +1,7 @@
 package com.saudefacil.application.service.patient;
 
+import com.saudefacil.core.security.FileContentValidator;
+import com.saudefacil.domain.enums.UploadFileType;
 import com.saudefacil.api.dto.patient.PatientDocumentResponseDTO;
 import com.saudefacil.application.port.in.patient.UploadDocumentUseCase;
 import com.saudefacil.core.exception.ServiceUnavailableException;
@@ -23,6 +25,7 @@ public class UploadDocumentService implements UploadDocumentUseCase {
     private final PatientDocumentRepositoryPort documentRepository;
     private final StoragePort storagePort;
     private final PatientDocumentMapper mapper;
+    private final FileContentValidator fileValidator;
 
     @Override
     @Transactional
@@ -31,8 +34,9 @@ public class UploadDocumentService implements UploadDocumentUseCase {
         PatientProfile profile = profileFinder.findOrThrow(userId);
         String fileUrl;
         try {
-            fileUrl = storagePort.upload(file.getBytes(), file.getOriginalFilename(),
-                    file.getContentType(), "patient-documents");
+            byte[] content = file.getBytes();
+            UploadFileType type = fileValidator.requireClinicalFile(content);
+            fileUrl = storagePort.upload(content, type.storageName(), type.contentType(), "patient-documents");
         } catch (IOException e) {
             throw new RuntimeException("Failed to upload document", e);
         }
