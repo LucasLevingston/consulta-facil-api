@@ -186,4 +186,11 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             GROUP BY u.id, u.name
             """)
     List<PatientSummary> summarizeByPatientUserIds(@Param("userIds") List<String> userIds);
+
+    @Query("SELECT COUNT(a) > 0 FROM Appointment a "
+            + "WHERE (a.patient.user.id = :userId OR a.professional.user.id = :userId) "
+            + "AND (a.scheduledAt >= :since OR a.status IN :openStatuses)")
+    boolean existsOpenOrRecentForUser(@Param("userId") String userId,
+                                      @Param("since") LocalDateTime since,
+                                      @Param("openStatuses") List<AppointmentStatus> openStatuses);
 }
