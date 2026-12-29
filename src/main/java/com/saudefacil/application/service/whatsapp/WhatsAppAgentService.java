@@ -50,7 +50,12 @@ public class WhatsAppAgentService implements WhatsAppWebhookUseCase {
 
         // A number shared by several accounts does not identify anyone.
         List<User> owners = userRepository.findByPhoneIn(PhoneNumberUtils.storedForms(phone));
-        String userId = owners.size() == 1 ? owners.get(0).getId() : null;
+        List<User> active = owners.stream().filter(u -> u.getDeletedAt() == null).toList();
+        // A number known only from closed accounts may have a new holder: its history is kept, unread.
+        if (active.isEmpty() && !owners.isEmpty()) {
+            return "Não há uma conta ativa para este número.";
+        }
+        String userId = active.size() == 1 ? active.get(0).getId() : null;
         WhatsAppConversation conversation = conversationRepository.findByPhoneNumber(phone)
                 .orElseGet(() -> WhatsAppConversation.builder().phoneNumber(phone).build());
 

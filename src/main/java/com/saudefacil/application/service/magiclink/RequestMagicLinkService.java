@@ -35,7 +35,8 @@ public class RequestMagicLinkService implements RequestMagicLinkUseCase {
     @Override
     @Transactional
     public void execute(String email) {
-        Optional<User> userOpt = userRepository.findByEmail(email);
+        Optional<User> userOpt = userRepository.findByEmail(email)
+                .filter(u -> u.getDeletedAt() == null);
         if (userOpt.isEmpty()) {
             // don't reveal whether email exists
             log.debug("[MagicLink] Requested for unknown email: {}", PiiMask.maskEmail(email));

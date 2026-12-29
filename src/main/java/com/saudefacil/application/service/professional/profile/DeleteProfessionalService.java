@@ -29,7 +29,9 @@ public class DeleteProfessionalService implements DeleteProfessionalUseCase {
         ProfessionalProfile profile = findById(professionalId);
         profile.getUser().promote(UserRole.PATIENT);
         userRepository.save(profile.getUser());
-        professionalProfileRepository.delete(profile);
+        // Appointments, clinical records and the rest of the profile hang from it: it is only hidden.
+        profile.withdrawFromSearch();
+        professionalProfileRepository.save(profile);
     }
 
     private ProfessionalProfile findById(String professionalId) {
