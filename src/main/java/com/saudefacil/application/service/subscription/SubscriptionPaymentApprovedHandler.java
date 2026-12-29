@@ -61,6 +61,16 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
                 .map(u -> Subscription.builder().user(u).planId(planId).build()).orElse(null));
         if (subscription == null) return;
 
+        BigDecimal charged = payment.getTransactionAmount() != null ? payment.getTransactionAmount() : plan.getPrice();
+        // A charge that was already in flight when the account was closed is recorded, so it can be
+        // refunded, but it does not reopen the subscription.
+        if (subscription.getUser().getDeletedAt() != null) {
+            paymentRecorder.recordPayment(subscription.getId(), paymentId, charged, "CREDIT_CARD");
+            log.warn("[Subscription] Payment {} received for closed account userId={}, review for refund",
+                    paymentId, userId);
+            return;
+        }
+
         LocalDateTime newExpiry = nextExpiry(subscription, plan);
 
         subscription.setPlanId(planId);
@@ -72,7 +82,6 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
         log.info("[Subscription] Renewed for userId={} plan={} expiresAt={}", userId, planId, newExpiry);
 
         // The only place a subscription charge is recorded; the charged amount already carries any coupon.
-        BigDecimal charged = payment.getTransactionAmount() != null ? payment.getTransactionAmount() : plan.getPrice();
         paymentRecorder.recordPayment(subscription.getId(), paymentId, charged, "CREDIT_CARD");
         renewalNotifier.sendRenewalEmail(subscription.getUser(), plan, newExpiry);
     }
