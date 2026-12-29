@@ -4,6 +4,7 @@ import com.saudefacil.api.dto.user.AppointmentSummaryDTO;
 import com.saudefacil.api.dto.user.UserDataExportDTO;
 import com.saudefacil.application.port.in.user.ExportUserDataUseCase;
 import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.domain.entity.Address;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.User;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +28,9 @@ public class ExportUserDataService implements ExportUserDataUseCase {
     private final UserRepositoryPort userRepository;
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final AppointmentRepositoryPort appointmentRepository;
+    private final HealthDataExporter healthData;
+    private final MessagesExporter messages;
+    private final PaymentsExporter payments;
 
     @Override
     @Transactional
@@ -53,8 +58,26 @@ public class ExportUserDataService implements ExportUserDataUseCase {
                 user.getCreatedAt(),
                 user.getConsentGivenAt(),
                 user.getConsentVersion(),
-                appointmentSummaries
+                appointmentSummaries,
+                user.getBirthDate(),
+                user.getGender() != null ? user.getGender().name() : null,
+                address(user.getAddress()),
+                patientProfileRepository.findByUserId(userId)
+                        .map(profile -> healthData.export(userId, profile))
+                        .orElse(null),
+                messages.export(userId),
+                payments.export(userId)
         );
+    }
+
+    private Map<String, Object> address(Address address) {
+        if (address == null) {
+            return null;
+        }
+        return ExportRowUtils.row(
+                "zipCode", address.getZipCode(), "street", address.getStreet(), "number", address.getNumber(),
+                "district", address.getDistrict(), "city", address.getCity(), "state", address.getState(),
+                "country", address.getCountry());
     }
 
     private List<AppointmentSummaryDTO> buildAppointmentSummaries(String userId) {
