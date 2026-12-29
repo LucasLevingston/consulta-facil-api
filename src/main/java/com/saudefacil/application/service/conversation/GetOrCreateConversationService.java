@@ -1,0 +1,47 @@
+package com.saudefacil.application.service.conversation;
+
+import com.saudefacil.api.dto.messaging.ConversationResponseDTO;
+import com.saudefacil.application.port.in.conversation.GetOrCreateConversationUseCase;
+import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.domain.entity.Conversation;
+import com.saudefacil.domain.entity.User;
+import com.saudefacil.domain.enums.UserRole;
+import com.saudefacil.domain.port.out.conversation.ConversationRepositoryPort;
+import com.saudefacil.domain.port.out.user.UserRepositoryPort;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@RequiredArgsConstructor
+public class GetOrCreateConversationService implements GetOrCreateConversationUseCase {
+
+    private final ConversationRepositoryPort conversationRepository;
+    private final UserRepositoryPort userRepository;
+    private final ConversationMapper mapper;
+
+    @Override
+    @Transactional
+    public ConversationResponseDTO execute(String requesterId, String professionalId) {
+        User requester = findUser(requesterId);
+        User professional = findUser(professionalId);
+
+        if (professional.getRole() != UserRole.PROFESSIONAL) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Target user is not a professional");
+        }
+
+        Conversation conversation = conversationRepository
+                .findByPatientIdAndProfessionalId(requesterId, professionalId)
+                .orElseGet(() -> conversationRepository.save(
+                        Conversation.builder().patient(requester).professional(professional).build()));
+
+        return mapper.toConversationDTO(conversation, requesterId);
+    }
+
+    private User findUser(String id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+    }
+}

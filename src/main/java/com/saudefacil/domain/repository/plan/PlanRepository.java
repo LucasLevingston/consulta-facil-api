@@ -1,0 +1,15 @@
+package com.saudefacil.domain.repository.plan;
+
+import com.saudefacil.domain.entity.Plan;
+import com.saudefacil.domain.enums.PlanStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface PlanRepository extends JpaRepository<Plan, String> {
+
+    Optional<Plan> findBySlug(String slug);
+
+    List<Plan> findAllByStatusOrderByDisplayOrderAsc(PlanStatus status);
+}
