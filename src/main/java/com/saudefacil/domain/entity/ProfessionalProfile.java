@@ -160,6 +160,11 @@ public class ProfessionalProfile {
         this.status = ProfessionalProfileStatus.REJECTED;
     }
 
+    /** Takes a closed account off search. Nothing registered in the profile is removed. */
+    public void withdrawFromSearch() {
+        this.status = ProfessionalProfileStatus.REJECTED;
+    }
+
     public void updateConsultationPrice(java.math.BigDecimal price) {
         this.consultationPrice = price;
     }
