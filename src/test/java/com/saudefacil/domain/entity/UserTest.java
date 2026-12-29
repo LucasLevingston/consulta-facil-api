@@ -28,6 +28,15 @@ class UserTest {
         assertThat(user.getLockedUntil()).isAfter(LocalDateTime.now());
     }
 
+    @Test void recordFailedLogin_afterLockExpired_startsNewCount() {
+        for (int i = 0; i < 5; i++) user.recordFailedLogin(5, 15);
+        user.setLockedUntil(LocalDateTime.now().minusMinutes(1));
+        user.recordFailedLogin(5, 15);
+        assertThat(user.getFailedLoginAttempts()).isEqualTo(1);
+        assertThat(user.getLockedUntil()).isNull();
+        assertThat(user.isCurrentlyLocked()).isFalse();
+    }
+
     @Test void resetLoginAttempts_clearsCountAndLock() {
         user.recordFailedLogin(5, 15);
         user.resetLoginAttempts();
