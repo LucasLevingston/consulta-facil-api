@@ -116,6 +116,10 @@ public class User {
     // --- Domain behaviour methods ---
 
     public void recordFailedLogin(int maxAttempts, int lockoutMinutes) {
+        // A lock that already ended starts a new count: one wrong password must not lock the account again.
+        if (this.lockedUntil != null && !isCurrentlyLocked()) {
+            resetLoginAttempts();
+        }
         this.failedLoginAttempts++;
         if (this.failedLoginAttempts >= maxAttempts) {
             this.lockedUntil = LocalDateTime.now().plusMinutes(lockoutMinutes);
