@@ -66,7 +66,7 @@ public class HealthDataExporter {
     }
 
     private List<Map<String, Object>> anamneses(String profileId) {
-        return appointments.findByPatientId(profileId, Pageable.unpaged()).getContent().stream()
+        return appointments.findByPatientIdIncludingArchived(profileId).stream()
                 .map(Appointment::getId)
                 .map(id -> medicalHistories.findByAppointmentId(id).orElse(null))
                 .filter(Objects::nonNull)

@@ -104,6 +104,16 @@ class SubscriptionPreapprovalWebhookPlanChangeTest {
     }
 
     @Test
+    void cancellationNoticeForAClosedAccount_keepsItsRecords() {
+        Subscription sub = changingPlan();
+        sub.setUser(User.builder().id("u-2").deletedAt(LocalDateTime.now()).build());
+
+        receive("pa-new", "cancelled");
+
+        assertThat(sub.getPendingCheckout()).isNotNull();
+    }
+
+    @Test
     void abandonedFirstCheckout_cancelsThePendingSubscription() {
         Subscription sub = changingPlan();
         sub.setStatus(SubscriptionStatus.PENDING);
@@ -129,5 +139,66 @@ class SubscriptionPreapprovalWebhookPlanChangeTest {
 
         receive("pa-paid", "authorized");
         assertThat(sub.isCancelAtPeriodEnd()).isFalse();
+    }
+
+    private Subscription resubscribing(LocalDateTime expiresAt) {
+        Subscription sub = Subscription.builder()
+                .id("sub-10").user(user).planId("monthly")
+                .mpPreapprovalId("pa-old").mpPaymentId("123456")
+                .status(SubscriptionStatus.ACTIVE)
+                .cancelAtPeriodEnd(true)
+                .expiresAt(expiresAt)
+                .pendingCheckout(PendingCheckout.builder().planId("monthly").preapprovalId("pa-new").build())
+                .build();
+        when(subscriptionRepository.findByPendingPreapprovalId("pa-new")).thenReturn(Optional.of(sub));
+        when(planRepository.findBySlug("monthly")).thenReturn(Optional.of(plan));
+        return sub;
+    }
+
+    @Test
+    void resubscribingTheSamePlan_keepsTheDaysAlreadyPaid() {
+        LocalDateTime paidUntil = LocalDateTime.now().plusDays(45);
+        Subscription sub = resubscribing(paidUntil);
+
+        receive("pa-new", "authorized");
+
+        assertThat(sub.getExpiresAt()).isEqualTo(paidUntil);
+        // Not marked as "first charge to come": the new charge adds a period to the current one.
+        assertThat(sub.getMpPaymentId()).isEqualTo("123456");
+        assertThat(sub.getMpPreapprovalId()).isEqualTo("pa-new");
+        assertThat(sub.isCancelAtPeriodEnd()).isFalse();
+    }
+
+    @Test
+    void resubscribingAfterThePeriodEnded_startsANewPeriod() {
+        Subscription sub = resubscribing(LocalDateTime.now().minusDays(1));
+
+        receive("pa-new", "authorized");
+
+        assertThat(sub.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
+        assertThat(sub.getMpPaymentId()).isEqualTo("pa-new");
+    }
+
+    @Test
+    void canceledSpelledAsInTheApiReference_abandonsTheCheckout() {
+        Subscription sub = changingPlan();
+
+        receive("pa-new", "canceled");
+
+        assertThat(sub.getPendingCheckout()).isNull();
+        assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    @Test
+    void resubscribingBeforeAnyCharge_doesNotStackAnUnpaidPeriod() {
+        Subscription sub = resubscribing(LocalDateTime.now().plusDays(20));
+        sub.setMpPaymentId("pa-old");
+
+        receive("pa-new", "authorized");
+
+        // Still marked as "first charge to come": that charge pays for this period.
+        assertThat(sub.getMpPaymentId()).isEqualTo("pa-new");
+        assertThat(sub.getExpiresAt()).isBetween(
+                LocalDateTime.now().plusDays(29), LocalDateTime.now().plusDays(31));
     }
 }

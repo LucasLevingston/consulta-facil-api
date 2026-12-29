@@ -41,6 +41,11 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     }
 
     @Override
+    public Optional<User> findWalkInRecordByCpf(String cpf) {
+        return userRepository.findFirstByWalkInCpfAndPasswordIsNullAndGoogleIdIsNullOrderByCreatedAt(cpf);
+    }
+
+    @Override
     public boolean existsByEmail(String email) {
         return userRepository.existsByEmail(email);
     }

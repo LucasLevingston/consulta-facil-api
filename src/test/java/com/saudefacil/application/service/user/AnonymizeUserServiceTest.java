@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 class AnonymizeUserServiceTest {
 
     @Mock UserRepositoryPort userRepository;
+    @Mock com.saudefacil.application.service.subscription.SubscriptionAccountCloser subscriptionCloser;
     @Mock RefreshTokenRepositoryPort refreshTokens;
     @Mock PasswordResetTokenRepositoryPort passwordResetTokens;
     @Mock MagicLinkTokenRepositoryPort magicLinkTokens;
@@ -46,7 +47,7 @@ class AnonymizeUserServiceTest {
         service = new AnonymizeUserService(userRepository,
                 new AccountCloser(refreshTokens, passwordResetTokens, magicLinkTokens, storage,
                         new ClinicalRecordsChecker(examRequests, prescriptions, procedureRequests),
-                        whatsAppConversations));
+                        whatsAppConversations), subscriptionCloser);
     }
 
     private User buildUser() {
@@ -124,5 +125,15 @@ class AnonymizeUserServiceTest {
 
         assertThatThrownBy(() -> service.execute("unknown"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void closingTheAccount_endsItsSubscription() {
+        User user = User.builder().id("u-9").name("Ana").email("ana@email.com").role(UserRole.PROFESSIONAL).build();
+        when(userRepository.findById("u-9")).thenReturn(Optional.of(user));
+
+        service.execute("u-9");
+
+        verify(subscriptionCloser).close("u-9");
     }
 }

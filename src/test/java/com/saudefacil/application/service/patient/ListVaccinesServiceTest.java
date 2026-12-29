@@ -53,7 +53,7 @@ class ListVaccinesServiceTest {
     @Test
     void execute_noVaccines_returnsEmptyList() {
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
-        when(vaccineRepository.findByPatientProfileId("pat-1")).thenReturn(List.of());
+        when(vaccineRepository.findActiveByPatientProfileId("pat-1")).thenReturn(List.of());
 
         List<PatientVaccineDTO> result = service.execute("user-1");
 
@@ -79,7 +79,7 @@ class ListVaccinesServiceTest {
                 .build();
 
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
-        when(vaccineRepository.findByPatientProfileId("pat-1")).thenReturn(List.of(v1, v2));
+        when(vaccineRepository.findActiveByPatientProfileId("pat-1")).thenReturn(List.of(v1, v2));
 
         List<PatientVaccineDTO> result = service.execute("user-1");
 
@@ -100,7 +100,7 @@ class ListVaccinesServiceTest {
                 .build();
 
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
-        when(vaccineRepository.findByPatientProfileId("pat-1")).thenReturn(List.of(v));
+        when(vaccineRepository.findActiveByPatientProfileId("pat-1")).thenReturn(List.of(v));
 
         List<PatientVaccineDTO> result = service.execute("user-1");
 

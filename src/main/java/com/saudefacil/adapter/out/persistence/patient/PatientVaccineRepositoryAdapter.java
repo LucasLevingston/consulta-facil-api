@@ -26,12 +26,12 @@ public class PatientVaccineRepositoryAdapter implements PatientVaccineRepository
     }
 
     @Override
-    public Optional<PatientVaccine> findById(String id) {
-        return patientVaccineRepository.findById(id);
+    public List<PatientVaccine> findActiveByPatientProfileId(String patientProfileId) {
+        return patientVaccineRepository.findByPatientProfileIdAndArchivedAtIsNull(patientProfileId);
     }
 
     @Override
-    public void delete(PatientVaccine vaccine) {
-        patientVaccineRepository.delete(vaccine);
+    public Optional<PatientVaccine> findById(String id) {
+        return patientVaccineRepository.findById(id).filter(found -> !found.isArchived());
     }
 }

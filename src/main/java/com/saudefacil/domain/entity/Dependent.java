@@ -51,4 +51,16 @@ public class Dependent {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    /** Set when the holder removes it from the screens; the row is kept (Lei 13.787/2018). */
+    @Column(name = "archived_at")
+    private LocalDateTime archivedAt;
+
+    public void archive(LocalDateTime now) {
+        this.archivedAt = now;
+    }
+
+    public boolean isArchived() {
+        return archivedAt != null;
+    }
 }

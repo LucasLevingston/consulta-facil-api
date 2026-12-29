@@ -45,7 +45,8 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
     }
 
     private void apply(Subscription sub, String preapprovalId, String status) {
-        if ("cancelled".equals(status) || "paused".equals(status)) {
+        // The API reference spells it "canceled"; "cancelled" is also sent.
+        if ("cancelled".equals(status) || "canceled".equals(status) || "paused".equals(status)) {
             stop(sub, preapprovalId);
         } else if ("authorized".equals(status)) {
             authorize(sub, preapprovalId);
@@ -53,6 +54,8 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
     }
 
     private void stop(Subscription sub, String preapprovalId) {
+        // A closed account was already stopped, and its records stay as they are.
+        if (sub.getUser().getDeletedAt() != null) return;
         if (sub.isAwaitingAuthorization(preapprovalId)) {
             sub.setPendingCheckout(null);
             if (sub.getStatus() == SubscriptionStatus.PENDING) {
@@ -74,26 +77,43 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
             if (!preapprovalId.equals(sub.getMpPreapprovalId())) {
                 preapprovalCanceller.cancel(sub.getMpPreapprovalId());
             }
+            boolean keepsPeriod = hasPaidPeriodOfPendingPlan(sub);
             sub.promotePendingCheckout();
-            activate(sub, preapprovalId);
+            activate(sub, preapprovalId, keepsPeriod);
         } else if (sub.getStatus() == SubscriptionStatus.PENDING && sub.getPendingCheckout() == null) {
-            activate(sub, preapprovalId);
+            activate(sub, preapprovalId, false);
         } else if (sub.getStatus() == SubscriptionStatus.ACTIVE && sub.isCancelAtPeriodEnd()) {
             sub.setCancelAtPeriodEnd(false);
             subscriptionRepository.save(sub);
         }
     }
 
-    private void activate(Subscription sub, String preapprovalId) {
+    private boolean hasPaidPeriodOfPendingPlan(Subscription sub) {
+        // While the first charge is still to come, the current period was granted, not paid.
+        boolean awaitingFirstCharge = sub.getMpPreapprovalId() != null
+                && sub.getMpPreapprovalId().equals(sub.getMpPaymentId());
+        return !awaitingFirstCharge
+                && sub.getStatus() == SubscriptionStatus.ACTIVE
+                && sub.getPendingCheckout().getPlanId().equals(sub.getPlanId())
+                && sub.getExpiresAt() != null
+                && sub.getExpiresAt().isAfter(LocalDateTime.now());
+    }
+
+    /** keepsPeriod: the same plan still has time left, so the coming charge adds a period on top of it. */
+    private void activate(Subscription sub, String preapprovalId, boolean keepsPeriod) {
         Plan plan = planRepository.findBySlug(sub.getPlanId()).orElse(null);
         sub.setStatus(SubscriptionStatus.ACTIVE);
         sub.setCancelAtPeriodEnd(false);
         sub.setTrialEndsAt(null);
-        // Marks that the first charge is still to come, so it does not add a second period.
-        sub.setMpPaymentId(preapprovalId);
         if (plan != null) {
             sub.setPlan(plan.subscriptionPlan());
-            sub.setExpiresAt(LocalDateTime.now().plusDays(plan.durationDays()));
+        }
+        if (!keepsPeriod) {
+            // Marks that the first charge is still to come, so it does not add a second period.
+            sub.setMpPaymentId(preapprovalId);
+            if (plan != null) {
+                sub.setExpiresAt(LocalDateTime.now().plusDays(plan.durationDays()));
+            }
         }
         subscriptionRepository.save(sub);
         log.info("[Subscription] Preapproval {} authorized for userId={}", preapprovalId, sub.getUser().getId());

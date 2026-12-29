@@ -13,7 +13,6 @@ import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.saudefacil.domain.port.out.patient.PatientProfileRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -84,8 +83,7 @@ public class ExportUserDataService implements ExportUserDataUseCase {
         return patientProfileRepository.findByUserId(userId)
                 .map(PatientProfile::getId)
                 .map(patientId -> appointmentRepository
-                        .findByPatientId(patientId, Pageable.unpaged())
-                        .getContent()
+                        .findByPatientIdIncludingArchived(patientId)
                         .stream()
                         .map(this::toSummary)
                         .toList())

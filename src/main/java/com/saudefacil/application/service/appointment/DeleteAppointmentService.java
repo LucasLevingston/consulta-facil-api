@@ -7,6 +7,7 @@ import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -18,6 +19,7 @@ public class DeleteAppointmentService implements DeleteAppointmentUseCase {
     public void delete(String appointmentId) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", appointmentId));
-        appointmentRepository.delete(appointment);
+        appointment.archive(LocalDateTime.now());
+        appointmentRepository.save(appointment);
     }
 }

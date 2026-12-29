@@ -24,7 +24,7 @@ public class ListDocumentsService implements ListDocumentsUseCase {
     @Transactional(readOnly = true)
     public List<PatientDocumentResponseDTO> execute(String userId) {
         PatientProfile profile = profileFinder.findOrThrow(userId);
-        return documentRepository.findByPatientProfileId(profile.getId())
+        return documentRepository.findActiveByPatientProfileId(profile.getId())
                 .stream().map(d -> mapper.toDTO(d, storagePort.resolveUrl(d.getFileUrl()))).toList();
     }
 }

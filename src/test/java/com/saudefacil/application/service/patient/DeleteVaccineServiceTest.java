@@ -14,7 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,6 +36,20 @@ class DeleteVaccineServiceTest {
     private PatientProfile profile(String profileId, String userId) {
         User user = User.builder().id(userId).build();
         return PatientProfile.builder().id(profileId).user(user).build();
+    }
+
+    @Test
+    void deleteVaccine_owner_archivesAndKeepsRow() {
+        PatientProfile owner = profile("pat-1", "user-1");
+        PatientVaccine vaccine = PatientVaccine.builder()
+                .id("vac-1").vaccineName("Flu").patientProfile(owner).build();
+        when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(owner));
+        when(vaccineRepository.findById("vac-1")).thenReturn(Optional.of(vaccine));
+
+        service.execute("user-1", "vac-1");
+
+        assertThat(vaccine.getArchivedAt()).isNotNull();
+        verify(vaccineRepository).save(vaccine);
     }
 
     @Test
