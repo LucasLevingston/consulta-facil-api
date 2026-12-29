@@ -16,6 +16,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @Service
 @RequiredArgsConstructor
 public class RegisterUserService implements RegisterUserUseCase {
@@ -48,6 +50,13 @@ public class RegisterUserService implements RegisterUserUseCase {
                 .imageUrl(dto.getImageUrl())
                 .role(UserRole.PATIENT)
                 .build();
+
+        // Consent is recorded only when the client says which text was accepted.
+        String termsVersion = dto.getAcceptedTermsVersion();
+        if (termsVersion != null && !termsVersion.isBlank()) {
+            user.setConsentGivenAt(LocalDateTime.now());
+            user.setConsentVersion(termsVersion);
+        }
 
         User savedUser = userRepository.save(user);
         patientProfileRepository.save(PatientProfile.builder().user(savedUser).build());

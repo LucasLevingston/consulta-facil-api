@@ -15,13 +15,14 @@ public class GoogleOAuthRedirectService implements GoogleOAuthRedirectUseCase {
     private final GoogleOAuthProperties googleProps;
 
     @Override
-    public String buildAuthorizationUrl() {
+    public String buildAuthorizationUrl(String state) {
         return UriComponentsBuilder.fromUriString(GOOGLE_AUTH_URL)
                 .queryParam("client_id", googleProps.getClientId())
                 .queryParam("redirect_uri", googleProps.getRedirectUri())
                 .queryParam("response_type", "code")
                 .queryParam("scope", "openid email profile")
                 .queryParam("access_type", "online")
+                .queryParam("state", state)
                 .toUriString();
     }
 }

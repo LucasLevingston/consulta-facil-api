@@ -1,5 +1,6 @@
 package com.saudefacil.api.controller;
 
+import com.saudefacil.core.util.PiiMask;
 import com.saudefacil.application.port.in.whatsapp.WhatsAppWebhookUseCase;
 import com.saudefacil.core.security.TwilioWebhookValidator;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,7 +39,7 @@ public class WhatsAppWebhookController {
 
         twilioWebhookValidator.validate(resolveRequestUrl(request), allParams, twilioSignature);
 
-        log.info("[WhatsAppWebhook] Message from {} — body length {}", from, body.length());
+        log.info("[WhatsAppWebhook] Message from {} — body length {}", PiiMask.maskPhone(from), body.length());
         String reply = whatsAppWebhook.processMessage(from, body);
         return twiml(reply);
     }
