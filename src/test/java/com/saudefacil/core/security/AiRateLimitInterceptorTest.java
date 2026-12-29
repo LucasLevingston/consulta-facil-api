@@ -18,6 +18,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +51,16 @@ class AiRateLimitInterceptorTest {
         when(values.increment("rate_limit:ai:u-1")).thenReturn(2L);
 
         assertThat(interceptor.preHandle(request, response, this)).isTrue();
+    }
+
+    @Test
+    void keyRecreatedByTheIncrement_getsAnExpiry() {
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.increment("rate_limit:ai:u-1")).thenReturn(1L);
+
+        interceptor.preHandle(request, response, this);
+
+        verify(redis).expire("rate_limit:ai:u-1", java.time.Duration.ofMinutes(1));
     }
 
     @Test

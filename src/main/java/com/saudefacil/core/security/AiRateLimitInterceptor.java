@@ -50,6 +50,10 @@ public class AiRateLimitInterceptor implements HandlerInterceptor {
         try {
             redis.opsForValue().setIfAbsent(key, "0", WINDOW);
             Long count = redis.opsForValue().increment(key);
+            // The key may expire between the two calls above; the increment then recreates it without a TTL.
+            if (count != null && count == 1) {
+                redis.expire(key, WINDOW);
+            }
             return count == null ? 0 : count;
         } catch (Exception e) {
             // Fail open, as the authentication rate limit does.
