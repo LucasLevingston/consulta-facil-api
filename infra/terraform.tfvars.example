@@ -7,7 +7,7 @@ environment = "prod"
 app_name    = "consulta-facil"
 
 # ─── Domain (optional — leave empty for HTTP-only) ───────────────────────────
-domain_name         = ""   # e.g. "consulta-facil.com"
+domain_name         = ""   # e.g. "app.example.com"
 acm_certificate_arn = ""   # e.g. "arn:aws:acm:us-east-1:123456789:certificate/abc..."
 
 # ─── Secrets ─────────────────────────────────────────────────────────────────

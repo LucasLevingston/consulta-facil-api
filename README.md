@@ -1,6 +1,6 @@
-# Consulta Fácil — API
+# Saúde Fácil — API
 
-API RESTful para gerenciamento de consultas médicas. Multi-role, filas de espera, pagamentos, notificações assíncronas, telemedicina e IA conversacional via WhatsApp.
+API RESTful para gerenciamento de consultas e atendimentos de saúde (medicina, psicologia, nutrição, fisioterapia, odontologia e outras áreas). Multi-role, filas de espera, pagamentos, notificações assíncronas, telemedicina e IA conversacional via WhatsApp.
 
 ## Stack
 
@@ -75,7 +75,7 @@ AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
 AWS_REGION=us-east-1
 AWS_S3_BUCKET=consulta-facil-images
-AWS_SES_FROM_EMAIL=noreply@consulta-facil.com
+AWS_SES_FROM_EMAIL=noreply@example.com
 
 # MercadoPago
 MERCADOPAGO_ACCESS_TOKEN=
@@ -310,6 +310,18 @@ Deploy automatizado via Terraform + GitHub Actions. Ver `infra/`.
 ## Deploy com Docker
 
 ```bash
-docker build -t consulta-facil-api .
+docker build -t saude-facil-api .
 cd ../web && docker compose up -d
 ```
+
+## Nomes legados (mantidos de propósito)
+
+O produto se chamava "Consulta Fácil". Alguns identificadores continuam com o nome antigo porque há dados ou recursos presos a eles:
+
+| Identificador | Motivo |
+|---|---|
+| Banco `consulta_facil_db` | Citado pela migration aplicada `V1000` e gravado nos volumes do Postgres |
+| Exchanges `consulta-facil`, `consulta-facil.dlx` e fila `consulta-facil.dead-letter` | Filas duráveis já declaradas recusam outro dead-letter exchange |
+| Bucket padrão `consulta-facil-images` | Recurso existente; URLs de arquivos apontam para ele |
+| Terraform (`app_name`, bucket e tabela de estado) e imagens ECR no k8s | Renomear recria ou desconecta recursos |
+| Repositórios `consulta-facil` e `consulta-facil-api` | Ainda não renomeados no GitHub |

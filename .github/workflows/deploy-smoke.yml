@@ -1,0 +1,156 @@
+name: Deploy smoke (VPS)
+
+# Executa o deploy/ como o README manda, com valores fictícios e um S3 local.
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'deploy/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'src/main/resources/**'
+      - '.github/workflows/deploy-smoke.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'deploy/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'src/main/resources/**'
+      - '.github/workflows/deploy-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Compose, HTTPS, backup e restauração
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: consulta-facil-api/deploy
+
+    steps:
+      # Mesma disposição do README: os dois repositórios lado a lado
+      - uses: actions/checkout@v4
+        with:
+          path: consulta-facil-api
+      - uses: actions/checkout@v4
+        with:
+          repository: LucasLevingston/consulta-facil
+          path: consulta-facil
+
+      - name: Lint dos scripts
+        run: shellcheck -x -S warning backup.sh restore.sh
+
+      - name: Subir S3 local (faz o papel do R2)
+        run: |
+          mkdir -p "$RUNNER_TEMP/s3/ci-backup"
+          gateway=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
+          echo "S3_URL=http://$gateway:9000" >> "$GITHUB_ENV"
+          docker run -d --name s3 -p 9000:9000 -v "$RUNNER_TEMP/s3:/data" rclone/rclone:1 \
+            serve s3 /data --addr :9000 --auth-key ci-access-key,ci-secret-key
+
+      - name: Criar .env fictício a partir do .env.example
+        run: |
+          cp .env.example .env && chmod 600 .env
+          set_env() { sed -i "s|^$1=.*|$1=$2|" .env; }
+          set_env DOMAIN localhost
+          set_env POSTGRES_PASSWORD "$(openssl rand -hex 32)"
+          set_env DB_PASSWORD "$(openssl rand -hex 32)"
+          set_env JWT_SECRET "$(openssl rand -hex 32)"
+          set_env AWS_ACCESS_KEY_ID ci-access-key
+          set_env AWS_SECRET_ACCESS_KEY ci-secret-key
+          set_env S3_ENDPOINT "$S3_URL"
+          set_env BACKUP_R2_BUCKET ci-backup
+          set_env BACKUP_R2_ACCESS_KEY_ID ci-access-key
+          set_env BACKUP_R2_SECRET_ACCESS_KEY ci-secret-key
+          set_env SMTP_HOST smtp.invalid
+          set_env SMTP_PASSWORD ci-smtp-password
+
+      - name: Falhar cedo sem as variáveis obrigatórias
+        run: |
+          config() { docker compose -f docker-compose.prod.yml config "$@"; }
+          config -q
+          config | grep -q 'PUBLIC_API_URL: https://localhost/v1'
+          # Pagamento ligado sem o segredo do webhook não pode subir
+          if MERCADOPAGO_ACCESS_TOKEN=TEST-ficticio config -q; then exit 1; fi
+          MERCADOPAGO_ACCESS_TOKEN=TEST-ficticio MERCADOPAGO_WEBHOOK_SECRET=ficticio config -q
+          for name in AWS_S3_BUCKET S3_PUBLIC_BUCKET S3_PUBLIC_BASE_URL S3_ENDPOINT; do
+            if env "$name=" docker compose -f docker-compose.prod.yml config -q; then exit 1; fi
+          done
+
+      - name: Construir as imagens (uma de cada vez)
+        run: |
+          docker compose -f docker-compose.prod.yml build api
+          docker compose -f docker-compose.prod.yml build web
+
+      - name: Subir e esperar ficar saudável
+        run: docker compose -f docker-compose.prod.yml up -d --wait --wait-timeout 420
+
+      - name: Checar API e site por HTTPS
+        run: |
+          docker compose -f docker-compose.prod.yml cp caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/ca.crt"
+          get() { curl -sS --cacert "$RUNNER_TEMP/ca.crt" --retry 30 --retry-delay 2 --retry-all-errors --fail "$@"; }
+          code() { curl -sS --cacert "$RUNNER_TEMP/ca.crt" -o /dev/null -w '%{http_code}' "$@"; }
+
+          get https://localhost/v1/actuator/health | tee /dev/stderr | grep -q '"status":"UP"'
+          [ "$(code https://localhost/v1/actuator/prometheus)" = "404" ]
+          [ "$(code http://localhost/)" = "308" ]
+
+          get https://localhost/ -o "$RUNNER_TEMP/home.html"
+          grep -qi '<html' "$RUNNER_TEMP/home.html"
+          asset=$(grep -oE '/_next/static/[^"]+\.js' "$RUNNER_TEMP/home.html" | head -n 1)
+          [ "$(code "https://localhost$asset")" = "200" ]
+          # A URL da API precisa estar gravada no build do site
+          docker compose -f docker-compose.prod.yml exec -T web grep -rqF 'https://localhost/v1' .next/static
+
+      - name: Criar dado antes do backup
+        run: |
+          curl -sS --fail-with-body --cacert "$RUNNER_TEMP/ca.crt" -H 'Origin: https://localhost' \
+            -H 'Content-Type: application/json' https://localhost/v1/auth/register \
+            -d '{"name":"Antes do Backup","email":"antes@example.com","password":"Ficticia-123456"}'
+
+      - name: Backup (ambiente mínimo, como no cron)
+        run: env -i HOME="$HOME" PATH=/usr/bin:/bin ./backup.sh
+
+      - name: Conferir a cópia no S3
+        run: |
+          file=$(basename "$(ls backups/saude-facil-*.dump)")
+          test -s "$RUNNER_TEMP/s3/ci-backup/postgres/$file"
+          echo "DUMP=$file" >> "$GITHUB_ENV"
+
+      - name: Restaurar numa instalação zerada, baixando do S3
+        run: |
+          curl -sS --fail-with-body --cacert "$RUNNER_TEMP/ca.crt" \
+            -H 'Content-Type: application/json' https://localhost/v1/auth/register \
+            -d '{"name":"Depois do Backup","email":"depois@example.com","password":"Ficticia-123456"}'
+          docker compose -f docker-compose.prod.yml down -v
+          rm -rf backups
+          docker compose -f docker-compose.prod.yml up -d --wait --wait-timeout 420
+          echo RESTAURAR | ./restore.sh "$DUMP"
+          docker compose -f docker-compose.prod.yml up -d --wait --wait-timeout 420
+
+      - name: Conferir o banco restaurado
+        run: |
+          # O volume do Caddy foi recriado: há um certificado novo
+          docker compose -f docker-compose.prod.yml cp caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/ca2.crt"
+          login() {
+            curl -sS --cacert "$RUNNER_TEMP/ca2.crt" --retry 30 --retry-delay 2 --retry-connrefused \
+              -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' https://localhost/v1/auth/login \
+              -d "{\"email\":\"$1\",\"password\":\"Ficticia-123456\"}"
+          }
+          before=$(login antes@example.com)
+          after=$(login depois@example.com)
+          echo "antes=$before depois=$after"
+          [ "$before" = "200" ]
+          case "$after" in 400|401|403|404) ;; *) exit 1 ;; esac
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: |
+          docker compose -f docker-compose.prod.yml ps -a || true
+          docker compose -f docker-compose.prod.yml logs --tail=200 || true
+          docker logs s3 || true
