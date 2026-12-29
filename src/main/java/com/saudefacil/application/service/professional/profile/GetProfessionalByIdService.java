@@ -4,6 +4,7 @@ import com.saudefacil.api.dto.professional.ProfessionalResponseDTO;
 import com.saudefacil.application.port.in.professional.profile.GetProfessionalByIdUseCase;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.ProfessionalProfile;
+import com.saudefacil.domain.enums.ProfessionalProfileStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
@@ -22,8 +23,9 @@ public class GetProfessionalByIdService implements GetProfessionalByIdUseCase {
     public ProfessionalResponseDTO execute(String professionalId) {
         log.debug("Fetching professional by ID: {}", professionalId);
         ProfessionalProfile profile = finder.findWithAllCollections(professionalId);
-        // A closed account keeps its records, but its public page is gone.
-        if (profile.getUser() != null && profile.getUser().getDeletedAt() != null) {
+        // Removed or rejected profiles and closed accounts keep their records, without a public page.
+        if (profile.getStatus() == ProfessionalProfileStatus.REJECTED
+                || (profile.getUser() != null && profile.getUser().getDeletedAt() != null)) {
             throw new ResourceNotFoundException("Professional", professionalId);
         }
         return mapper.toResponseDTO(profile);
