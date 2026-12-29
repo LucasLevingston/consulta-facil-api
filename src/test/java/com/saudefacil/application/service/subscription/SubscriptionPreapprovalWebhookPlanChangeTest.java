@@ -104,6 +104,16 @@ class SubscriptionPreapprovalWebhookPlanChangeTest {
     }
 
     @Test
+    void cancellationNoticeForAClosedAccount_keepsItsRecords() {
+        Subscription sub = changingPlan();
+        sub.setUser(User.builder().id("u-2").deletedAt(LocalDateTime.now()).build());
+
+        receive("pa-new", "cancelled");
+
+        assertThat(sub.getPendingCheckout()).isNotNull();
+    }
+
+    @Test
     void abandonedFirstCheckout_cancelsThePendingSubscription() {
         Subscription sub = changingPlan();
         sub.setStatus(SubscriptionStatus.PENDING);
@@ -129,15 +139,5 @@ class SubscriptionPreapprovalWebhookPlanChangeTest {
 
         receive("pa-paid", "authorized");
         assertThat(sub.isCancelAtPeriodEnd()).isFalse();
-    }
-
-    @Test
-    void cancellationNoticeForAClosedAccount_keepsItsRecords() {
-        Subscription sub = changingPlan();
-        sub.setUser(User.builder().id("u-2").deletedAt(LocalDateTime.now()).build());
-
-        receive("pa-new", "cancelled");
-
-        assertThat(sub.getPendingCheckout()).isNotNull();
     }
 }
