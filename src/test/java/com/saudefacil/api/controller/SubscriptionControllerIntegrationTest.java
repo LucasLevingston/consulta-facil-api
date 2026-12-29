@@ -225,4 +225,17 @@ class SubscriptionControllerIntegrationTest {
                 .content(objectMapper.writeValueAsString(payload)))
                 .andExpect(status().isBadGateway());
     }
+
+    @Test
+    void testWebhookAsksForRetryWhenProcessingFails() throws Exception {
+        org.mockito.Mockito.doThrow(new IllegalStateException("database down"))
+                .when(handlePreapprovalWebhookUseCase).execute("pre-error");
+        Map<String, Object> payload = Map.of("type", "subscription_preapproval",
+                "data", Map.of("id", "pre-error"));
+
+        mockMvc.perform(post("/subscriptions/webhook")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isInternalServerError());
+    }
 }

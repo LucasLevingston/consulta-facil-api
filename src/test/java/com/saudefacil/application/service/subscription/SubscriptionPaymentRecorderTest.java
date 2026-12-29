@@ -15,7 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -76,11 +76,12 @@ class SubscriptionPaymentRecorderTest {
     }
 
     @Test
-    void recordPayment_neverPropagatesFailures() {
+    void recordPayment_propagatesFailuresSoTheRenewalIsRetried() {
         when(subscriptionPaymentRepository.existsByMpPaymentId("mp-2")).thenReturn(false);
         when(taxBreakdownCalculator.calculate(any(), any())).thenThrow(new IllegalStateException("tax config missing"));
 
-        assertThatCode(() -> recorder.recordPayment("sub-1", "mp-2", BigDecimal.TEN, "PIX")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> recorder.recordPayment("sub-1", "mp-2", BigDecimal.TEN, "PIX"))
+                .isInstanceOf(IllegalStateException.class);
         verify(subscriptionPaymentRepository, never()).save(any());
     }
 }

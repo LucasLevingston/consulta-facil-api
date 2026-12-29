@@ -106,7 +106,8 @@ public class SubscriptionController {
             log.error("[SubscriptionWebhook] MercadoPago unavailable, asking for retry: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
         } catch (Exception e) {
-            log.error("[SubscriptionWebhook] Processing error: {}", e.getMessage());
+            log.error("[SubscriptionWebhook] Processing error, asking for retry: {}", e.getMessage());
+            return ResponseEntity.internalServerError().build();
         }
         return ResponseEntity.ok().build();
     }

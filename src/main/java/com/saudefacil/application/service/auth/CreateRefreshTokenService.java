@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.auth;
 
+import com.saudefacil.core.exception.UnauthorizedException;
 import com.saudefacil.domain.entity.RefreshToken;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
@@ -18,6 +19,10 @@ public class CreateRefreshTokenService {
     private final RefreshTokenRepositoryPort refreshTokenRepository;
 
     public RefreshToken createFor(User user) {
+        // Every way of signing in ends here: a closed account keeps its e-mail but never gets a session.
+        if (user.getDeletedAt() != null) {
+            throw new UnauthorizedException("Conta encerrada.");
+        }
         String rawToken = UUID.randomUUID().toString().replace("-", "");
         return refreshTokenRepository.save(RefreshToken.builder()
                 .token(rawToken)
