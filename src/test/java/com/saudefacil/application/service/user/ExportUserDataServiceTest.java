@@ -36,12 +36,16 @@ class ExportUserDataServiceTest {
     @Mock UserRepositoryPort userRepository;
     @Mock PatientProfileRepositoryPort patientProfileRepository;
     @Mock AppointmentRepositoryPort appointmentRepository;
+    @Mock HealthDataExporter healthData;
+    @Mock MessagesExporter messages;
+    @Mock PaymentsExporter payments;
 
     ExportUserDataService service;
 
     @BeforeEach
     void setUp() {
-        service = new ExportUserDataService(userRepository, patientProfileRepository, appointmentRepository);
+        service = new ExportUserDataService(userRepository, patientProfileRepository, appointmentRepository,
+                healthData, messages, payments);
     }
 
     private User buildUser() {
@@ -126,5 +130,8 @@ class ExportUserDataServiceTest {
         assertThat(dto.appointments()).hasSize(1);
         assertThat(dto.appointments().get(0).id()).isEqualTo("a-1");
         assertThat(dto.appointments().get(0).status()).isEqualTo("COMPLETED");
+        verify(healthData).export("u-1", profile);
+        verify(messages).export("u-1");
+        verify(payments).export("u-1");
     }
 }

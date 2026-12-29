@@ -32,12 +32,15 @@ class UploadDocumentServiceTest {
     @Mock PatientDocumentRepositoryPort documentRepository;
     @Mock StoragePort storagePort;
 
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
+
     UploadDocumentService service;
 
     @BeforeEach
     void setUp() {
         service = new UploadDocumentService(
-                new PatientProfileFinder(patientProfileRepository), documentRepository, storagePort, new PatientDocumentMapper());
+                new PatientProfileFinder(patientProfileRepository), documentRepository, storagePort, new PatientDocumentMapper(),
+                new com.saudefacil.core.security.FileContentValidator());
     }
 
     private PatientProfile profile(String profileId, String userId) {
@@ -48,7 +51,7 @@ class UploadDocumentServiceTest {
     @Test
     void uploadDocument_valid_savesToS3AndDb() throws Exception {
         PatientProfile p = profile("pat-1", "user-1");
-        MockMultipartFile file = new MockMultipartFile("file", "rg.jpg", "image/jpeg", "content".getBytes());
+        MockMultipartFile file = new MockMultipartFile("file", "rg.html", "text/html", JPEG);
 
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(p));
         when(storagePort.upload(any(), any(), any(), eq("patient-documents")))
@@ -66,17 +69,28 @@ class UploadDocumentServiceTest {
 
         assertThat(result.id()).isEqualTo("doc-1");
         assertThat(result.documentType()).isEqualTo("RG");
-        verify(storagePort).upload(any(), eq("rg.jpg"), eq("image/jpeg"), eq("patient-documents"));
+        verify(storagePort).upload(any(), eq("upload.jpg"), eq("image/jpeg"), eq("patient-documents"));
     }
 
     @Test
     void uploadDocument_storageDisabled_failsWithoutSaving() {
         when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile("pat-1", "user-1")));
         when(storagePort.upload(any(), any(), any(), eq("patient-documents"))).thenReturn("");
-        MockMultipartFile file = new MockMultipartFile("file", "rg.jpg", "image/jpeg", "content".getBytes());
+        MockMultipartFile file = new MockMultipartFile("file", "rg.html", "text/html", JPEG);
 
         assertThatThrownBy(() -> service.execute("user-1", file, DocumentType.RG, null))
                 .isInstanceOf(ServiceUnavailableException.class);
+        verify(documentRepository, never()).save(any());
+    }
+
+    @Test
+    void uploadDocument_unsupportedContent_isRejectedWithoutStoring() {
+        when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile("pat-1", "user-1")));
+        MockMultipartFile file = new MockMultipartFile("file", "rg.jpg", "image/jpeg", "<svg/>".getBytes());
+
+        assertThatThrownBy(() -> service.execute("user-1", file, DocumentType.RG, null))
+                .isInstanceOf(com.saudefacil.core.exception.BadRequestException.class);
+        verify(storagePort, never()).upload(any(), any(), any(), any());
         verify(documentRepository, never()).save(any());
     }
 }
