@@ -10,6 +10,7 @@ import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.PendingCheckout;
 import com.saudefacil.domain.entity.Plan;
+import com.saudefacil.domain.entity.PlanCredit;
 import com.saudefacil.domain.entity.Subscription;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
@@ -24,7 +25,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 
 @Slf4j
 @Component
@@ -65,13 +68,21 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
             discountApplied = coupon.getDiscountAmount();
         }
 
+        LocalDateTime now = LocalDateTime.now();
+        Subscription subscription = subscriptionRepository.findByUserId(userId)
+                .orElse(Subscription.builder().user(user).build());
+        PlanCredit credit = PlanCredit.of(subscription, finalPrice, plan.durationDays(), now).orElse(null);
+        // With credit left, the new recurring charge only starts when the converted time ends.
+        OffsetDateTime startDate = credit == null ? OffsetDateTime.now().plusSeconds(30)
+                : credit.firstChargeAt(now).atZone(ZoneId.systemDefault()).toOffsetDateTime();
+
         try {
             PreApprovalAutoRecurringCreateRequest autoRecurring = PreApprovalAutoRecurringCreateRequest.builder()
                     .currencyId("BRL")
                     .transactionAmount(finalPrice)
                     .frequency(plan.getFrequency())
                     .frequencyType(plan.getFrequencyType())
-                    .startDate(OffsetDateTime.now().plusSeconds(30))
+                    .startDate(startDate)
                     .build();
 
             PreapprovalCreateRequest request = PreapprovalCreateRequest.builder()
@@ -84,8 +95,6 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
 
             Preapproval preapproval = new PreapprovalClient().create(request);
 
-            Subscription subscription = subscriptionRepository.findByUserId(userId)
-                    .orElse(Subscription.builder().user(user).build());
             abandonPreviousCheckout(subscription);
             subscription.startCheckout(PendingCheckout.builder()
                     .planId(planId)
@@ -94,6 +103,8 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
                     .discountApplied(discountApplied)
                     .referralSlug(referralSlug != null && !referralSlug.isBlank()
                             ? referralSlug.trim().toUpperCase() : null)
+                    .creditAt(credit == null ? null : now)
+                    .firstChargeAt(credit == null ? null : credit.firstChargeAt(now))
                     .build());
             subscriptionRepository.save(subscription);
 

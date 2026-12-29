@@ -79,6 +79,10 @@ public class Plan {
         };
     }
 
+    public BigDecimal priceAfter(BigDecimal discount) {
+        return discount == null ? price : price.subtract(discount);
+    }
+
     public int durationDays() {
         return switch (billingPeriod) {
             case ANNUAL -> 365;

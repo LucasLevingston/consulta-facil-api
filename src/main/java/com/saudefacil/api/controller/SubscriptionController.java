@@ -2,6 +2,7 @@ package com.saudefacil.api.controller;
 
 import com.saudefacil.api.dto.subscription.CheckoutResponseDTO;
 import com.saudefacil.api.dto.subscription.CreateCheckoutDTO;
+import com.saudefacil.api.dto.subscription.PlanCreditPreviewDTO;
 import com.saudefacil.api.dto.subscription.SubscriptionPlanInfoDTO;
 import com.saudefacil.api.dto.subscription.SubscriptionResponseDTO;
 import com.saudefacil.application.port.in.subscription.CancelSubscriptionUseCase;
@@ -10,6 +11,7 @@ import com.saudefacil.application.port.in.subscription.GetMySubscriptionUseCase;
 import com.saudefacil.application.port.in.subscription.HandlePaymentApprovedUseCase;
 import com.saudefacil.application.port.in.subscription.HandlePreapprovalWebhookUseCase;
 import com.saudefacil.application.port.in.subscription.ListSubscriptionPlansUseCase;
+import com.saudefacil.application.port.in.subscription.PreviewPlanCreditUseCase;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.core.security.CustomUserDetails;
 import com.saudefacil.core.security.MercadoPagoWebhookValidator;
@@ -41,6 +43,7 @@ public class SubscriptionController {
     private final MercadoPagoWebhookValidator webhookValidator;
     private final ListSubscriptionPlansUseCase listPlans;
     private final CancelSubscriptionUseCase cancelSubscription;
+    private final PreviewPlanCreditUseCase previewPlanCredit;
 
     @PostMapping("/checkout")
     @SecurityRequirement(name = "bearerAuth")
@@ -59,6 +62,16 @@ public class SubscriptionController {
         return getMySubscription.execute(userDetails.getUserId())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.noContent().build());
+    }
+
+    @GetMapping("/credit")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Preview the credit the current plan leaves for another plan")
+    public ResponseEntity<PlanCreditPreviewDTO> previewCredit(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam String planId,
+            @RequestParam(required = false) String couponCode) {
+        return ResponseEntity.ok(previewPlanCredit.execute(userDetails.getUserId(), planId, couponCode));
     }
 
     @GetMapping("/plans")

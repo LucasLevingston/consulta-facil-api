@@ -3,6 +3,7 @@ package com.saudefacil.application.service.subscription;
 import java.math.BigDecimal;
 import com.saudefacil.application.port.in.subscription.HandlePaymentApprovedUseCase;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
+import com.saudefacil.domain.entity.PaidPeriod;
 import com.saudefacil.domain.entity.Plan;
 import com.saudefacil.domain.entity.Subscription;
 import com.saudefacil.domain.enums.SubscriptionStatus;
@@ -72,6 +73,13 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
         }
 
         LocalDateTime newExpiry = nextExpiry(subscription, plan);
+
+        // The charged amount already carries any coupon. Value not used yet on the previous plan
+        // is added to this charge, so the new paid period starts now and runs to newExpiry.
+        LocalDateTime now = LocalDateTime.now();
+        BigDecimal unused = subscription.getPaidPeriod() == null
+                ? BigDecimal.ZERO : subscription.getPaidPeriod().remainingValue(now);
+        subscription.setPaidPeriod(new PaidPeriod(unused.add(charged), now, newExpiry));
 
         subscription.setPlanId(planId);
         subscription.setPlan(plan.subscriptionPlan());

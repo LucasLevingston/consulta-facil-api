@@ -10,7 +10,9 @@ RUN chmod +x gradlew
 RUN ./gradlew dependencies --no-daemon --quiet 2>/dev/null || true
 
 COPY src/ src/
-RUN ./gradlew bootJar --no-daemon -x test
+# Maven Central answers 429 (Too Many Requests) to bursts from CI runners: retry with backoff.
+# Tests are still skipped only here, as before; the failure of every attempt fails the build.
+RUN for i in 1 2 3 4 5; do ./gradlew bootJar --no-daemon -x test && exit 0; echo "bootJar attempt $i failed, retrying"; sleep $((i * 30)); done; exit 1
 
 # Runtime stage
 FROM eclipse-temurin:17-jre-alpine
