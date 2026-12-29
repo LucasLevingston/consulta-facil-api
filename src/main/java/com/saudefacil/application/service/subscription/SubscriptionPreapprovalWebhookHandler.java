@@ -53,6 +53,8 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
     }
 
     private void stop(Subscription sub, String preapprovalId) {
+        // A closed account was already stopped, and its records stay as they are.
+        if (sub.getUser().getDeletedAt() != null) return;
         if (sub.isAwaitingAuthorization(preapprovalId)) {
             sub.setPendingCheckout(null);
             if (sub.getStatus() == SubscriptionStatus.PENDING) {

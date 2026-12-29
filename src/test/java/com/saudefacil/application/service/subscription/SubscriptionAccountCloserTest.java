@@ -49,7 +49,7 @@ class SubscriptionAccountCloserTest {
         verify(preapprovalCanceller).cancel("pa-current");
         verify(preapprovalCanceller).cancel("pa-pending");
         assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.CANCELLED);
-        assertThat(sub.getPendingCheckout()).isNull();
+        assertThat(sub.getPendingCheckout()).isNotNull();
         verify(subscriptionRepository).save(sub);
     }
 

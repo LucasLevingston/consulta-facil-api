@@ -7,8 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Ends the subscription of an account being closed. A Mercado Pago failure propagates, so the account
- * is never removed while it may still be charged.
+ * Stops the charges of an account being closed, keeping every record, including the unfinished
+ * checkout. A Mercado Pago failure propagates, so the account is never closed while it may be charged.
  */
 @Component
 @RequiredArgsConstructor
@@ -25,7 +25,6 @@ public class SubscriptionAccountCloser {
         preapprovalCanceller.cancel(subscription.getMpPreapprovalId());
         if (subscription.getPendingCheckout() != null) {
             preapprovalCanceller.cancel(subscription.getPendingCheckout().getPreapprovalId());
-            subscription.setPendingCheckout(null);
         }
         subscription.setCancelAtPeriodEnd(true);
         subscription.setStatus(SubscriptionStatus.CANCELLED);

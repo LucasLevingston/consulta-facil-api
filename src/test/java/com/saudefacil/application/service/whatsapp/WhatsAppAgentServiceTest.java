@@ -151,4 +151,17 @@ class WhatsAppAgentServiceTest {
 
         verify(anthropicClient).send(org.mockito.ArgumentMatchers.contains("31/12/2029 22:00"), anyList(), notNull());
     }
+
+    @Test
+    void numberKnownOnlyFromAClosedAccount_neitherReadsNorWritesTheHistory() {
+        var closed = com.saudefacil.domain.entity.User.builder().id("u-1")
+                .deletedAt(java.time.LocalDateTime.now()).build();
+        org.mockito.Mockito.when(userRepository.findByPhoneIn(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(java.util.List.of(closed));
+
+        String reply = service.processMessage("whatsapp:+5583900000000", "oi");
+
+        org.assertj.core.api.Assertions.assertThat(reply).contains("Não há uma conta ativa");
+        org.mockito.Mockito.verifyNoInteractions(conversationRepository, anthropicClient);
+    }
 }
