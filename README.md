@@ -309,9 +309,10 @@ Deploy automatizado via Terraform + GitHub Actions. Ver `infra/`.
 
 ## Deploy com Docker
 
+Produção em VPS: siga [`deploy/README.md`](deploy/README.md) (um `docker compose` com Caddy, API, site, Postgres e Redis). O `compose.yaml` da raiz sobe só o Postgres de desenvolvimento.
+
 ```bash
-docker build -t saude-facil-api .
-cd ../web && docker compose up -d
+docker build -t saude-facil-api .   # só a imagem da API
 ```
 
 ## Nomes legados (mantidos de propósito)
