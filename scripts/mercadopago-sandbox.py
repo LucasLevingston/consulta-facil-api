@@ -86,7 +86,12 @@ def modo_conferir(token, env):
     print(f"start_date: {start}")
     print(f"next_payment_date: {p.get('next_payment_date')}")
     if p.get("status") == "pending":
-        print("ATENÇÃO: assinatura ainda pendente; sem autorização do comprador o teste não prova nada.")
+        fail("INCONCLUSIVO: assinatura ainda pendente; autorize no init_point com o comprador de teste "
+             "e rode conferir de novo")
+    if p.get("status") != "authorized":
+        fail(f"INCONCLUSIVO: assinatura com status {p.get('status')}; crie outra e autorize antes de conferir")
+    if parse_date(start) <= dt.datetime.now(BRT):
+        fail("INCONCLUSIVO: a data de início já passou; crie outra assinatura")
 
     res = call("GET", f"/authorized_payments/search?preapproval_id={pid}", token)
     items = res if isinstance(res, list) else (res.get("results") or res.get("elements") or [])
