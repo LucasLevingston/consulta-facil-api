@@ -1,0 +1,37 @@
+package com.saudefacil.application.service.professional.enrichment;
+import com.saudefacil.application.service.professional.profile.ProfessionalChildOwnershipGuard;
+import com.saudefacil.application.service.professional.profile.ProfessionalProfileByIdFinder;
+import com.saudefacil.application.service.professional.profile.ProfessionalProfileByUserIdFinder;
+import com.saudefacil.application.service.professional.profile.ProfessionalProfileMapper;
+
+import com.saudefacil.api.dto.professional.ProfessionalResponseDTO;
+import com.saudefacil.application.port.in.professional.enrichment.DeleteEducationUseCase;
+import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.domain.entity.ProfessionalEducation;
+import com.saudefacil.domain.entity.ProfessionalProfile;
+import com.saudefacil.domain.port.out.professional.enrichment.ProfessionalEducationRepositoryPort;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class DeleteEducationService implements DeleteEducationUseCase {
+
+    private final ProfessionalProfileByUserIdFinder profileByUserIdFinder;
+    private final ProfessionalProfileByIdFinder profileByIdFinder;
+    private final ProfessionalEducationRepositoryPort educationRepository;
+    private final ProfessionalChildOwnershipGuard ownershipGuard;
+    private final ProfessionalProfileMapper mapper;
+
+    @Override
+    @Transactional
+    public ProfessionalResponseDTO execute(String userId, String educationId) {
+        ProfessionalProfile profile = profileByUserIdFinder.findOrThrow(userId);
+        ProfessionalEducation education = educationRepository.findById(educationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Education", educationId));
+        ownershipGuard.assertOwnedBy(education.getProfessionalProfile().getId(), profile.getId());
+        educationRepository.delete(education);
+        return mapper.toResponseDTO(profileByIdFinder.findOrThrow(profile.getId()));
+    }
+}
