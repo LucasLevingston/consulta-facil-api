@@ -7,6 +7,8 @@ import com.saudefacil.domain.port.out.StoragePort;
 import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
+import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
+import com.saudefacil.domain.port.out.whatsapp.WhatsAppConversationRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,13 +32,16 @@ class AnonymizeUserServiceTest {
     @Mock PasswordResetTokenRepositoryPort passwordResetTokens;
     @Mock MagicLinkTokenRepositoryPort magicLinkTokens;
     @Mock StoragePort storage;
+    @Mock ProcedureRequestRepositoryPort procedureRequests;
+    @Mock WhatsAppConversationRepositoryPort whatsAppConversations;
 
     AnonymizeUserService service;
 
     @BeforeEach
     void setUp() {
         service = new AnonymizeUserService(userRepository,
-                new AccountCloser(refreshTokens, passwordResetTokens, magicLinkTokens, storage));
+                new AccountCloser(refreshTokens, passwordResetTokens, magicLinkTokens, storage,
+                        procedureRequests, whatsAppConversations));
     }
 
     private User buildUser() {
