@@ -116,14 +116,27 @@ class ProfessionalMonthlyAppointmentLimitGuardTest {
     }
 
     @Test
-    void trialUsesTheSubscribedPlanLimit() {
+    void trialUsesTheProPlanLimit() {
         when(subscriptionRepository.findByUserId("pro-user-1")).thenReturn(Optional.of(Subscription.builder()
-                .status(SubscriptionStatus.PENDING).planId("plan-pro")
+                .status(SubscriptionStatus.ACTIVE).planId("free")
                 .trialEndsAt(LocalDateTime.now().plusDays(7)).build()));
-        when(planRepository.findById("plan-pro")).thenReturn(Optional.of(proPlan));
-        appointmentsThisMonth(3, AppointmentStatus.CONFIRMED);
+        when(planRepository.findAll()).thenReturn(List.of(freePlan, proPlan));
+        appointmentsThisMonth(20, AppointmentStatus.CONFIRMED);
 
         assertThatCode(() -> guard.ensureCanCreate(professional, scheduledAt)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void freePlanStoredBySlugStillHasItsLimit() {
+        when(subscriptionRepository.findByUserId("pro-user-1")).thenReturn(Optional.of(Subscription.builder()
+                .status(SubscriptionStatus.ACTIVE).planId("free")
+                .trialEndsAt(LocalDateTime.now().minusDays(1)).build()));
+        when(planRepository.findById("free")).thenReturn(Optional.empty());
+        when(planRepository.findBySlug("free")).thenReturn(Optional.of(freePlan));
+        appointmentsThisMonth(15, AppointmentStatus.CONFIRMED);
+
+        assertThatThrownBy(() -> guard.ensureCanCreate(professional, scheduledAt))
+                .isInstanceOf(MonthlyAppointmentLimitExceededException.class);
     }
 
     @Test

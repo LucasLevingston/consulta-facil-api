@@ -50,21 +50,31 @@ public class ProfessionalMonthlyAppointmentLimitGuard {
     /** The plan's monthly appointment limit, or null when that plan has none. */
     private Integer monthlyLimit(String userId) {
         Optional<Subscription> subscription = subscriptionRepository.findByUserId(userId);
-        if (subscription.isPresent() && isEntitled(subscription.get())) {
-            return planRepository.findById(subscription.get().getPlanId())
+        // The free trial grants the PRO plan, although the stored plan is still the free one.
+        if (subscription.isPresent() && inTrial(subscription.get())) {
+            return limitOfTier("PRO");
+        }
+        if (subscription.isPresent() && subscription.get().getStatus() == SubscriptionStatus.ACTIVE) {
+            String planId = subscription.get().getPlanId();
+            // Subscriptions store either the plan id or its slug.
+            return planRepository.findById(planId)
+                    .or(() -> planRepository.findBySlug(planId))
                     .map(Plan::getMaxAppointments)
                     .orElse(null);
         }
+        return limitOfTier("FREE");
+    }
+
+    private Integer limitOfTier(String tier) {
         return planRepository.findAll().stream()
-                .filter(plan -> "FREE".equalsIgnoreCase(plan.getTier()))
+                .filter(plan -> tier.equalsIgnoreCase(plan.getTier()))
                 .findFirst()
                 .map(Plan::getMaxAppointments)
                 .orElse(null);
     }
 
-    private boolean isEntitled(Subscription subscription) {
-        boolean inTrial = subscription.getTrialEndsAt() != null
+    private boolean inTrial(Subscription subscription) {
+        return subscription.getTrialEndsAt() != null
                 && subscription.getTrialEndsAt().isAfter(LocalDateTime.now());
-        return inTrial || subscription.getStatus() == SubscriptionStatus.ACTIVE;
     }
 }
