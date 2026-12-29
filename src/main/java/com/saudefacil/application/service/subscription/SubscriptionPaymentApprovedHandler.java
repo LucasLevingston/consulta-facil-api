@@ -15,6 +15,7 @@ import com.mercadopago.resources.payment.Payment;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -32,6 +33,7 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
     private final SubscriptionRenewalNotifier renewalNotifier;
 
     @Override
+    @Transactional
     public void execute(String paymentId) {
         // Webhook notifications are replayable and their body is not covered by MercadoPago's
         // signature, so nothing from the payload is trusted: the payment is always fetched from
