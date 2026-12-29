@@ -1,5 +1,6 @@
 package com.saudefacil.api.controller;
 
+import com.saudefacil.api.dto.auth.LogoutRequestDTO;
 import com.saudefacil.api.dto.auth.ForgotPasswordDTO;
 import com.saudefacil.api.dto.auth.GoogleLoginRequestDTO;
 import com.saudefacil.api.dto.auth.LoginRequestDTO;
@@ -127,7 +128,8 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Logout", description = "Invalidates the current JWT by adding it to the Redis blacklist")
-    public void logout(@RequestHeader("Authorization") String authHeader) {
-        logoutUseCase.execute(authHeader);
+    public void logout(@RequestHeader("Authorization") String authHeader,
+                       @RequestBody(required = false) LogoutRequestDTO request) {
+        logoutUseCase.execute(authHeader, request != null ? request.refreshToken() : null);
     }
 }

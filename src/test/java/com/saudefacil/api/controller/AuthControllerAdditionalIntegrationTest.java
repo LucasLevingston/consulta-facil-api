@@ -123,6 +123,19 @@ class AuthControllerAdditionalIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void refresh_afterLogout_isRejected() throws Exception {
+        mockMvc.perform(post("/auth/logout")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new RefreshTokenRequestDTO(refreshToken))))
+                .andExpect(status().isUnauthorized());
+    }
+
     // ── refresh token ─────────────────────────────────────────────────────
 
     @Test
