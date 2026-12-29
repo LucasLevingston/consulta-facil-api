@@ -1,0 +1,46 @@
+name: Mercado Pago sandbox (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: criar, conferir ou cancelar
+        type: choice
+        options: [criar, conferir, cancelar]
+        required: true
+        default: criar
+      payer_email:
+        description: E-mail de comprador de teste (modo criar)
+        required: false
+        default: ''
+      dias:
+        description: Dias até a data de início (modo criar, padrão 20)
+        required: false
+        default: '20'
+      id:
+        description: ID da assinatura (modos conferir e cancelar)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox:
+    name: Teste de data de início (${{ inputs.modo }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Executa o modo escolhido no sandbox
+        env:
+          MERCADOPAGO_TEST_ACCESS_TOKEN: ${{ secrets.MERCADOPAGO_TEST_ACCESS_TOKEN }}
+          MP_MODE: ${{ inputs.modo }}
+          MP_PAYER_EMAIL: ${{ inputs.payer_email }}
+          MP_DIAS: ${{ inputs.dias }}
+          MP_ID: ${{ inputs.id }}
+        run: python3 scripts/mercadopago-sandbox.py

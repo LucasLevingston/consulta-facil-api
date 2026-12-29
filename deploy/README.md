@@ -120,3 +120,11 @@ Guarde uma cópia do `.env` fora da VPS: sem ele não há como recriar o ambient
 
 - Não troque `POSTGRES_PASSWORD` só no `.env`: ela é definida na criação do banco. Para trocar senhas, altere também no Postgres (`ALTER ROLE ... PASSWORD`).
 - A API usa o perfil `railway` (mesmas regras de produção; o nome é histórico).
+
+## Teste no sandbox: a data de início adia a primeira cobrança?
+
+Workflow manual `Mercado Pago sandbox (manual)` (aba *Actions*). Usa o secret `MERCADOPAGO_TEST_ACCESS_TOKEN` (token de **teste**; nunca o de produção).
+
+1. Rode com `modo = criar`, `payer_email` = e-mail de um comprador de teste e `dias` = 20. Anote o `id` e abra o `init_point`, logue com o comprador de teste e autorize.
+2. Depois de autorizar, rode com `modo = conferir` e o `id`. Veja se aparece `PASSOU` ou `FALHOU`.
+3. Ao terminar, rode com `modo = cancelar` e o mesmo `id`.
