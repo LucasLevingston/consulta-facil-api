@@ -7,6 +7,7 @@ import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.PatientProfile;
+import com.saudefacil.application.service.subscription.ProfessionalMonthlyAppointmentLimitGuard;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.ProfessionalService;
 import com.saudefacil.domain.enums.AppointmentModality;
@@ -33,6 +34,7 @@ public class AppointmentBookingService {
     private final AppointmentAvailabilityValidator availabilityValidator;
     private final BusinessMetrics businessMetrics;
     private final AppointmentMapper mapper;
+    private final ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
 
     @Transactional
     public AppointmentBooking book(ScheduleAppointmentCommand command) {
@@ -48,6 +50,7 @@ public class AppointmentBookingService {
                 command.modality() != null ? command.modality() : AppointmentModality.IN_PERSON,
                 service, paymentAmount, chosenMethod);
         appointment.setDurationMinutes(duration);
+        appointmentLimitGuard.ensureCanCreate(professional, command.scheduledAt());
         Appointment saved = appointmentRepository.save(appointment);
         appointmentNotification.notifyScheduled(saved);
         businessMetrics.recordAppointmentCreated();

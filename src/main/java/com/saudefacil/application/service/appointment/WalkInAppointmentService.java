@@ -8,6 +8,7 @@ import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.ClinicalNote;
 import com.saudefacil.domain.entity.PatientProfile;
+import com.saudefacil.application.service.subscription.ProfessionalMonthlyAppointmentLimitGuard;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.AppointmentPaymentStatus;
@@ -45,6 +46,7 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
     private final Clock clock;
     private final ClinicReceptionistRepositoryPort clinicReceptionistRepository;
     private final ClinicMemberRepositoryPort clinicMemberRepository;
+    private final ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
 
     @Override
     @Transactional
@@ -62,6 +64,7 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
         }
 
         checkAuthorization(authUser, professional, dto.getClinicId());
+        appointmentLimitGuard.ensureCanCreate(professional, dto.getPerformedAt());
 
         PatientProfile patient = resolvePatient(dto);
         boolean linkedToAccount = !patient.getUser().isWalkInRecord();

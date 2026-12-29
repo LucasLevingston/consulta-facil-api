@@ -1,6 +1,7 @@
 package com.saudefacil.application.service.appointment;
 
 import com.saudefacil.application.observability.BusinessMetrics;
+import com.saudefacil.application.service.subscription.ProfessionalMonthlyAppointmentLimitGuard;
 import com.saudefacil.application.port.in.command.ScheduleAppointmentCommand;
 import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.when;
 class ScheduleAppointmentServiceTest {
 
     @Mock AppointmentRepositoryPort appointmentRepository;
+    @Mock ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
     @Mock PatientProfileRepositoryPort patientProfileRepository;
     @Mock ProfessionalProfileRepositoryPort professionalProfileRepository;
     @Mock ProfessionalServiceRepositoryPort professionalServiceRepository;
@@ -62,7 +64,8 @@ class ScheduleAppointmentServiceTest {
         professional.setStatus(ProfessionalProfileStatus.ACTIVE);
         service = new ScheduleAppointmentService(new AppointmentBookingService(appointmentRepository,
                 patientProfileRepository, professionalProfileRepository, professionalServiceRepository,
-                appointmentNotification, availabilityValidator, businessMetrics, new AppointmentMapper()),
+                appointmentNotification, availabilityValidator, businessMetrics, new AppointmentMapper(),
+                appointmentLimitGuard),
                 checkoutInitiator);
 
         when(appointmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
