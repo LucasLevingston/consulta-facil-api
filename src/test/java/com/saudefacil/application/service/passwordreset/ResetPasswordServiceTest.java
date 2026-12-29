@@ -141,4 +141,15 @@ class ResetPasswordServiceTest {
         assertThat(ResetPasswordService.class.getMethod("execute", String.class, String.class)
                 .isAnnotationPresent(Transactional.class)).isTrue();
     }
+
+    @Test
+    void execute_closedAccount_isRefused() {
+        user.setDeletedAt(java.time.LocalDateTime.now());
+        org.mockito.Mockito.when(tokenRepository.findByToken("closed"))
+                .thenReturn(java.util.Optional.of(validToken));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.execute("closed", "NovaSenha@123"))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        org.mockito.Mockito.verifyNoInteractions(passwordEncoder);
+    }
 }

@@ -5,6 +5,7 @@ import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,13 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class AnonymizeUserService implements AnonymizeUserUseCase {
 
     private final UserRepositoryPort userRepository;
+    private final AccountCloser accountCloser;
 
     @Override
     @Transactional
+    @CacheEvict(value = "professional-profile", allEntries = true)
     public void execute(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
-        DeleteUserService.anonymize(user);
+        accountCloser.close(user);
         userRepository.save(user);
     }
 }

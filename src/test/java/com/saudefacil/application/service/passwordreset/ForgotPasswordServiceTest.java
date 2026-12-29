@@ -114,4 +114,14 @@ class ForgotPasswordServiceTest {
         assertThat(ForgotPasswordService.class.getMethod("execute", String.class)
                 .isAnnotationPresent(Transactional.class)).isTrue();
     }
+
+    @Test
+    void requestReset_closedAccount_sendsNothing() {
+        user.setDeletedAt(java.time.LocalDateTime.now());
+        when(userRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(user));
+
+        service.execute("joao@email.com");
+
+        verifyNoInteractions(tokenRepository, emailService);
+    }
 }

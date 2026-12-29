@@ -3,10 +3,18 @@ package com.saudefacil.application.service.user;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.UserRole;
+import com.saudefacil.domain.port.out.StoragePort;
+import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
+import com.saudefacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
+import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
+import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
+import com.saudefacil.domain.port.out.whatsapp.WhatsAppConversationRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
+import com.saudefacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
+import com.saudefacil.domain.port.out.prescription.PrescriptionRepositoryPort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -22,8 +30,24 @@ import static org.mockito.Mockito.when;
 class DeleteUserServiceTest {
 
     @Mock UserRepositoryPort userRepository;
+    @Mock RefreshTokenRepositoryPort refreshTokens;
+    @Mock PasswordResetTokenRepositoryPort passwordResetTokens;
+    @Mock MagicLinkTokenRepositoryPort magicLinkTokens;
+    @Mock StoragePort storage;
+    @Mock ProcedureRequestRepositoryPort procedureRequests;
+    @Mock ExamRequestRepositoryPort examRequests;
+    @Mock PrescriptionRepositoryPort prescriptions;
+    @Mock WhatsAppConversationRepositoryPort whatsAppConversations;
 
-    @InjectMocks DeleteUserService service;
+    DeleteUserService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new DeleteUserService(userRepository,
+                new AccountCloser(refreshTokens, passwordResetTokens, magicLinkTokens, storage,
+                        new ClinicalRecordsChecker(examRequests, prescriptions, procedureRequests),
+                        whatsAppConversations));
+    }
 
     @Test
     void deleteUser_found_anonymizesAndSaves() {

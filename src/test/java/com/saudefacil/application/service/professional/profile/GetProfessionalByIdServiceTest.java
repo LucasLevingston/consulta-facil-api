@@ -66,4 +66,13 @@ class GetProfessionalByIdServiceTest {
         assertThatThrownBy(() -> service.execute("bad"))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void execute_closedAccount_throwsNotFound() {
+        profile.getUser().setDeletedAt(java.time.LocalDateTime.now());
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
+
+        assertThatThrownBy(() -> service.execute("prof-1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
 }
