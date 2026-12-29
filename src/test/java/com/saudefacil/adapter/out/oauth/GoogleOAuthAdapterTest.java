@@ -25,13 +25,14 @@ class GoogleOAuthAdapterTest {
     @BeforeEach
     void setUp() {
         googleProps = new GoogleOAuthProperties();
+        googleProps.setClientId("app-client");
         adapter = new GoogleOAuthAdapter(new ObjectMapper(), googleProps);
     }
 
     @Test
     void verifyIdToken_validToken_shouldReturnUserInfo() throws Exception {
         String json = """
-                {"sub":"123","email":"user@gmail.com","name":"John Doe","picture":"https://pic.url"}
+                {"sub":"123","email":"user@gmail.com","email_verified":true,"name":"John Doe","picture":"https://pic.url","aud":"app-client"}
                 """;
         try (MockedConstruction<RestTemplate> mock = mockConstruction(RestTemplate.class,
                 (rt, ctx) -> when(rt.getForObject(anyString(), eq(String.class))).thenReturn(json))) {
@@ -48,7 +49,7 @@ class GoogleOAuthAdapterTest {
     @Test
     void verifyIdToken_noName_shouldFallbackToEmail() throws Exception {
         String json = """
-                {"sub":"123","email":"user@gmail.com"}
+                {"sub":"123","email":"user@gmail.com","email_verified":"true","aud":"app-client"}
                 """;
         try (MockedConstruction<RestTemplate> mock = mockConstruction(RestTemplate.class,
                 (rt, ctx) -> when(rt.getForObject(anyString(), eq(String.class))).thenReturn(json))) {
@@ -77,7 +78,7 @@ class GoogleOAuthAdapterTest {
     void verifyIdToken_clientIdMismatch_shouldThrowUnauthorized() throws Exception {
         googleProps.setClientId("correct-client-id");
         String json = """
-                {"sub":"123","email":"user@gmail.com","aud":"different-client-id"}
+                {"sub":"123","email":"user@gmail.com","email_verified":true,"aud":"different-client-id"}
                 """;
         try (MockedConstruction<RestTemplate> mock = mockConstruction(RestTemplate.class,
                 (rt, ctx) -> when(rt.getForObject(anyString(), eq(String.class))).thenReturn(json))) {
@@ -101,16 +102,27 @@ class GoogleOAuthAdapterTest {
     }
 
     @Test
-    void verifyIdToken_blankClientId_shouldSkipAudCheck() {
-        String json = """
-                {"sub":"123","email":"user@gmail.com","aud":"any-client"}
-                """;
+    void verifyIdToken_blankClientId_isRejected() {
+        googleProps.setClientId("");
+        assertRejected("""
+                {"sub":"123","email":"user@gmail.com","email_verified":true,"aud":"any-client"}
+                """, "does not belong to this application");
+    }
+
+    @Test
+    void verifyIdToken_unverifiedEmail_isRejected() {
+        assertRejected("""
+                {"sub":"123","email":"user@gmail.com","email_verified":false,"aud":"app-client"}
+                """, "not verified");
+    }
+
+    private void assertRejected(String json, String message) {
         try (MockedConstruction<RestTemplate> mock = mockConstruction(RestTemplate.class,
                 (rt, ctx) -> when(rt.getForObject(anyString(), eq(String.class))).thenReturn(json))) {
 
-            var result = adapter.verifyIdToken("any-token");
-
-            assertThat(result.sub()).isEqualTo("123");
+            assertThatThrownBy(() -> adapter.verifyIdToken("any-token"))
+                    .isInstanceOf(UnauthorizedException.class)
+                    .hasMessageContaining(message);
         }
     }
 }

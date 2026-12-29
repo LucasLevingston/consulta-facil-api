@@ -35,6 +35,8 @@ class UploadAvatarServiceTest {
     @Mock StoragePort storagePort;
     @Mock MultipartFile file;
 
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
+
     UploadAvatarService service;
 
     private static final String S3_URL =
@@ -42,12 +44,13 @@ class UploadAvatarServiceTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        service = new UploadAvatarService(userRepository, storagePort, new UserMapper());
+        service = new UploadAvatarService(userRepository, storagePort, new UserMapper(),
+                new com.saudefacil.core.security.FileContentValidator());
 
-        when(file.getBytes()).thenReturn("content".getBytes());
+        when(file.getBytes()).thenReturn(JPEG);
         when(file.getOriginalFilename()).thenReturn("avatar-u-1.jpg");
         when(file.getContentType()).thenReturn("image/jpeg");
-        when(storagePort.uploadPublic(any(), eq("avatar-u-1.jpg"), eq("image/jpeg"), eq("avatars")))
+        when(storagePort.uploadPublic(any(), eq("upload.jpg"), eq("image/jpeg"), eq("avatars")))
                 .thenReturn(S3_URL);
         when(storagePort.publicKeyOf(S3_URL)).thenReturn("avatars/avatar-u-1.jpg");
     }
@@ -136,11 +139,11 @@ class UploadAvatarServiceTest {
     }
 
     @Test
-    void execute_nonImage_isRejectedAndKeepsCurrentAvatar() {
+    void execute_nonImage_isRejectedAndKeepsCurrentAvatar() throws IOException {
         when(userRepository.findById("u-7")).thenReturn(Optional.of(buildUserWithImage("u-7")));
 
-        for (String type : new String[]{"text/html", "image/svg+xml", null}) {
-            when(file.getContentType()).thenReturn(type);
+        for (String content : new String[]{"<html></html>", "<svg/>", "%PDF-1.7", ""}) {
+            when(file.getBytes()).thenReturn(content.getBytes());
             assertThatThrownBy(() -> service.execute("u-7", file))
                     .isInstanceOf(BadRequestException.class);
         }
