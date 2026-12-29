@@ -17,7 +17,7 @@
     <springProfile name="prod">
         <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
             <encoder class="net.logstash.logback.encoder.LogstashEncoder">
-                <customFields>{"service":"consulta-facil-api","environment":"production"}</customFields>
+                <customFields>{"service":"saude-facil-api","environment":"production"}</customFields>
                 <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
                     <maxDepthPerCause>8</maxDepthPerCause>
                     <shortenedClassNameLength>36</shortenedClassNameLength>
