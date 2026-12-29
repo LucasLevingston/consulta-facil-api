@@ -9,7 +9,7 @@ public class ProfessionalConsultationCountCalculator {
 
     public int computeConsultationCount(ProfessionalProfile profile) {
         return (int) profile.getAppointments().stream()
-                .filter(a -> a.getStatus() == AppointmentStatus.COMPLETED)
+                .filter(a -> !a.isArchived() && a.getStatus() == AppointmentStatus.COMPLETED)
                 .count();
     }
 }

@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface PatientVaccineRepository extends JpaRepository<PatientVaccine, String> {
     List<PatientVaccine> findByPatientProfileId(String patientProfileId);
+
+    List<PatientVaccine> findByPatientProfileIdAndArchivedAtIsNull(String patientProfileId);
 }

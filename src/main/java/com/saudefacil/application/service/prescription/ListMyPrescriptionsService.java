@@ -26,7 +26,7 @@ public class ListMyPrescriptionsService implements ListMyPrescriptionsUseCase {
         String patientId = patientRepository.findByUserId(patientUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("PatientProfile", patientUserId))
                 .getId();
-        return prescriptionRepository.findByPatientIdOrderByCreatedAtDesc(patientId, pageable)
+        return prescriptionRepository.findVisibleByPatientId(patientId, pageable)
                 .map(p -> {
                     String professionalName = p.getProfessional() != null && p.getProfessional().getUser() != null
                             ? p.getProfessional().getUser().getName() : null;

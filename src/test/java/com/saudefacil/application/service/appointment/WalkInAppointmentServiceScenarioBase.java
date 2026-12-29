@@ -115,6 +115,7 @@ abstract class WalkInAppointmentServiceScenarioBase {
     protected CreateWalkInAppointmentDTO validRequestWithPatientId() {
         CreateWalkInAppointmentDTO dto = new CreateWalkInAppointmentDTO();
         dto.setPatientId("patient-profile-1");
+        dto.setIdentityVerified(true);
         dto.setProfessionalId("prof-profile-1");
         dto.setPerformedAt(LocalDateTime.now().minusHours(1));
         dto.setReason("Consulta de rotina");
@@ -128,6 +129,7 @@ abstract class WalkInAppointmentServiceScenarioBase {
         CreateWalkInAppointmentDTO dto = new CreateWalkInAppointmentDTO();
         dto.setPatientName("Maria Santos");
         dto.setPatientCpf("98765432100");
+        dto.setIdentityVerified(true);
         dto.setPatientPhone("11988888888");
         dto.setProfessionalId("prof-profile-1");
         dto.setPerformedAt(LocalDateTime.now().minusHours(1));

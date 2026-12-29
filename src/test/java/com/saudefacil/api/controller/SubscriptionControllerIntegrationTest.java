@@ -166,6 +166,12 @@ class SubscriptionControllerIntegrationTest {
     }
 
     @Test
+    void testListPlansIsPublic() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/subscriptions/plans"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void testWebhookIgnoresUnknownEventType() throws Exception {
         Map<String, Object> payload = Map.of("type", "unknown_event", "data", Map.of("id", "x"));
 
@@ -218,5 +224,18 @@ class SubscriptionControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(payload)))
                 .andExpect(status().isBadGateway());
+    }
+
+    @Test
+    void testWebhookAsksForRetryWhenProcessingFails() throws Exception {
+        org.mockito.Mockito.doThrow(new IllegalStateException("database down"))
+                .when(handlePreapprovalWebhookUseCase).execute("pre-error");
+        Map<String, Object> payload = Map.of("type", "subscription_preapproval",
+                "data", Map.of("id", "pre-error"));
+
+        mockMvc.perform(post("/subscriptions/webhook")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isInternalServerError());
     }
 }

@@ -11,8 +11,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -23,15 +23,15 @@ class DeleteAppointmentServiceTest {
     @InjectMocks DeleteAppointmentService service;
 
     @Test
-    void delete_existingAppointment_callsDelete() {
+    void delete_existingAppointment_archivesAndKeepsRow() {
         Appointment appointment = new Appointment();
         appointment.setId("appt-1");
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
-        doNothing().when(appointmentRepository).delete(appointment);
 
         service.delete("appt-1");
 
-        verify(appointmentRepository).delete(appointment);
+        assertThat(appointment.getArchivedAt()).isNotNull();
+        verify(appointmentRepository).save(appointment);
     }
 
     @Test

@@ -28,18 +28,24 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     Page<Appointment> findAll(Pageable pageable);
 
     @EntityGraph(attributePaths = {"patient.user", "professional.user", "service"})
+    Page<Appointment> findByArchivedAtIsNull(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"patient.user", "professional.user", "service"})
     Page<Appointment> findByPatientId(String patientId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"patient.user", "professional.user", "service"})
-    Page<Appointment> findByProfessionalId(String professionalId, Pageable pageable);
+    Page<Appointment> findByPatientIdAndArchivedAtIsNull(String patientId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"patient.user", "professional.user", "service"})
-    Page<Appointment> findByProfessionalIdAndSource(String professionalId, AppointmentSource source, Pageable pageable);
+    Page<Appointment> findByProfessionalIdAndArchivedAtIsNull(String professionalId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"patient.user", "professional.user", "service"})
+    Page<Appointment> findByProfessionalIdAndSourceAndArchivedAtIsNull(String professionalId, AppointmentSource source, Pageable pageable);
 
     @EntityGraph(attributePaths = {"patient.user", "professional.user", "service"})
     Optional<Appointment> findById(String id);
 
-    List<Appointment> findByPatientIdAndStatus(String patientId, AppointmentStatus status);
+    List<Appointment> findByPatientIdAndStatusAndArchivedAtIsNull(String patientId, AppointmentStatus status);
 
     // Walk-ins are excluded: registering one must not grant the professional access to the patient.
     // Rows with a null source (legacy) are kept.
@@ -48,6 +54,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             WHERE a.professional.user.id = :professionalUserId
             AND a.patient.user.id = :patientUserId
             AND a.status <> :excludedStatus
+            AND a.archivedAt IS NULL
             AND (a.source IS NULL OR a.source <> :walkIn)
             """)
     long countNonCancelledBetweenUsers(
@@ -61,21 +68,23 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             SELECT a FROM Appointment a
             WHERE a.patient.id = :patientId
             AND a.professional.user.id = :professionalUserId
+            AND a.archivedAt IS NULL
             """,
             countQuery = """
             SELECT COUNT(a) FROM Appointment a
             WHERE a.patient.id = :patientId
             AND a.professional.user.id = :professionalUserId
+            AND a.archivedAt IS NULL
             """)
     Page<Appointment> findByPatientIdAndProfessionalUserId(
             @Param("patientId") String patientId,
             @Param("professionalUserId") String professionalUserId,
             Pageable pageable);
 
-    List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetween(
+    List<Appointment> findByProfessionalIdAndStatusAndScheduledAtBetweenAndArchivedAtIsNull(
             String professionalId, AppointmentStatus status, LocalDateTime start, LocalDateTime end);
     @EntityGraph(attributePaths = {"service"})
-    List<Appointment> findByProfessionalIdAndScheduledAtBetween(
+    List<Appointment> findByProfessionalIdAndScheduledAtBetweenAndArchivedAtIsNull(
             String professionalId, LocalDateTime start, LocalDateTime end);
     /** Row lock (SELECT ... FOR UPDATE) that serialises bookings of one professional until commit. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -83,11 +92,11 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     Optional<ProfessionalProfile> lockProfessionalAgenda(@Param("professionalId") String professionalId);
 
     @EntityGraph(attributePaths = {"patient.user", "professional.user"})
-    List<Appointment> findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
+    List<Appointment> findByProfessionalIdAndStatusInAndScheduledAtBetweenAndArchivedAtIsNullOrderByCheckedInAt(
             String professionalId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
 
     @EntityGraph(attributePaths = {"patient.user", "professional.user"})
-    List<Appointment> findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(
+    List<Appointment> findByStatusInAndScheduledAtBetweenAndArchivedAtIsNullOrderByCheckedInAt(
             List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
 
     @Query("""
@@ -97,6 +106,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             JOIN p.clinicMemberships m
             WHERE m.clinic.id = :clinicId
             AND a.status IN :statuses
+            AND a.archivedAt IS NULL
             AND a.scheduledAt BETWEEN :start AND :end
             ORDER BY a.checkedInAt ASC NULLS LAST
             """)
@@ -114,6 +124,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             JOIN p.clinicMemberships m
             WHERE m.clinic.id IN (SELECT r.clinic.id FROM ClinicReceptionist r WHERE r.user.id = :userId)
             AND a.status IN :statuses
+            AND a.archivedAt IS NULL
             AND a.scheduledAt BETWEEN :start AND :end
             ORDER BY a.checkedInAt ASC NULLS LAST
             """)
@@ -131,6 +142,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             JOIN p.user u
             WHERE a.professional.id = :professionalId
             AND (:search = '' OR LOWER(u.name) LIKE LOWER(CONCAT('%', :search, '%')))
+            AND a.archivedAt IS NULL
             GROUP BY u.id, u.name
             ORDER BY u.name ASC
             """,
@@ -139,6 +151,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             FROM Appointment a JOIN a.patient p JOIN p.user u
             WHERE a.professional.id = :professionalId
             AND (:search = '' OR LOWER(u.name) LIKE LOWER(CONCAT('%', :search, '%')))
+            AND a.archivedAt IS NULL
             """)
     Page<PatientSummary> findProfessionalPatientsByName(
             @Param("professionalId") String professionalId,
@@ -153,6 +166,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             JOIN p.user u
             WHERE a.professional.id = :professionalId
             AND (:search = '' OR LOWER(u.name) LIKE LOWER(CONCAT('%', :search, '%')))
+            AND a.archivedAt IS NULL
             GROUP BY u.id, u.name
             ORDER BY MAX(a.scheduledAt) DESC
             """,
@@ -161,6 +175,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             FROM Appointment a JOIN a.patient p JOIN p.user u
             WHERE a.professional.id = :professionalId
             AND (:search = '' OR LOWER(u.name) LIKE LOWER(CONCAT('%', :search, '%')))
+            AND a.archivedAt IS NULL
             """)
     Page<PatientSummary> findProfessionalPatientsByRecent(
             @Param("professionalId") String professionalId,
@@ -168,12 +183,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             Pageable pageable);
 
     @Query("SELECT a.rating, COUNT(a) FROM Appointment a " +
-           "WHERE a.professional.id = :professionalId AND a.rating IS NOT NULL " +
+           "WHERE a.professional.id = :professionalId AND a.rating IS NOT NULL AND a.archivedAt IS NULL " +
            "GROUP BY a.rating ORDER BY a.rating")
     List<Object[]> findRatingDistributionByProfessionalId(@Param("professionalId") String professionalId);
 
     @Query("SELECT AVG(a.rating) FROM Appointment a " +
-           "WHERE a.professional.id = :professionalId AND a.rating IS NOT NULL")
+           "WHERE a.professional.id = :professionalId AND a.rating IS NOT NULL AND a.archivedAt IS NULL")
     Double findAverageRatingByProfessionalId(@Param("professionalId") String professionalId);
 
     @Query("""
@@ -183,6 +198,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             JOIN a.patient p
             JOIN p.user u
             WHERE u.id IN :userIds
+            AND a.archivedAt IS NULL
             GROUP BY u.id, u.name
             """)
     List<PatientSummary> summarizeByPatientUserIds(@Param("userIds") List<String> userIds);

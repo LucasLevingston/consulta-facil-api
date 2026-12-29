@@ -17,6 +17,9 @@ public class CreateWalkInAppointmentDTO {
     private String patientCpf;
     private String patientPhone;
 
+    /** The staff confirms they checked the patient's identity document. */
+    private boolean identityVerified;
+
     @NotNull(message = "professionalId é obrigatório")
     private String professionalId;
 

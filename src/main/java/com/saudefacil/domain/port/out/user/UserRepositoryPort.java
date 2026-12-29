@@ -20,6 +20,8 @@ public interface UserRepositoryPort {
 
     Optional<User> findByCpf(String cpf);
 
+    Optional<User> findWalkInRecordByCpf(String cpf);
+
     boolean existsByEmail(String email);
 
     boolean existsByCpf(String cpf);

@@ -16,8 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -122,8 +120,8 @@ class ExportUserDataServiceTest {
         when(userRepository.findById("u-1")).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenReturn(user);
         when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(profile));
-        when(appointmentRepository.findByPatientId(eq("p-1"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(appointment)));
+        when(appointmentRepository.findByPatientIdIncludingArchived("p-1"))
+                .thenReturn(List.of(appointment));
 
         UserDataExportDTO dto = service.execute("u-1");
 

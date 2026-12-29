@@ -29,6 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -62,6 +64,7 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
         checkAuthorization(authUser, professional, dto.getClinicId());
 
         PatientProfile patient = resolvePatient(dto);
+        boolean linkedToAccount = !patient.getUser().isWalkInRecord();
 
         Appointment appointment = Appointment.builder()
                 .patient(patient)
@@ -75,6 +78,7 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
                 .paymentAmount(dto.getPaymentAmount())
                 .walkInPaymentMethod(dto.getPaymentMethod())
                 .durationMinutes(dto.getDurationMinutes())
+                .identityVerifiedBy(linkedToAccount ? authUser.getId() : null)
                 .build();
 
         appointment = appointmentRepository.save(appointment);
@@ -86,7 +90,8 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
             clinicalNoteId = createClinicalNote(appointment, dto.getClinicalNote()).getId();
         }
 
-        return toDTO(appointment, patient, professional, clinicalNoteId);
+        String patientName = displayName(dto, patient);
+        return toDTO(appointment, patient, patientName, professional, clinicalNoteId);
     }
 
     // ── Validation ────────────────────────────────────────────────────────
@@ -145,26 +150,42 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
 
     // ── Patient resolution ────────────────────────────────────────────────
 
+    /**
+     * An account the person created is only used after the staff confirms they checked the
+     * identity document. Otherwise the appointment goes to a walk-in record, which has no login.
+     */
     private PatientProfile resolvePatient(CreateWalkInAppointmentDTO dto) {
         if (dto.getPatientId() != null && !dto.getPatientId().isBlank()) {
-            return patientProfileRepository.findById(dto.getPatientId())
-                    .orElseThrow(() -> new ResourceNotFoundException("PatientProfile", dto.getPatientId()));
+            return resolveById(dto);
         }
 
-        String normalizedCpf = dto.getPatientCpf().replaceAll("[.\\-]", "");
+        String cpf = dto.getPatientCpf().replaceAll("[.\\-]", "");
+        Optional<User> holder = userRepository.findByCpf(cpf);
 
-        return userRepository.findByCpf(normalizedCpf)
-                .flatMap(existing -> patientProfileRepository.findByUserId(existing.getId()))
-                .orElseGet(() -> createMinimalPatient(dto.getPatientName(), normalizedCpf, dto.getPatientPhone()));
+        return holder
+                .filter(user -> dto.isIdentityVerified() || user.isWalkInRecord())
+                .flatMap(user -> patientProfileRepository.findByUserId(user.getId()))
+                .or(() -> userRepository.findWalkInRecordByCpf(cpf)
+                        .flatMap(user -> patientProfileRepository.findByUserId(user.getId())))
+                .orElseGet(() -> createWalkInRecord(dto.getPatientName(), cpf, dto.getPatientPhone()));
     }
 
-    private PatientProfile createMinimalPatient(String name, String cpf, String phone) {
-        String email = "walkin-" + cpf + "@saudefacil.local";
+    private PatientProfile resolveById(CreateWalkInAppointmentDTO dto) {
+        PatientProfile patient = patientProfileRepository.findById(dto.getPatientId())
+                .orElseThrow(() -> new ResourceNotFoundException("PatientProfile", dto.getPatientId()));
+        if (!dto.isIdentityVerified() && !patient.getUser().isWalkInRecord()) {
+            throw new IllegalArgumentException(
+                    "identityVerified is required: confirm that the patient's document was checked");
+        }
+        return patient;
+    }
 
+    // The CPF is kept apart from users.cpf, so it stays free for the person to register with.
+    private PatientProfile createWalkInRecord(String name, String cpf, String phone) {
         User user = userRepository.save(User.builder()
                 .name(name)
-                .email(email)
-                .cpf(cpf)
+                .email("walkin-" + UUID.randomUUID() + "@saudefacil.local")
+                .walkInCpf(cpf)
                 .phone(phone)
                 .role(UserRole.PATIENT)
                 .build());
@@ -172,8 +193,16 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
         PatientProfile profile = patientProfileRepository.save(
                 PatientProfile.builder().user(user).build());
 
-        log.info("[WalkIn] Created minimal patient userId={}", user.getId());
+        log.info("[WalkIn] Created walk-in record userId={}", user.getId());
         return profile;
+    }
+
+    // A walk-in record may be shared by CPF: answer with the name the caller typed, not the stored one.
+    private String displayName(CreateWalkInAppointmentDTO dto, PatientProfile patient) {
+        boolean typedName = dto.getPatientName() != null && !dto.getPatientName().isBlank();
+        return patient.getUser().isWalkInRecord() && typedName
+                ? dto.getPatientName()
+                : patient.getUser().getName();
     }
 
     // ── Clinical note ─────────────────────────────────────────────────────
@@ -192,12 +221,12 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
 
     // ── Mapping ───────────────────────────────────────────────────────────
 
-    private WalkInAppointmentResponseDTO toDTO(Appointment a, PatientProfile patient,
+    private WalkInAppointmentResponseDTO toDTO(Appointment a, PatientProfile patient, String patientName,
                                                ProfessionalProfile professional, String clinicalNoteId) {
         return WalkInAppointmentResponseDTO.builder()
                 .id(a.getId())
                 .patientId(patient.getId())
-                .patientName(patient.getUser().getName())
+                .patientName(patientName)
                 .professionalId(professional.getId())
                 .professionalName(professional.getUser().getName())
                 .performedAt(a.getScheduledAt())

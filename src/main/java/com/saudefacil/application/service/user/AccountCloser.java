@@ -97,6 +97,7 @@ public class AccountCloser {
         user.setName("Usuário Removido");
         user.setEmail("deleted-" + user.getId() + "@removed.saudefacil.invalid");
         user.setCpf(null);
+        user.setWalkInCpf(null);
         user.setPhone(null);
         user.setBirthDate(null);
         user.setGender(null);

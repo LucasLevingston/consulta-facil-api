@@ -1,8 +1,8 @@
 package com.saudefacil.application.service.subscription;
 
-import com.saudefacil.domain.entity.PaidPeriod;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.domain.enums.SubscriptionPlan;
+import com.saudefacil.domain.entity.PaidPeriod;
 import com.saudefacil.domain.entity.Plan;
 import com.saudefacil.domain.entity.Subscription;
 import com.saudefacil.domain.entity.User;
@@ -114,6 +114,24 @@ class SubscriptionPaymentApprovedHandlerTest {
         }
 
         assertThat(subscription.getExpiresAt()).isAfter(currentExpiry.plusDays(25));
+    }
+
+    @Test
+    void chargeArrivingAfterTheAccountWasClosed_isRecordedWithoutReopeningIt() {
+        user.setDeletedAt(LocalDateTime.now());
+        subscription.setStatus(SubscriptionStatus.CANCELLED);
+        LocalDateTime paidUntil = subscription.getExpiresAt();
+        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(subscription));
+
+        try (var mp = mercadoPagoReturns("approved", "u-1|monthly")) {
+            handler.execute("1001");
+        }
+
+        verify(paymentRecorder).recordPayment("sub-1", "1001", new BigDecimal("149.90"), "CREDIT_CARD");
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.CANCELLED);
+        assertThat(subscription.getExpiresAt()).isEqualTo(paidUntil);
+        verify(subscriptionRepository, never()).save(any());
+        verifyNoInteractions(renewalNotifier);
     }
 
     @Test
@@ -242,6 +260,12 @@ class SubscriptionPaymentApprovedHandlerTest {
         }
 
         assertThat(subscription.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
+    }
+
+    @Test
+    void renewalAndPaymentRecordShareOneTransaction() throws Exception {
+        assertThat(SubscriptionPaymentApprovedHandler.class.getMethod("execute", String.class)
+                .isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class)).isTrue();
     }
 
     @Test

@@ -25,6 +25,7 @@ public class DownloadPrescriptionService implements DownloadPrescriptionUseCase 
     @Transactional(readOnly = true)
     public String execute(String userId, String prescriptionId) {
         Prescription prescription = prescriptionRepository.findById(prescriptionId)
+                .filter(found -> !found.getAppointment().isArchived())
                 .orElseThrow(() -> new ResourceNotFoundException("Prescription", prescriptionId));
         if (!isAdmin(userId)) {
             ownershipValidator.verifyAppointmentAccess(prescription.getAppointment(), userId);

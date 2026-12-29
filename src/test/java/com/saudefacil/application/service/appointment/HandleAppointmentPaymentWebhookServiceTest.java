@@ -198,4 +198,45 @@ class HandleAppointmentPaymentWebhookServiceTest {
             verifyNoInteractions(appointmentRepository);
         }
     }
+
+    @Test
+    void execute_failureWhileSaving_propagatesSoTheWebhookIsRetried() {
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.save(any())).thenThrow(new IllegalStateException("database down"));
+        Payment payment = approvedPayment("250.00");
+
+        assertThatThrownBy(() -> receiveWebhookFor(payment)).isInstanceOf(IllegalStateException.class);
+    }
+
+    private Payment reversedPayment(String status) {
+        Payment payment = mock(Payment.class);
+        when(payment.getStatus()).thenReturn(status);
+        when(payment.getExternalReference()).thenReturn("appointment|appt-1");
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        appointment.setPaymentStatus(AppointmentPaymentStatus.PAID);
+        return payment;
+    }
+
+    @Test
+    void execute_refundOrChargebackOfThePaidPayment_marksRefunded() {
+        for (String status : new String[] {"refunded", "charged_back"}) {
+            Payment payment = reversedPayment(status);
+            appointment.setPaymentId("99999");
+
+            receiveWebhookFor(payment);
+
+            assertThat(appointment.getPaymentStatus()).isEqualTo(AppointmentPaymentStatus.REFUNDED);
+        }
+        verify(eventPublisher, never()).publishPaymentFailed(any());
+    }
+
+    @Test
+    void execute_refundOfAnotherPayment_keepsThePaidAppointment() {
+        Payment payment = reversedPayment("refunded");
+        appointment.setPaymentId("11111");
+
+        receiveWebhookFor(payment);
+
+        assertThat(appointment.getPaymentStatus()).isEqualTo(AppointmentPaymentStatus.PAID);
+    }
 }

@@ -69,7 +69,6 @@ public interface AppointmentRepositoryPort {
     Page<PatientSummary> findProfessionalPatientsByRecent(
             String professionalId, String search, Pageable pageable);
 
-    void delete(Appointment appointment);
 
     /** Locks the professional's agenda until the current transaction ends. */
     void lockProfessionalAgenda(String professionalId);
@@ -80,4 +79,7 @@ public interface AppointmentRepositoryPort {
 
     /** Appointment count and latest date per patient user; patients without appointments are absent. */
     List<PatientSummary> summarizeByPatientUserIds(List<String> userIds);
+
+    /** Archived ones too, for the holder's data export. Every other read leaves them out. */
+    List<Appointment> findByPatientIdIncludingArchived(String patientId);
 }

@@ -91,6 +91,7 @@ abstract class WalkInAppointmentServiceTestBase {
         dto.setPatientId(patientId);
         dto.setPatientName(patientName);
         dto.setPatientCpf(patientCpf);
+        dto.setIdentityVerified(true);
         dto.setProfessionalId("prof-1");
         dto.setPerformedAt(LocalDateTime.now().minusHours(1));
         dto.setPaymentStatus(AppointmentPaymentStatus.PAID);

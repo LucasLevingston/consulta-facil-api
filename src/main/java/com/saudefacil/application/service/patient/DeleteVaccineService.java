@@ -8,6 +8,7 @@ import com.saudefacil.domain.port.out.patient.PatientVaccineRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +25,7 @@ public class DeleteVaccineService implements DeleteVaccineUseCase {
         PatientVaccine vaccine = vaccineRepository.findById(vaccineId)
                 .orElseThrow(() -> new ResourceNotFoundException("PatientVaccine", vaccineId));
         ownershipGuard.assertOwnership(vaccine.getPatientProfile().getId(), profile.getId());
-        vaccineRepository.delete(vaccine);
+        vaccine.archive(LocalDateTime.now());
+        vaccineRepository.save(vaccine);
     }
 }

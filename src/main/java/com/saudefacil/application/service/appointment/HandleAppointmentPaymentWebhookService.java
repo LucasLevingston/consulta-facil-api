@@ -32,66 +32,76 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
 
     @Transactional
     public void execute(Map<String, Object> body) {
-        try {
-            String type = String.valueOf(body.getOrDefault("type", ""));
-            if (!"payment".equals(type)) return;
+        String type = String.valueOf(body.getOrDefault("type", ""));
+        if (!"payment".equals(type)) return;
 
-            Object dataObj = body.get("data");
-            if (!(dataObj instanceof Map<?, ?> data)) return;
+        Object dataObj = body.get("data");
+        if (!(dataObj instanceof Map<?, ?> data)) return;
 
-            Object idObj = data.get("id");
-            String paymentId = idObj != null ? String.valueOf(idObj) : "";
-            if (paymentId.isBlank()) return;
+        Object idObj = data.get("id");
+        String paymentId = idObj != null ? String.valueOf(idObj) : "";
+        // Payment ids are numeric: anything else can never be found, so it is not worth a retry.
+        if (!paymentId.matches("\\d{1,18}")) return;
 
-            Payment payment = fetchPayment(Long.parseLong(paymentId));
+        Payment payment = fetchPayment(Long.parseLong(paymentId));
 
-            String externalRef = payment.getExternalReference();
-            if (externalRef == null || !externalRef.startsWith("appointment|")) return;
+        String externalRef = payment.getExternalReference();
+        if (externalRef == null || !externalRef.startsWith("appointment|")) return;
 
-            String appointmentId = externalRef.split("\\|")[1];
+        String appointmentId = externalRef.split("\\|")[1];
 
-            if (!"approved".equals(payment.getStatus())) {
-                log.info("Pagamento {} status {} para consulta {} — sem mudança", paymentId, payment.getStatus(), appointmentId);
-                businessMetrics.recordPaymentFailed();
-                appointmentRepository.findById(appointmentId).ifPresent(appointment ->
-                    eventPublisher.publishPaymentFailed(new PaymentFailedEvent(
-                        UUID.randomUUID().toString(),
-                        appointmentId,
-                        appointment.getPatient().getId(),
-                        appointment.getPatient().getUser().getName(),
-                        appointment.getPatient().getUser().getEmail(),
-                        appointment.getPaymentAmount(),
-                        "BRL",
-                        LocalDateTime.now().toString()
-                    ))
-                );
+        if ("refunded".equals(payment.getStatus()) || "charged_back".equals(payment.getStatus())) {
+            markRefunded(appointmentId, paymentId);
+            return;
+        }
+
+        if (!"approved".equals(payment.getStatus())) {
+            log.info("Pagamento {} status {} para consulta {} — sem mudança", paymentId, payment.getStatus(), appointmentId);
+            businessMetrics.recordPaymentFailed();
+            appointmentRepository.findById(appointmentId).ifPresent(appointment ->
+                eventPublisher.publishPaymentFailed(new PaymentFailedEvent(
+                    UUID.randomUUID().toString(),
+                    appointmentId,
+                    appointment.getPatient().getId(),
+                    appointment.getPatient().getUser().getName(),
+                    appointment.getPatient().getUser().getEmail(),
+                    appointment.getPaymentAmount(),
+                    "BRL",
+                    LocalDateTime.now().toString()
+                ))
+            );
+            return;
+        }
+
+        appointmentRepository.findById(appointmentId).ifPresent(appointment -> {
+            if (appointment.getPaymentStatus() == AppointmentPaymentStatus.PAID) {
+                log.info("[PaymentWebhook] Duplicate webhook for already-PAID appointment {}", appointmentId);
                 return;
             }
+            if (!coversPrice(payment.getTransactionAmount(), appointment.getPaymentAmount())) {
+                log.error("[PaymentWebhook] Amount mismatch for appointment {}: paid {} but price is {} (payment {})",
+                        appointmentId, payment.getTransactionAmount(), appointment.getPaymentAmount(), paymentId);
+                businessMetrics.recordPaymentFailed();
+                return;
+            }
+            appointment.setPaymentStatus(AppointmentPaymentStatus.PAID);
+            appointment.setPaymentId(paymentId);
+            appointmentRepository.save(appointment);
+            businessMetrics.recordPaymentSucceeded();
+            log.info("Consulta {} marcada como PAID via pagamento {}", appointmentId, paymentId);
+            publishPaymentSucceeded(appointment, paymentId);
+        });
+    }
 
-            appointmentRepository.findById(appointmentId).ifPresent(appointment -> {
-                if (appointment.getPaymentStatus() == AppointmentPaymentStatus.PAID) {
-                    log.info("[PaymentWebhook] Duplicate webhook for already-PAID appointment {}", appointmentId);
-                    return;
-                }
-                if (!coversPrice(payment.getTransactionAmount(), appointment.getPaymentAmount())) {
-                    log.error("[PaymentWebhook] Amount mismatch for appointment {}: paid {} but price is {} (payment {})",
-                            appointmentId, payment.getTransactionAmount(), appointment.getPaymentAmount(), paymentId);
-                    businessMetrics.recordPaymentFailed();
-                    return;
-                }
-                appointment.setPaymentStatus(AppointmentPaymentStatus.PAID);
-                appointment.setPaymentId(paymentId);
-                appointmentRepository.save(appointment);
-                businessMetrics.recordPaymentSucceeded();
-                log.info("Consulta {} marcada como PAID via pagamento {}", appointmentId, paymentId);
-                publishPaymentSucceeded(appointment, paymentId);
-            });
-
-        } catch (MercadoPagoLookupException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("Erro ao processar webhook de pagamento: {}", e.getMessage());
-        }
+    /** Only the payment that paid the appointment can undo it. */
+    private void markRefunded(String appointmentId, String paymentId) {
+        appointmentRepository.findById(appointmentId)
+                .filter(appointment -> paymentId.equals(appointment.getPaymentId()))
+                .ifPresent(appointment -> {
+                    appointment.setPaymentStatus(AppointmentPaymentStatus.REFUNDED);
+                    appointmentRepository.save(appointment);
+                    log.info("[PaymentWebhook] Appointment {} marked REFUNDED (payment {})", appointmentId, paymentId);
+                });
     }
 
     private Payment fetchPayment(long paymentId) {

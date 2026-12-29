@@ -16,6 +16,7 @@ import com.mercadopago.resources.payment.Payment;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -33,6 +34,7 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
     private final SubscriptionRenewalNotifier renewalNotifier;
 
     @Override
+    @Transactional
     public void execute(String paymentId) {
         // Webhook notifications are replayable and their body is not covered by MercadoPago's
         // signature, so nothing from the payload is trusted: the payment is always fetched from
@@ -44,8 +46,7 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
         Long numericId = parseId(paymentId);
         if (numericId == null) return;
         Payment payment = fetchPayment(numericId);
-        // A card validation is refunded by MercadoPago and pays for nothing.
-        if (!"approved".equals(payment.getStatus()) || "card_validation".equals(payment.getOperationType())) return;
+        if (!"approved".equals(payment.getStatus())) return;
         String ref = payment.getExternalReference();
         if (ref == null || !ref.contains("|")) return;
 
@@ -61,10 +62,20 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
                 .map(u -> Subscription.builder().user(u).planId(planId).build()).orElse(null));
         if (subscription == null) return;
 
+        BigDecimal charged = payment.getTransactionAmount() != null ? payment.getTransactionAmount() : plan.getPrice();
+        // A charge that was already in flight when the account was closed is recorded, so it can be
+        // refunded, but it does not reopen the subscription.
+        if (subscription.getUser().getDeletedAt() != null) {
+            paymentRecorder.recordPayment(subscription.getId(), paymentId, charged, "CREDIT_CARD");
+            log.warn("[Subscription] Payment {} received for closed account userId={}, review for refund",
+                    paymentId, userId);
+            return;
+        }
+
         LocalDateTime newExpiry = nextExpiry(subscription, plan);
 
-        // The charged amount already carries any coupon.
-        BigDecimal charged = payment.getTransactionAmount() != null ? payment.getTransactionAmount() : plan.getPrice();
+        // The charged amount already carries any coupon. Value not used yet on the previous plan
+        // is added to this charge, so the new paid period starts now and runs to newExpiry.
         LocalDateTime now = LocalDateTime.now();
         BigDecimal unused = subscription.getPaidPeriod() == null
                 ? BigDecimal.ZERO : subscription.getPaidPeriod().remainingValue(now);
@@ -78,7 +89,7 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
         subscriptionRepository.save(subscription);
         log.info("[Subscription] Renewed for userId={} plan={} expiresAt={}", userId, planId, newExpiry);
 
-        // The only place a subscription charge is recorded.
+        // The only place a subscription charge is recorded; the charged amount already carries any coupon.
         paymentRecorder.recordPayment(subscription.getId(), paymentId, charged, "CREDIT_CARD");
         renewalNotifier.sendRenewalEmail(subscription.getUser(), plan, newExpiry);
     }
