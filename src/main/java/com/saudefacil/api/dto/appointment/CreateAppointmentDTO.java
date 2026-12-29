@@ -1,0 +1,34 @@
+package com.saudefacil.api.dto.appointment;
+
+import com.saudefacil.domain.enums.AppointmentModality;
+import com.saudefacil.domain.enums.PaymentMethod;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class CreateAppointmentDTO {
+    @NotBlank(message = "ID do profissional é obrigatório")
+    private String professionalId;
+
+    @NotNull(message = "Data e hora são obrigatórias")
+    private LocalDateTime scheduledAt;
+
+    private String reason;
+
+    private String notes;
+
+    private AppointmentModality modality;
+
+    private String serviceId;
+
+    private PaymentMethod chosenPaymentMethod;
+}
