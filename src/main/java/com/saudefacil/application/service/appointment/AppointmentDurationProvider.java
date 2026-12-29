@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Component
 public class AppointmentDurationProvider {
@@ -20,6 +21,16 @@ public class AppointmentDurationProvider {
                 .map(ProfessionalSchedule::getConsultationDurationMinutes)
                 .findFirst()
                 .orElse(AppointmentConstants.DEFAULT_DURATION_MINUTES);
+    }
+
+    /** Break after a consultation starting at {@code start}: the schedule of that weekday, else none. */
+    public int resolveBreak(LocalDateTime start, List<ProfessionalSchedule> schedules) {
+        return schedules.stream()
+                .filter(s -> start.getDayOfWeek().name().equalsIgnoreCase(s.getDayOfWeek()))
+                .map(ProfessionalSchedule::getBreakBetweenConsultationsMinutes)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(0);
     }
 
     public int resolve(Appointment appointment, List<ProfessionalSchedule> schedules) {

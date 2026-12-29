@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.appointment;
 
+import com.saudefacil.application.service.subscription.ProfessionalMonthlyAppointmentLimitGuard;
 import com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort;
 import com.saudefacil.api.dto.appointment.AppointmentResponseDTO;
 import com.saudefacil.application.port.in.appointment.RescheduleAppointmentUseCase;
@@ -19,6 +20,7 @@ public class RescheduleAppointmentService implements RescheduleAppointmentUseCas
     private final AppointmentRepositoryPort appointmentRepository;
     private final OwnershipValidator ownershipValidator;
     private final AppointmentAvailabilityValidator availabilityValidator;
+    private final ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
     private final AppointmentNotificationPort appointmentNotification;
 
     @Override
@@ -37,6 +39,7 @@ public class RescheduleAppointmentService implements RescheduleAppointmentUseCas
                 appointment.getProfessional().getId(), command.newScheduledAt(), duration, appointment.getId()));
         availabilityValidator.assertPatientFree(appointment.getPatient().getId(), command.newScheduledAt(),
                 resolvedDuration, appointment.getId());
+        appointmentLimitGuard.ensureCanReschedule(appointment.getProfessional(), appointment, command.newScheduledAt());
         appointment.setDurationMinutes(resolvedDuration);
 
         appointment.reschedule(command.newScheduledAt(), command.newReason());

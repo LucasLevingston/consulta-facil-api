@@ -162,4 +162,64 @@ class ProfessionalMonthlyAppointmentLimitGuardTest {
                 .hasMessageContaining("Limite de 15");
         verify(planRepository, never()).findById(anyString());
     }
+
+    private void appointmentsInTargetMonth(List<Appointment> appointments) {
+        when(appointmentRepository.findByProfessionalIdAndScheduledAtBetween(
+                anyString(), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(appointments);
+    }
+
+    @Test
+    void rescheduleWithinTheSameMonthIsNeverBlocked() {
+        Appointment moved = Appointment.builder().id("appt-1").status(AppointmentStatus.CONFIRMED)
+                .scheduledAt(LocalDateTime.of(2027, 1, 10, 9, 0)).build();
+
+        assertThatCode(() -> guard.ensureCanReschedule(professional, moved, scheduledAt))
+                .doesNotThrowAnyException();
+        verifyNoInteractions(appointmentRepository, subscriptionRepository);
+    }
+
+    @Test
+    void rescheduleIntoAnotherMonthIsBlockedWhenThatMonthIsFull() {
+        Appointment moved = Appointment.builder().id("appt-1").status(AppointmentStatus.CONFIRMED)
+                .scheduledAt(LocalDateTime.of(2026, 12, 20, 9, 0)).build();
+        when(subscriptionRepository.findByUserId("pro-user-1")).thenReturn(Optional.empty());
+        when(planRepository.findAll()).thenReturn(List.of(freePlan));
+        appointmentsInTargetMonth(IntStream.range(0, 15)
+                .mapToObj(i -> Appointment.builder().id("other-" + i).status(AppointmentStatus.CONFIRMED).build())
+                .toList());
+
+        assertThatThrownBy(() -> guard.ensureCanReschedule(professional, moved, scheduledAt))
+                .isInstanceOf(MonthlyAppointmentLimitExceededException.class)
+                .hasMessageContaining("Limite de 15");
+    }
+
+    @Test
+    void rescheduleIntoAnotherMonthDoesNotCountTheMovedAppointment() {
+        Appointment moved = Appointment.builder().id("appt-1").status(AppointmentStatus.CONFIRMED)
+                .scheduledAt(LocalDateTime.of(2026, 12, 20, 9, 0)).build();
+        when(subscriptionRepository.findByUserId("pro-user-1")).thenReturn(Optional.empty());
+        when(planRepository.findAll()).thenReturn(List.of(freePlan));
+        List<Appointment> sameMonth = new java.util.ArrayList<>();
+        sameMonth.add(Appointment.builder().id("appt-1").status(AppointmentStatus.CONFIRMED).build());
+        IntStream.range(0, 14).forEach(i -> sameMonth.add(
+                Appointment.builder().id("other-" + i).status(AppointmentStatus.PENDING).build()));
+        appointmentsInTargetMonth(sameMonth);
+
+        assertThatCode(() -> guard.ensureCanReschedule(professional, moved, scheduledAt))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void rescheduleIntoAnotherMonthWithoutLimitIsAllowed() {
+        Appointment moved = Appointment.builder().id("appt-1").status(AppointmentStatus.CONFIRMED)
+                .scheduledAt(LocalDateTime.of(2026, 12, 20, 9, 0)).build();
+        when(subscriptionRepository.findByUserId("pro-user-1")).thenReturn(Optional.of(Subscription.builder()
+                .status(SubscriptionStatus.ACTIVE).planId("plan-clinic").build()));
+        when(planRepository.findById("plan-clinic")).thenReturn(Optional.of(
+                Plan.builder().id("plan-clinic").tier("CLINIC").maxAppointments(null).build()));
+
+        assertThatCode(() -> guard.ensureCanReschedule(professional, moved, scheduledAt))
+                .doesNotThrowAnyException();
+        verifyNoInteractions(appointmentRepository);
+    }
 }

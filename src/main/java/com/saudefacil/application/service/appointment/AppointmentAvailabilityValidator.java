@@ -77,15 +77,21 @@ public class AppointmentAvailabilityValidator {
         }
     }
 
+    /**
+     * Each appointment blocks its duration plus the professional's break after it, and the new one
+     * blocks its own break too, so a slot inside either break is a conflict.
+     */
     private void assertNoOverlap(BookingSlot slot, LocalDateTime end, List<ProfessionalSchedule> schedules) {
+        LocalDateTime newBlockedEnd = end.plusMinutes(durationProvider.resolveBreak(slot.start(), schedules));
         boolean overlaps = appointmentRepository
-                .findByProfessionalIdAndScheduledAtBetween(slot.professionalId(), slot.start().minusDays(1), end)
+                .findByProfessionalIdAndScheduledAtBetween(slot.professionalId(), slot.start().minusDays(1), newBlockedEnd)
                 .stream()
                 .filter(a -> a.getStatus() != AppointmentStatus.CANCELED)
                 .filter(a -> !Objects.equals(a.getId(), slot.ignoredAppointmentId()) || a.getId() == null)
-                .anyMatch(a -> a.getScheduledAt().isBefore(end)
-                        && slot.start().isBefore(
-                                a.getScheduledAt().plusMinutes(durationProvider.resolve(a, schedules))));
+                .anyMatch(a -> a.getScheduledAt().isBefore(newBlockedEnd)
+                        && slot.start().isBefore(a.getScheduledAt()
+                                .plusMinutes(durationProvider.resolve(a, schedules))
+                                .plusMinutes(durationProvider.resolveBreak(a.getScheduledAt(), schedules))));
         if (overlaps) {
             throw new BadRequestException("Professional already has an appointment scheduled at this time");
         }

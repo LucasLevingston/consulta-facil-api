@@ -147,4 +147,39 @@ class AppointmentAvailabilityValidatorTest {
         assertThatThrownBy(() -> validator.validate(slot(monday.withHour(10), 30, null)))
                 .hasMessageContaining("working hours");
     }
+
+    private ProfessionalSchedule mondayScheduleWithBreak(int breakMinutes) {
+        return ProfessionalSchedule.builder().dayOfWeek("MONDAY").startTime(LocalTime.of(8, 0))
+                .endTime(LocalTime.of(12, 0)).consultationDurationMinutes(45)
+                .breakBetweenConsultationsMinutes(breakMinutes).isActive(true).build();
+    }
+
+    @Test
+    void breakAfterExistingAppointmentBlocksNewSlotInsideIt() {
+        when(scheduleRepository.findByProfessionalId("prof-1")).thenReturn(List.of(mondayScheduleWithBreak(15)));
+        // existing 10:00-11:00 (60 min) + 15 min break => busy until 11:15
+        existing(booked(monday.withHour(10), AppointmentStatus.CONFIRMED));
+
+        assertThatThrownBy(() -> validator.validate(slot(monday.withHour(11), 45, null)))
+                .hasMessageContaining("already has an appointment");
+        assertThat(validator.validate(slot(monday.withHour(11).withMinute(15), 45, null))).isEqualTo(45);
+    }
+
+    @Test
+    void breakAfterNewAppointmentBlocksExistingStartingInsideIt() {
+        when(scheduleRepository.findByProfessionalId("prof-1")).thenReturn(List.of(mondayScheduleWithBreak(15)));
+        // new 10:00 + 45 min => ends 10:45, break until 11:00; existing starts 10:50
+        existing(booked(monday.withHour(10).withMinute(50), AppointmentStatus.PENDING));
+
+        assertThatThrownBy(() -> validator.validate(slot(monday.withHour(10), 45, null)))
+                .hasMessageContaining("already has an appointment");
+    }
+
+    @Test
+    void zeroBreakKeepsAdjacentSlotsAllowed() {
+        when(scheduleRepository.findByProfessionalId("prof-1")).thenReturn(List.of(mondayScheduleWithBreak(0)));
+        existing(booked(monday.withHour(10), AppointmentStatus.CONFIRMED));
+
+        assertThat(validator.validate(slot(monday.withHour(11), 45, null))).isEqualTo(45);
+    }
 }
