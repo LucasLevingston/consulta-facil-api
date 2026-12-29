@@ -8,14 +8,18 @@ import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -100,5 +104,20 @@ class SubscriptionRenewalReminderSchedulerTest {
 
         verify(emailPort).sendSubscriptionRenewalReminder(
                 eq("x@test.com"), eq("Xena"), eq("enterprise"), eq(7), any());
+    }
+
+    @Test
+    void sendRenewalReminders_queriesOnlyTheSevenDaysAheadCalendarDay() {
+        when(subscriptionRepository.findActiveExpiringBetween(any(), any())).thenReturn(List.of());
+
+        scheduler.sendRenewalReminders();
+
+        ArgumentCaptor<LocalDateTime> from = ArgumentCaptor.forClass(LocalDateTime.class);
+        ArgumentCaptor<LocalDateTime> to = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(subscriptionRepository).findActiveExpiringBetween(from.capture(), to.capture());
+        LocalDate expiryDay = LocalDate.now().plusDays(7);
+        assertThat(from.getValue()).isEqualTo(expiryDay.atStartOfDay());
+        // Window ends one microsecond before the next midnight, so a run never overlaps the next day's window.
+        assertThat(to.getValue()).isEqualTo(expiryDay.plusDays(1).atStartOfDay().minus(1, ChronoUnit.MICROS));
     }
 }

@@ -10,7 +10,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
@@ -31,12 +33,14 @@ public class SubscriptionRenewalReminderScheduler {
             "clinic-monthly", "Plano Clínica Mensal",
             "clinic-yearly",  "Plano Clínica Anual");
 
-    /** Daily at 09:00 — notify users whose subscription expires in ~7 days. */
+    /** Daily at 09:00 — notify users whose subscription expires in 7 days. */
     @Scheduled(cron = "0 0 9 * * *")
     @Transactional(readOnly = true)
     public void sendRenewalReminders() {
-        LocalDateTime from = LocalDateTime.now().plusDays(6);
-        LocalDateTime to   = LocalDateTime.now().plusDays(8);
+        // One calendar day per run: a rolling 48h window sampled daily would hit each subscription twice.
+        LocalDate expiryDay = LocalDate.now().plusDays(7);
+        LocalDateTime from = expiryDay.atStartOfDay();
+        LocalDateTime to   = expiryDay.plusDays(1).atStartOfDay().minus(1, ChronoUnit.MICROS);
         List<Subscription> expiringSoon = subscriptionRepository.findActiveExpiringBetween(from, to);
         if (expiringSoon.isEmpty()) return;
 
