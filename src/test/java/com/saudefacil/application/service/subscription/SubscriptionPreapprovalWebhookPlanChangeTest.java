@@ -178,4 +178,17 @@ class SubscriptionPreapprovalWebhookPlanChangeTest {
         assertThat(sub.getPendingCheckout()).isNull();
         assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
     }
+
+    @Test
+    void resubscribingBeforeAnyCharge_doesNotStackAnUnpaidPeriod() {
+        Subscription sub = resubscribing(LocalDateTime.now().plusDays(20));
+        sub.setMpPaymentId("pa-old");
+
+        receive("pa-new", "authorized");
+
+        // Still marked as "first charge to come": that charge pays for this period.
+        assertThat(sub.getMpPaymentId()).isEqualTo("pa-new");
+        assertThat(sub.getExpiresAt()).isBetween(
+                LocalDateTime.now().plusDays(29), LocalDateTime.now().plusDays(31));
+    }
 }

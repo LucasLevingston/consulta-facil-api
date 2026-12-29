@@ -87,7 +87,11 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
     }
 
     private boolean hasPaidPeriodOfPendingPlan(Subscription sub) {
-        return sub.getStatus() == SubscriptionStatus.ACTIVE
+        // While the first charge is still to come, the current period was granted, not paid.
+        boolean awaitingFirstCharge = sub.getMpPreapprovalId() != null
+                && sub.getMpPreapprovalId().equals(sub.getMpPaymentId());
+        return !awaitingFirstCharge
+                && sub.getStatus() == SubscriptionStatus.ACTIVE
                 && sub.getPendingCheckout().getPlanId().equals(sub.getPlanId())
                 && sub.getExpiresAt() != null
                 && sub.getExpiresAt().isAfter(LocalDateTime.now());
