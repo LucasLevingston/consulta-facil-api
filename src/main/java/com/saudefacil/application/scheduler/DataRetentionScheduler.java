@@ -31,7 +31,8 @@ public class DataRetentionScheduler {
     private final AppointmentRepositoryPort appointmentRepository;
     private final AnonymizeUserUseCase anonymizeUser;
 
-    @Scheduled(cron = "0 0 2 1 * *", zone = "America/Sao_Paulo")
+    // Server zone, like the LocalDateTime.now() cutoff below (user dates are written with that same clock).
+    @Scheduled(cron = "0 0 2 1 * *")
     @Transactional
     public void anonymizeInactiveUsers() {
         LocalDateTime cutoff = LocalDateTime.now().minusYears(5);

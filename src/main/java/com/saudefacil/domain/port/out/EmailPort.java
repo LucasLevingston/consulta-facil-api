@@ -32,4 +32,12 @@ public interface EmailPort {
     void sendSubscriptionRenewed(String to, String name, String planLabel, String amount, String nextBillingDate);
 
     void sendPrescriptionAvailable(String to, String patientName, String downloadUrl);
+
+    /**
+     * {@code false} when no provider is configured and messages are only logged, never delivered.
+     * Callers must not report a message as sent in that case.
+     */
+    default boolean isDeliveryEnabled() {
+        return true;
+    }
 }
