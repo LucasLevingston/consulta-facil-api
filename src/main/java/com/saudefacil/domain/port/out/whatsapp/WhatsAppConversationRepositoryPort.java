@@ -9,6 +9,4 @@ public interface WhatsAppConversationRepositoryPort {
     WhatsAppConversation save(WhatsAppConversation conversation);
 
     Optional<WhatsAppConversation> findByPhoneNumber(String phoneNumber);
-
-    void deleteByPhoneNumber(String phoneNumber);
 }

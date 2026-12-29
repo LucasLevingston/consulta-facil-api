@@ -160,24 +160,9 @@ public class ProfessionalProfile {
         this.status = ProfessionalProfileStatus.REJECTED;
     }
 
-    /** Takes a closed account off search and booking and drops what was only there to be shown. */
-    public void withdrawPublicProfile() {
+    /** Takes a closed account off search. Nothing registered in the profile is removed. */
+    public void withdrawFromSearch() {
         this.status = ProfessionalProfileStatus.REJECTED;
-        this.bio = null;
-        this.instagramUrl = null;
-        this.linkedinUrl = null;
-        this.websiteUrl = null;
-        this.facebookUrl = null;
-        this.address = null;
-        this.zipCode = null;
-        this.neighborhood = null;
-        this.streetNumber = null;
-        this.complement = null;
-        this.latitude = null;
-        this.longitude = null;
-        this.education.clear();
-        this.experience.clear();
-        this.certificates.clear();
     }
 
     public void updateConsultationPrice(java.math.BigDecimal price) {

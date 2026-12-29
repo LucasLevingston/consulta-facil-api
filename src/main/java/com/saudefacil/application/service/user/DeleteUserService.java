@@ -15,14 +15,14 @@ import java.time.LocalDateTime;
 public class DeleteUserService implements DeleteUserUseCase {
 
     private final UserRepositoryPort userRepository;
-    private final AccountDataEraser dataEraser;
+    private final AccountAccessRevoker accessRevoker;
 
     @Override
     @Transactional
     public void execute(String id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User", id));
-        dataEraser.erase(user);
+        accessRevoker.revoke(user);
         anonymize(user);
         userRepository.save(user);
     }

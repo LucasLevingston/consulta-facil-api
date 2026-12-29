@@ -23,9 +23,4 @@ public class WhatsAppConversationRepositoryAdapter implements WhatsAppConversati
     public Optional<WhatsAppConversation> findByPhoneNumber(String phoneNumber) {
         return whatsAppConversationRepository.findByPhoneNumber(phoneNumber);
     }
-
-    @Override
-    public void deleteByPhoneNumber(String phoneNumber) {
-        whatsAppConversationRepository.deleteByPhoneNumber(phoneNumber);
-    }
 }
