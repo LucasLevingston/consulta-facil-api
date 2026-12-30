@@ -51,7 +51,7 @@ class InProcessEventConsumerTest {
                 .map(m -> m.getAnnotation(org.springframework.transaction.event.TransactionalEventListener.class))
                 .toList();
 
-        org.assertj.core.api.Assertions.assertThat(listeners).hasSize(8).allSatisfy(listener -> {
+        org.assertj.core.api.Assertions.assertThat(listeners).hasSize(9).allSatisfy(listener -> {
             org.assertj.core.api.Assertions.assertThat(listener).isNotNull();
             org.assertj.core.api.Assertions.assertThat(listener.fallbackExecution()).isTrue();
         });
