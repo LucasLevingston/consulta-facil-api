@@ -25,14 +25,14 @@ public class ClinicWorkingHoursService implements ClinicWorkingHoursUseCase {
     private final ClinicRepositoryPort clinicRepository;
 
     @Transactional(readOnly = true)
-    public List<ClinicWorkingHoursResponseDTO> getClinicWorkingHours(String clinicId) {
+    List<ClinicWorkingHoursResponseDTO> getClinicWorkingHours(String clinicId) {
         log.debug("Fetching working hours for clinic: {}", clinicId);
         return workingHoursRepository.findByClinicId(clinicId)
                 .stream().map(this::toDTO).toList();
     }
 
     @Transactional
-    public List<ClinicWorkingHoursResponseDTO> saveClinicWorkingHours(
+    List<ClinicWorkingHoursResponseDTO> saveClinicWorkingHours(
             String clinicId, String userId, List<CreateClinicWorkingHoursDTO> dtos) {
         log.debug("Saving working hours for clinic: {}", clinicId);
         Clinic clinic = clinicRepository.findById(clinicId)
@@ -41,6 +41,9 @@ public class ClinicWorkingHoursService implements ClinicWorkingHoursUseCase {
         if (!clinic.getOwner().getId().equals(userId)) {
             throw new BadRequestException("You are not the owner of this clinic");
         }
+
+        // Validate the whole list before the first save, so a bad entry writes nothing.
+        ClinicWorkingHoursRequestValidator.validate(dtos);
 
         List<ClinicWorkingHours> saved = dtos.stream().map(dto -> {
             ClinicWorkingHours wh = workingHoursRepository

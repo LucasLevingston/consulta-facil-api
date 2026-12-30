@@ -49,7 +49,7 @@ public class UpdatePatientMedicalRecordsService implements UpdatePatientMedicalR
         consent(updates, "privacyConsent").ifPresent(medicalRecord::setPrivacyConsent);
         consent(updates, "treatmentConsent").ifPresent(medicalRecord::setTreatmentConsent);
         consent(updates, "disclosureConsent").ifPresent(medicalRecord::setDisclosureConsent);
-        PatientUpdatesUtils.text(updates, "bloodType").map(BloodType::valueOf).ifPresent(medicalRecord::setBloodType);
+        PatientUpdatesUtils.text(updates, "bloodType").map(this::bloodType).ifPresent(medicalRecord::setBloodType);
         decimal(updates, "height").ifPresent(medicalRecord::setHeight);
         decimal(updates, "weight").ifPresent(medicalRecord::setWeight);
     }
@@ -62,10 +62,36 @@ public class UpdatePatientMedicalRecordsService implements UpdatePatientMedicalR
         return Optional.ofNullable((Boolean) value);
     }
 
+    private BloodType bloodType(String value) {
+        try {
+            return BloodType.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("bloodType must be a valid blood type");
+        }
+    }
+
+    /** Blank values are ignored; anything that is not a positive number is rejected with 400. */
     private Optional<BigDecimal> decimal(Map<String, Object> updates, String field) {
-        return Optional.ofNullable(updates.get(field))
-                .map(Object::toString)
-                .filter(value -> !value.isBlank())
-                .map(BigDecimal::new);
+        Object value = updates.get(field);
+        if (value == null) {
+            return Optional.empty();
+        }
+        if (!(value instanceof Number || value instanceof String)) {
+            throw new BadRequestException(field + " must be a number");
+        }
+        String text = value.toString().trim();
+        if (text.isEmpty()) {
+            return Optional.empty();
+        }
+        BigDecimal number;
+        try {
+            number = new BigDecimal(text);
+        } catch (NumberFormatException e) {
+            throw new BadRequestException(field + " must be a number");
+        }
+        if (number.signum() <= 0) {
+            throw new BadRequestException(field + " must be greater than zero");
+        }
+        return Optional.of(number);
     }
 }
