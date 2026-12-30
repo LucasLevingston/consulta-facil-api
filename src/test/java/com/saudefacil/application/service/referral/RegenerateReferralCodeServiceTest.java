@@ -6,7 +6,6 @@ import com.saudefacil.domain.port.out.referral.ReferralCodeRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -14,7 +13,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,18 +31,20 @@ class RegenerateReferralCodeServiceTest {
     }
 
     @Test
-    void execute_deactivatesCurrentCodeBeforeGeneratingANewOne() {
-        ReferralCode current = ReferralCode.builder().id("rc-1").userId("user-1").code("OLD123").build();
+    void execute_reusesExistingRowInsteadOfInsertingASecondOneForTheUser() {
+        ReferralCode current = ReferralCode.builder()
+                .id("rc-1").userId("user-1").code("OLD123").active(false).build();
         when(referralCodeRepository.findByUserId("user-1")).thenReturn(Optional.of(current));
-        when(codeGenerator.generateAndSave("user-1"))
-                .thenReturn(ReferralCode.builder().id("rc-2").userId("user-1").code("NEW456").build());
+        when(codeGenerator.generateUniqueCode()).thenReturn("NEW456");
+        when(referralCodeRepository.save(any(ReferralCode.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ReferralCodeDTO result = service.execute("user-1");
 
-        assertThat(current.isActive()).isFalse();
-        InOrder order = inOrder(referralCodeRepository, codeGenerator);
-        order.verify(referralCodeRepository).save(current);
-        order.verify(codeGenerator).generateAndSave("user-1");
+        verify(codeGenerator, never()).generateAndSave(any());
+        verify(referralCodeRepository).save(current);
+        assertThat(current.getId()).isEqualTo("rc-1");
+        assertThat(current.getCode()).isEqualTo("NEW456");
+        assertThat(current.isActive()).isTrue();
         assertThat(result.getCode()).isEqualTo("NEW456");
         assertThat(result.isActive()).isTrue();
     }

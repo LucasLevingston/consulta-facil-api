@@ -25,7 +25,7 @@ public class ReferralCodeGenerator {
                 .build());
     }
 
-    private String generateUniqueCode() {
+    public String generateUniqueCode() {
         for (int attempts = 0; attempts < 10; attempts++) {
             StringBuilder sb = new StringBuilder(CODE_LENGTH);
             for (int i = 0; i < CODE_LENGTH; i++) {

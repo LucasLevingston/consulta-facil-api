@@ -15,13 +15,20 @@ public class RegenerateReferralCodeService implements RegenerateReferralCodeUseC
     private final ReferralCodeGenerator codeGenerator;
     private final ReferralCodeMapper mapper;
 
+    /**
+     * referral_codes.user_id is UNIQUE (V46), so the user's single row is reused:
+     * its code is replaced and it is reactivated. Inserting a second row would violate
+     * the constraint, and keeping the same id preserves referrals.referral_code_id.
+     */
     @Override
     @Transactional
     public ReferralCodeDTO execute(String userId) {
-        referralCodeRepository.findByUserId(userId).ifPresent(existing -> {
-            existing.setActive(false);
-            referralCodeRepository.save(existing);
-        });
-        return mapper.toDTO(codeGenerator.generateAndSave(userId));
+        return referralCodeRepository.findByUserId(userId)
+                .map(existing -> {
+                    existing.setCode(codeGenerator.generateUniqueCode());
+                    existing.setActive(true);
+                    return mapper.toDTO(referralCodeRepository.save(existing));
+                })
+                .orElseGet(() -> mapper.toDTO(codeGenerator.generateAndSave(userId)));
     }
 }
