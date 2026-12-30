@@ -17,15 +17,19 @@ public class ReferralCodeGenerator {
 
     private final ReferralCodeRepositoryPort referralCodeRepository;
 
+    /**
+     * referral_codes.user_id is UNIQUE (V46), so the user's row is reused when it exists,
+     * which also preserves referrals.referral_code_id.
+     */
     public ReferralCode generateAndSave(String userId) {
-        String code = generateUniqueCode();
-        return referralCodeRepository.save(ReferralCode.builder()
-                .userId(userId)
-                .code(code)
-                .build());
+        ReferralCode referralCode = referralCodeRepository.findByUserId(userId)
+                .orElseGet(() -> ReferralCode.builder().userId(userId).build());
+        referralCode.setCode(generateUniqueCode());
+        referralCode.setActive(true);
+        return referralCodeRepository.save(referralCode);
     }
 
-    public String generateUniqueCode() {
+    private String generateUniqueCode() {
         for (int attempts = 0; attempts < 10; attempts++) {
             StringBuilder sb = new StringBuilder(CODE_LENGTH);
             for (int i = 0; i < CODE_LENGTH; i++) {
