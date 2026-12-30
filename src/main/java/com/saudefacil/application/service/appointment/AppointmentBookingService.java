@@ -36,9 +36,13 @@ public class AppointmentBookingService {
     private final AppointmentMapper mapper;
     private final ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
 
+    /**
+     * Lock order: the patient row first, then the professional's agenda (inside validate). Every
+     * booking takes them in this order, so two bookings for one patient serialise and cannot deadlock.
+     */
     @Transactional
     public AppointmentBooking book(ScheduleAppointmentCommand command) {
-        PatientProfile patient = findPatient(command.userId());
+        PatientProfile patient = findPatientForUpdate(command.userId());
         ProfessionalProfile professional = findProfessional(command.professionalId());
         ProfessionalService service = resolveService(command);
         PaymentMethod chosenMethod = validatePaymentMethod(professional, command.chosenPaymentMethod());
@@ -58,8 +62,8 @@ public class AppointmentBookingService {
         return new AppointmentBooking(saved, professional, mapper.toResponseDTO(saved));
     }
 
-    private PatientProfile findPatient(String userId) {
-        return patientProfileRepository.findByUserId(userId)
+    private PatientProfile findPatientForUpdate(String userId) {
+        return patientProfileRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Patient profile not found for user: " + userId));
     }
