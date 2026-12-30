@@ -10,9 +10,9 @@ import java.util.Set;
 
 /**
  * Rejects working-hours input that would store bad data: unknown days, repeated days,
- * missing times and closing times that are not after the opening time.
- * A day is accepted as a DayOfWeek name (MONDAY..SUNDAY) or as an ISO number 1..7,
- * the two forms already used by clients and stored rows.
+ * missing times and, on open days, closing times that are not after the opening time.
+ * A day is accepted only as a DayOfWeek name (MONDAY..SUNDAY); numeric days are refused so the
+ * same day cannot be stored twice under two spellings.
  */
 final class ClinicWorkingHoursRequestValidator {
 
@@ -31,7 +31,7 @@ final class ClinicWorkingHoursRequestValidator {
             String day = dto.getDayOfWeek();
             String dayName = dayName(day);
             if (dayName == null) {
-                throw new BadRequestException("dayOfWeek must be a day name (MONDAY..SUNDAY) or a number 1..7");
+                throw new BadRequestException("dayOfWeek must be a day name (MONDAY..SUNDAY)");
             }
             if (!seenDays.add(dayName)) {
                 throw new BadRequestException("dayOfWeek " + day + " is repeated");
@@ -39,7 +39,8 @@ final class ClinicWorkingHoursRequestValidator {
             if (dto.getOpenTime() == null || dto.getCloseTime() == null) {
                 throw new BadRequestException("openTime and closeTime are required for " + day);
             }
-            if (!dto.getOpenTime().isBefore(dto.getCloseTime())) {
+            boolean closedDay = Boolean.FALSE.equals(dto.getIsOpen());
+            if (!closedDay && !dto.getOpenTime().isBefore(dto.getCloseTime())) {
                 throw new BadRequestException("openTime must be before closeTime for " + day);
             }
         }
@@ -48,9 +49,6 @@ final class ClinicWorkingHoursRequestValidator {
     private static String dayName(String day) {
         if (day == null) {
             return null;
-        }
-        if (day.matches("[1-7]")) {
-            return DayOfWeek.of(Integer.parseInt(day)).name();
         }
         try {
             return DayOfWeek.valueOf(day).name();

@@ -29,11 +29,11 @@ class ClinicWorkingHoursRequestValidatorTest {
     }
 
     @Test
-    void validate_acceptsDayNamesAndIsoNumbers() {
+    void validate_acceptsDayNames() {
         List<CreateClinicWorkingHoursDTO> dtos = new ArrayList<>();
         dtos.add(day("MONDAY", 8, 18));
         dtos.add(day("SUNDAY", 8, 12));
-        dtos.add(day("3", 9, 17));
+        dtos.add(day("WEDNESDAY", 9, 17));
 
         assertThatCode(() -> ClinicWorkingHoursRequestValidator.validate(dtos)).doesNotThrowAnyException();
     }
@@ -46,11 +46,12 @@ class ClinicWorkingHoursRequestValidatorTest {
     }
 
     @Test
-    void validate_rejectsZeroAndEightAsNumericDays() {
-        assertThatThrownBy(() -> ClinicWorkingHoursRequestValidator.validate(one(day("0", 8, 18))))
-                .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> ClinicWorkingHoursRequestValidator.validate(one(day("8", 8, 18))))
-                .isInstanceOf(BadRequestException.class);
+    void validate_rejectsNumericDaysEvenWhenInRange() {
+        for (String numeric : List.of("0", "1", "2", "3", "4", "5", "6", "7", "8")) {
+            assertThatThrownBy(() -> ClinicWorkingHoursRequestValidator.validate(one(day(numeric, 8, 18))))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("dayOfWeek");
+        }
     }
 
     @Test
@@ -92,10 +93,10 @@ class ClinicWorkingHoursRequestValidatorTest {
     }
 
     @Test
-    void validate_rejectsRepeatedDayEvenWhenWrittenDifferently() {
+    void validate_rejectsRepeatedDay() {
         List<CreateClinicWorkingHoursDTO> dtos = new ArrayList<>();
         dtos.add(day("MONDAY", 8, 18));
-        dtos.add(day("1", 9, 17));
+        dtos.add(day("MONDAY", 9, 17));
 
         assertThatThrownBy(() -> ClinicWorkingHoursRequestValidator.validate(dtos))
                 .isInstanceOf(BadRequestException.class)
@@ -111,6 +112,34 @@ class ClinicWorkingHoursRequestValidatorTest {
         withNull.add(null);
         assertThatThrownBy(() -> ClinicWorkingHoursRequestValidator.validate(withNull))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void validate_closedDay_skipsTimeRangeCheck() {
+        CreateClinicWorkingHoursDTO closed = day("SUNDAY", 18, 8);
+        closed.setIsOpen(false);
+
+        assertThatCode(() -> ClinicWorkingHoursRequestValidator.validate(one(closed))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void validate_closedDay_stillRequiresBothTimes() {
+        CreateClinicWorkingHoursDTO closedNoClose = CreateClinicWorkingHoursDTO.builder()
+                .dayOfWeek("SUNDAY").openTime(LocalTime.of(8, 0)).isOpen(false).build();
+
+        assertThatThrownBy(() -> ClinicWorkingHoursRequestValidator.validate(one(closedNoClose)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("required");
+    }
+
+    @Test
+    void validate_openDayWithNullFlag_stillChecksTimeRange() {
+        CreateClinicWorkingHoursDTO unflagged = day("SUNDAY", 18, 8);
+        unflagged.setIsOpen(null);
+
+        assertThatThrownBy(() -> ClinicWorkingHoursRequestValidator.validate(one(unflagged)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("SUNDAY");
     }
 
     @Test

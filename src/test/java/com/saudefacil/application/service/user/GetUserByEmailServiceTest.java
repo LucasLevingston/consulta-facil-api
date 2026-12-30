@@ -40,6 +40,23 @@ class GetUserByEmailServiceTest {
     }
 
     @Test
+    void getUserByEmail_typedWithOtherCapitals_findsNormalizedAccount() {
+        when(userRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(user));
+        var result = service.execute("  JOAO@Email.com ");
+        assertThat(result.getId()).isEqualTo("u-1");
+    }
+
+    @Test
+    void getUserByEmail_legacyAccountStoredAsTyped_isStillFound() {
+        User legacy = User.builder().id("u-2").name("Ana").email("Ana@Email.com")
+                .password("hashed").role(UserRole.PATIENT).build();
+        when(userRepository.findByEmail("ana@email.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("Ana@Email.com")).thenReturn(Optional.of(legacy));
+        var result = service.execute("Ana@Email.com");
+        assertThat(result.getId()).isEqualTo("u-2");
+    }
+
+    @Test
     void getUserByEmail_notFound_throwsResourceNotFound() {
         when(userRepository.findByEmail("unknown@email.com")).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.execute("unknown@email.com"))

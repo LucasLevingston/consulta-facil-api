@@ -115,6 +115,22 @@ class InviteReceptionistServiceTest {
     }
 
     @Test
+    void execute_emailTypedWithOtherCapitals_invitesNormalizedAccount() {
+        inviteDto.setEmail("Maria@Example.COM");
+        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
+        when(clinicReceptionistRepository.existsByClinicIdAndUserId("clinic-1", "receptionist-1")).thenReturn(false);
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(notificationMapper.toResponseDTO(any(Notification.class)))
+                .thenReturn(NotificationResponseDTO.builder().id("notification-2").build());
+
+        NotificationResponseDTO result = service.execute("clinic-1", "owner-1", inviteDto);
+
+        assertThat(result.getId()).isEqualTo("notification-2");
+        verify(userRepository, never()).findByEmail("Maria@Example.COM");
+    }
+
+    @Test
     void execute_clinicNotFound_throwsResourceNotFoundException() {
         when(clinicRepository.findById("unknown-clinic")).thenReturn(Optional.empty());
 
