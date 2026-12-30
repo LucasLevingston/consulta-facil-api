@@ -34,7 +34,8 @@ public class RegisterUserService implements RegisterUserUseCase {
     @Transactional
     public UserResponseDTO execute(CreateUserDTO dto) {
         String email = EmailNormalizer.normalize(dto.getEmail());
-        if (userRepository.existsByEmail(email) || userRepository.existsByEmail(dto.getEmail())) {
+        if (userRepository.existsByEmail(email)
+                || (!email.equals(dto.getEmail()) && userRepository.existsByEmail(dto.getEmail()))) {
             throw new DuplicateResourceException("User", "email", email);
         }
         if (dto.getCpf() != null && userRepository.existsByCpf(dto.getCpf())) {
