@@ -122,6 +122,23 @@ class SubscriptionRenewalReminderSchedulerTest {
     }
 
     @Test
+    void sendRenewalReminders_cancelAtPeriodEndSubscription_isStillReminded() {
+        User user = User.builder().id("u1").email("cancel@test.com").name("Bia").build();
+        Subscription sub = Subscription.builder()
+                .id("sub-cancel").user(user).planId("monthly")
+                .status(SubscriptionStatus.ACTIVE)
+                .cancelAtPeriodEnd(true)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .build();
+        when(subscriptionRepository.findActiveExpiringBetween(any(), any())).thenReturn(List.of(sub));
+
+        scheduler.sendRenewalReminders();
+
+        verify(emailPort).sendSubscriptionRenewalReminder(
+                eq("cancel@test.com"), eq("Bia"), eq("Plano Pro Mensal"), eq(7), contains("/planos"));
+    }
+
+    @Test
     void sendRenewalReminders_queriesOnlyTheSevenDaysAheadCalendarDay() {
         when(subscriptionRepository.findActiveExpiringBetween(any(), any())).thenReturn(List.of());
 

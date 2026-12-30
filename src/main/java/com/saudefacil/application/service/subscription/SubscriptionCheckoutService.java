@@ -63,6 +63,9 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
 
         if (couponCode != null && !couponCode.isBlank()) {
             CouponValidationResponseDTO coupon = validateCouponUseCase.execute(couponCode, userId, planId, plan.getPrice());
+            if (coupon.getFinalPrice() == null || coupon.getFinalPrice().signum() <= 0) {
+                throw new BadRequestException("Este cupom zera o valor do plano, por isso não pode ser usado no checkout de assinatura");
+            }
             finalPrice = coupon.getFinalPrice();
             couponId = coupon.getCouponId();
             discountApplied = coupon.getDiscountAmount();

@@ -170,6 +170,28 @@ class HandleAppointmentPaymentWebhookServiceTest {
     }
 
     @Test
+    void execute_rejectedPaymentAfterAppointmentPaid_isIgnoredWithoutFailedEvent() throws Exception {
+        Payment mockPayment = mock(Payment.class);
+        when(mockPayment.getStatus()).thenReturn("rejected");
+        when(mockPayment.getExternalReference()).thenReturn("appointment|appt-1");
+        appointment.setPaymentStatus(AppointmentPaymentStatus.PAID);
+        appointment.setPaymentId("11111");
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+
+        try (MockedConstruction<PaymentClient> mocked = mockConstruction(PaymentClient.class,
+                (client, ctx) -> when(client.get(anyLong())).thenReturn(mockPayment))) {
+
+            service.execute(Map.of("type", "payment", "data", Map.of("id", "99999")));
+
+            verify(eventPublisher, never()).publishPaymentFailed(any());
+            verify(businessMetrics, never()).recordPaymentFailed();
+            verify(appointmentRepository, never()).save(any());
+            assertThat(appointment.getPaymentStatus()).isEqualTo(AppointmentPaymentStatus.PAID);
+            assertThat(appointment.getPaymentId()).isEqualTo("11111");
+        }
+    }
+
+    @Test
     void execute_refNotStartingWithAppointment_doesNotProcess() throws Exception {
         Payment mockPayment = mock(Payment.class);
         when(mockPayment.getStatus()).thenReturn("approved");

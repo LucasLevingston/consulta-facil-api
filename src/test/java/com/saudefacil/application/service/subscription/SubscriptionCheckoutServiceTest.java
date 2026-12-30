@@ -2,6 +2,7 @@ package com.saudefacil.application.service.subscription;
 
 import com.saudefacil.domain.entity.PaidPeriod;
 import java.time.LocalDateTime;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.domain.entity.PendingCheckout;
 import com.mercadopago.client.preapproval.PreapprovalClient;
@@ -205,6 +206,24 @@ class SubscriptionCheckoutServiceTest {
 
         assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.PENDING);
         assertThat(sub.getPlanId()).isEqualTo("monthly");
+    }
+
+    @Test
+    void createCheckout_couponMakingPriceZero_isRejectedInValidationWithPortugueseMessage() {
+        CouponValidationResponseDTO fullDiscount = CouponValidationResponseDTO.builder()
+                .couponId("c-free").code("GRATIS")
+                .discountAmount(new BigDecimal("149.90"))
+                .finalPrice(BigDecimal.ZERO)
+                .grossAmount(new BigDecimal("149.90"))
+                .build();
+        when(userRepository.findById("u-1")).thenReturn(Optional.of(user));
+        when(couponUseCase.execute("GRATIS", "u-1", "monthly", new BigDecimal("149.90")))
+                .thenReturn(fullDiscount);
+
+        assertThatThrownBy(() -> service.execute("u-1", "monthly", null, "GRATIS"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("zera o valor do plano");
+        verify(subscriptionRepository, never()).save(any());
     }
 
     private LocalDateTime startDateSentFor(Subscription existing) {

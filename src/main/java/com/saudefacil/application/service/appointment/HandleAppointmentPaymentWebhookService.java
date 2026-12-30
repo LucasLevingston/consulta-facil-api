@@ -59,6 +59,10 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
         }
 
         if (!"approved".equals(payment.getStatus())) {
+            if (isAlreadyPaid(appointmentId)) {
+                log.info("[PaymentWebhook] Rejected payment {} ignored: appointment {} is already PAID", paymentId, appointmentId);
+                return;
+            }
             log.info("Pagamento {} status {} para consulta {} — sem mudança", paymentId, payment.getStatus(), appointmentId);
             businessMetrics.recordPaymentFailed();
             appointmentRepository.findById(appointmentId).ifPresent(appointment ->
@@ -101,6 +105,12 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
             log.info("Consulta {} marcada como PAID via pagamento {}", appointmentId, paymentId);
             publishPaymentSucceeded(appointment, paymentId);
         });
+    }
+
+    private boolean isAlreadyPaid(String appointmentId) {
+        return appointmentRepository.findById(appointmentId)
+                .map(appointment -> appointment.getPaymentStatus() == AppointmentPaymentStatus.PAID)
+                .orElse(false);
     }
 
     /** Only the payment that paid the appointment can undo it. */
