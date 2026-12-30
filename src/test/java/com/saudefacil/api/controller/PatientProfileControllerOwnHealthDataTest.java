@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -54,13 +55,11 @@ class PatientProfileControllerOwnHealthDataTest extends PatientProfileController
     }
 
     @Test
-    void savingEmptyFieldsNeverErasesStoredData() throws Exception {
+    void savingBlankTextNeverErasesStoredData() throws Exception {
         saveMedicalRecord(healthData());
         Map<String, Object> blank = new HashMap<>();
         blank.put("allergies", "");
         blank.put("currentMedication", null);
-        blank.put("bloodType", null);
-        blank.put("height", null);
 
         saveMedicalRecord(blank);
 
@@ -69,6 +68,21 @@ class PatientProfileControllerOwnHealthDataTest extends PatientProfileController
                 .andExpect(jsonPath("$.currentMedication", equalTo("Ibuprofeno")))
                 .andExpect(jsonPath("$.bloodType", equalTo("O_POSITIVE")))
                 .andExpect(jsonPath("$.height").value(1.75));
+    }
+
+    @Test
+    void explicitNullBloodTypeAndHeightClearThem() throws Exception {
+        saveMedicalRecord(healthData());
+        Map<String, Object> clear = new HashMap<>();
+        clear.put("bloodType", null);
+        clear.put("height", null);
+
+        saveMedicalRecord(clear);
+
+        mockMvc.perform(get("/patients/me").header("Authorization", "Bearer " + patientToken))
+                .andExpect(jsonPath("$.bloodType").value(nullValue()))
+                .andExpect(jsonPath("$.height").value(nullValue()))
+                .andExpect(jsonPath("$.allergies", equalTo("Penicilina")));
     }
 
     @Test

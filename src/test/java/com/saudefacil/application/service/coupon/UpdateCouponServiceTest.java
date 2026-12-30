@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,5 +60,32 @@ class UpdateCouponServiceTest {
         var result = service.execute("c-1", dto);
 
         assertThat(result.getStatus()).isEqualTo(CouponStatus.INACTIVE);
+    }
+
+    @Test
+    void updateCoupon_explicitNullExpiresAt_clearsStoredDate() {
+        activeCoupon.setExpiresAt(LocalDateTime.of(2027, 3, 1, 0, 0));
+        when(couponRepository.findById("c-1")).thenReturn(Optional.of(activeCoupon));
+
+        UpdateCouponDTO dto = new UpdateCouponDTO();
+        dto.setExpiresAt(null);
+
+        var result = service.execute("c-1", dto);
+
+        assertThat(result.getExpiresAt()).isNull();
+    }
+
+    @Test
+    void updateCoupon_absentExpiresAt_keepsStoredDate() {
+        LocalDateTime stored = LocalDateTime.of(2027, 3, 1, 0, 0);
+        activeCoupon.setExpiresAt(stored);
+        when(couponRepository.findById("c-1")).thenReturn(Optional.of(activeCoupon));
+
+        UpdateCouponDTO dto = new UpdateCouponDTO();
+        dto.setDescription("Nova descrição");
+
+        var result = service.execute("c-1", dto);
+
+        assertThat(result.getExpiresAt()).isEqualTo(stored);
     }
 }

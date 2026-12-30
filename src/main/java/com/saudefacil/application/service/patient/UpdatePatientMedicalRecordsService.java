@@ -40,7 +40,10 @@ public class UpdatePatientMedicalRecordsService implements UpdatePatientMedicalR
         return mapper.toResponseMap(medicalRecordRepository.save(medicalRecord));
     }
 
-    /** A missing, null or blank value keeps what is stored: saving a form never erases data. */
+    /**
+     * A key left out keeps what is stored. A blank text value also keeps it, so saving a form never
+     * erases text. An explicit null clears bloodType, height and weight.
+     */
     private void applyUpdates(MedicalRecord medicalRecord, Map<String, Object> updates) {
         PatientUpdatesUtils.text(updates, "allergies").ifPresent(medicalRecord::setAllergies);
         PatientUpdatesUtils.text(updates, "currentMedication").ifPresent(medicalRecord::setCurrentMedication);
@@ -52,6 +55,14 @@ public class UpdatePatientMedicalRecordsService implements UpdatePatientMedicalR
         PatientUpdatesUtils.text(updates, "bloodType").map(this::bloodType).ifPresent(medicalRecord::setBloodType);
         decimal(updates, "height").ifPresent(medicalRecord::setHeight);
         decimal(updates, "weight").ifPresent(medicalRecord::setWeight);
+        if (isExplicitNull(updates, "bloodType")) medicalRecord.setBloodType(null);
+        if (isExplicitNull(updates, "height")) medicalRecord.setHeight(null);
+        if (isExplicitNull(updates, "weight")) medicalRecord.setWeight(null);
+    }
+
+    /** The key is present with a null value: the client asks to clear the stored value. */
+    private boolean isExplicitNull(Map<String, Object> updates, String field) {
+        return updates.containsKey(field) && updates.get(field) == null;
     }
 
     private Optional<Boolean> consent(Map<String, Object> updates, String field) {
