@@ -10,6 +10,7 @@ import com.saudefacil.domain.entity.ProfessionalCertificate;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.port.out.professional.enrichment.ProfessionalCertificateRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ public class AddCertificateService implements AddCertificateUseCase {
     private final ProfessionalProfileMapper mapper;
 
     @Override
+    @CacheEvict(value = "professional-profile", allEntries = true)
     @Transactional
     public ProfessionalResponseDTO execute(String userId, ProfessionalCertificateDTO dto) {
         ProfessionalProfile profile = profileByUserIdFinder.findOrThrow(userId);

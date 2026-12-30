@@ -9,6 +9,7 @@ import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ public class ApproveApplicationService implements ApproveApplicationUseCase {
     private final ProfessionalProfileMapper mapper;
 
     @Override
+    @CacheEvict(value = "professional-profile", allEntries = true)
     @Transactional
     public ProfessionalResponseDTO execute(String professionalId) {
         ProfessionalProfile profile = findById(professionalId);

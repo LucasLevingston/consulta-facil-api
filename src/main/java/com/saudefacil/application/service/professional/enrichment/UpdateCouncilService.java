@@ -8,6 +8,7 @@ import com.saudefacil.application.port.in.professional.enrichment.UpdateCouncilU
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ public class UpdateCouncilService implements UpdateCouncilUseCase {
     private final ProfessionalProfileMapper mapper;
 
     @Override
+    @CacheEvict(value = "professional-profile", allEntries = true)
     @Transactional
     public ProfessionalResponseDTO execute(String userId, UpdateCouncilDTO dto) {
         ProfessionalProfile profile = profileFinder.findOrThrow(userId);
