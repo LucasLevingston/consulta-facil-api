@@ -29,7 +29,8 @@ public class ScheduleExamService implements ScheduleExamUseCase {
     @Transactional
     @Override
     public ExamSchedulingResponseDTO execute(String patientUserId, ScheduleExamDTO dto) {
-        ExamRequest examRequest = examRequestRepository.findById(dto.getExamRequestId())
+        // Locked before the status check: a duplicate submit waits here and then sees SCHEDULED.
+        ExamRequest examRequest = examRequestRepository.findByIdForUpdate(dto.getExamRequestId())
                 .orElseThrow(() -> new ResourceNotFoundException("ExamRequest", dto.getExamRequestId()));
 
         if (!examRequest.getPatient().getUser().getId().equals(patientUserId)) {

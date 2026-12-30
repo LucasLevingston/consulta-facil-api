@@ -26,6 +26,7 @@ import com.saudefacil.domain.enums.ExamType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import com.saudefacil.domain.enums.ExamType;
 
@@ -90,7 +91,7 @@ class ScheduleExamServiceTest {
 
     @Test
     void execute_success_createsSchedulingAndUpdatesStatus() {
-        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examRequestRepository.findByIdForUpdate("exam-1")).thenReturn(Optional.of(examRequest));
         when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.of(examLab));
         when(examSchedulingRepository.findByExamLabIdAndScheduledDate("lab-1", date)).thenReturn(List.of());
         when(examSchedulingRepository.save(any())).thenAnswer(inv -> {
@@ -118,8 +119,21 @@ class ScheduleExamServiceTest {
     }
 
     @Test
+    void execute_duplicateSubmit_examAlreadyScheduledAfterLock_savesNothing() {
+        examRequest.setStatus(ExamRequestStatus.SCHEDULED);
+        when(examRequestRepository.findByIdForUpdate("exam-1")).thenReturn(Optional.of(examRequest));
+
+        assertThatThrownBy(() -> service.execute("u-patient", dto))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("already scheduled");
+
+        verify(examSchedulingRepository, never()).save(any());
+        verify(examRequestRepository, never()).findById(anyString());
+    }
+
+    @Test
     void execute_examRequestNotFound_throwsResourceNotFoundException() {
-        when(examRequestRepository.findById("bad-id")).thenReturn(Optional.empty());
+        when(examRequestRepository.findByIdForUpdate("bad-id")).thenReturn(Optional.empty());
         dto.setExamRequestId("bad-id");
 
         assertThatThrownBy(() -> service.execute("u-patient", dto))
@@ -128,7 +142,7 @@ class ScheduleExamServiceTest {
 
     @Test
     void execute_wrongPatient_throwsBadRequestException() {
-        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examRequestRepository.findByIdForUpdate("exam-1")).thenReturn(Optional.of(examRequest));
 
         assertThatThrownBy(() -> service.execute("other-user", dto))
                 .isInstanceOf(BadRequestException.class)
@@ -138,7 +152,7 @@ class ScheduleExamServiceTest {
     @Test
     void execute_alreadyScheduled_throwsBadRequestException() {
         examRequest.setStatus(ExamRequestStatus.SCHEDULED);
-        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examRequestRepository.findByIdForUpdate("exam-1")).thenReturn(Optional.of(examRequest));
 
         assertThatThrownBy(() -> service.execute("u-patient", dto))
                 .isInstanceOf(BadRequestException.class)
@@ -155,7 +169,7 @@ class ScheduleExamServiceTest {
                 .status(ExamSchedulingStatus.SCHEDULED)
                 .build();
 
-        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examRequestRepository.findByIdForUpdate("exam-1")).thenReturn(Optional.of(examRequest));
         when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.of(examLab));
         when(examSchedulingRepository.findByExamLabIdAndScheduledDate("lab-1", date))
                 .thenReturn(List.of(existing));
@@ -167,7 +181,7 @@ class ScheduleExamServiceTest {
 
     @Test
     void execute_examLabNotFound_throwsResourceNotFoundException() {
-        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examRequestRepository.findByIdForUpdate("exam-1")).thenReturn(Optional.of(examRequest));
         when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("u-patient", dto))
@@ -178,7 +192,7 @@ class ScheduleExamServiceTest {
     void execute_rebookingCancelledExam_reusesTheSameRow() {
         ExamScheduling cancelled = ExamScheduling.builder()
                 .id("sched-old").examRequest(examRequest).status(ExamSchedulingStatus.CANCELLED).build();
-        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examRequestRepository.findByIdForUpdate("exam-1")).thenReturn(Optional.of(examRequest));
         when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.of(examLab));
         when(examSchedulingRepository.findByExamRequestId("exam-1")).thenReturn(List.of(cancelled));
         when(examSchedulingRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -193,7 +207,7 @@ class ScheduleExamServiceTest {
     @Test
     void execute_examWithResult_cannotBeScheduledAgain() {
         examRequest.setStatus(ExamRequestStatus.UPLOADED);
-        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examRequestRepository.findByIdForUpdate("exam-1")).thenReturn(Optional.of(examRequest));
 
         assertThatThrownBy(() -> service.execute("u-patient", dto))
                 .isInstanceOf(BadRequestException.class)
@@ -203,7 +217,7 @@ class ScheduleExamServiceTest {
 
     @Test
     void execute_slotNotOffered_savesNothing() {
-        when(examRequestRepository.findById("exam-1")).thenReturn(Optional.of(examRequest));
+        when(examRequestRepository.findByIdForUpdate("exam-1")).thenReturn(Optional.of(examRequest));
         when(examLabRepository.findByIdForUpdate("lab-1")).thenReturn(Optional.of(examLab));
         doThrow(new BadRequestException("The lab does not offer this time slot"))
                 .when(slotValidator).validate("lab-1", date, time);

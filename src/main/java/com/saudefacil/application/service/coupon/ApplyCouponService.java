@@ -36,7 +36,11 @@ public class ApplyCouponService implements ApplyCouponUseCase {
         Coupon coupon = couponRepository.findByCodeIgnoreCase(code)
                 .orElseThrow(() -> new ResourceNotFoundException("Coupon", code));
 
-        couponRepository.incrementCurrentUses(coupon.getId());
+        // Conditional UPDATE: 0 rows means another request took the last use after validation.
+        // Throwing rolls back the transaction, so no usage row or discount is recorded.
+        if (couponRepository.incrementCurrentUses(coupon.getId()) == 0) {
+            throw new BadRequestException("Cupom inválido: Cupom esgotado");
+        }
 
         CouponUsage usage = CouponUsage.builder()
                 .coupon(coupon)

@@ -27,6 +27,11 @@ public class ExamRequestRepositoryAdapter implements ExamRequestRepositoryPort {
     }
 
     @Override
+    public Optional<ExamRequest> findByIdForUpdate(String id) {
+        return examRequestRepository.findByIdForUpdate(id);
+    }
+
+    @Override
     public List<ExamRequest> findByAppointmentId(String appointmentId) {
         return examRequestRepository.findByAppointmentId(appointmentId);
     }

@@ -64,6 +64,7 @@ class ApplyCouponServiceTest {
                 .id("usage-1").coupon(coupon).userId("u-1")
                 .paymentId("pay-1").discountAmount(new BigDecimal("14.99")).build();
         when(couponUsageRepository.save(any(CouponUsage.class))).thenReturn(saved);
+        when(couponRepository.incrementCurrentUses("c-1")).thenReturn(1);
 
         CouponUsageResponseDTO result = service.execute("SAVE10", "u-1", "pay-1", new BigDecimal("149.90"));
 
@@ -87,6 +88,22 @@ class ApplyCouponServiceTest {
                 .hasMessageContaining("Cupom inválido");
 
         verify(couponRepository, never()).findByCodeIgnoreCase(anyString());
+        verify(couponUsageRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_lastUseTakenByConcurrentRequest_rejectsAndRecordsNothing() {
+        CouponValidationResultDTO validation = CouponValidationResultDTO.valid(
+                new BigDecimal("14.99"), new BigDecimal("134.91"), "SAVE10");
+        when(validateCouponUsageUseCase.execute("SAVE10", "u-1", new BigDecimal("149.90")))
+                .thenReturn(validation);
+        when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(activeCoupon()));
+        when(couponRepository.incrementCurrentUses("c-1")).thenReturn(0);
+
+        assertThatThrownBy(() -> service.execute("SAVE10", "u-1", "pay-1", new BigDecimal("149.90")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Cupom esgotado");
+
         verify(couponUsageRepository, never()).save(any());
     }
 
