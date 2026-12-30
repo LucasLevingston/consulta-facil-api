@@ -2,15 +2,16 @@ package com.saudefacil.domain.port.out.analytics;
 
 import com.saudefacil.domain.enums.SubscriptionStatus;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface SubscriptionAnalyticsPort {
 
-    long count();
+    long countSince(LocalDateTime since);
 
-    long countByStatus(SubscriptionStatus status);
+    long countByStatusSince(SubscriptionStatus status, LocalDateTime since);
 
-    List<Object[]> groupByStatus();
+    List<Object[]> groupByStatusSince(LocalDateTime since);
 
-    List<Object[]> groupByPlan();
+    List<Object[]> groupByPlanSince(LocalDateTime since);
 }
