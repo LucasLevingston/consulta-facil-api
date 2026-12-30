@@ -142,6 +142,23 @@ public class User {
         return createdByStaff && password == null && googleId == null;
     }
 
+    /**
+     * True only when the CPF and birth date presented by the person equal the ones stored on this account.
+     * A missing value on either side never matches, so an account without both identifiers cannot be proven.
+     */
+    public boolean presentsIdentity(String presentedCpf, LocalDate presentedBirthDate) {
+        String storedDigits = digitsOf(this.cpf);
+        String presentedDigits = digitsOf(presentedCpf);
+        return storedDigits != null && !storedDigits.isEmpty()
+                && storedDigits.equals(presentedDigits)
+                && this.birthDate != null
+                && this.birthDate.equals(presentedBirthDate);
+    }
+
+    private static String digitsOf(String value) {
+        return value == null ? null : value.replaceAll("\\D", "");
+    }
+
     public void promote(UserRole newRole) {
         this.role = newRole;
     }

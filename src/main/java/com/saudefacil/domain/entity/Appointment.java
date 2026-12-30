@@ -76,6 +76,10 @@ public class Appointment {
     @Column(name = "identity_verified_by", length = 36)
     private String identityVerifiedBy;
 
+    /** When the identity was matched on the server (CPF and birth date) before the walk-in was linked. */
+    @Column(name = "identity_verified_at")
+    private LocalDateTime identityVerifiedAt;
+
     @Column
     private LocalDateTime checkedInAt;
 

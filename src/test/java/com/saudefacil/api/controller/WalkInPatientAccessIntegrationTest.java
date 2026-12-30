@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -69,7 +70,7 @@ class WalkInPatientAccessIntegrationTest {
                                 "professionalId", profile.getId(),
                                 "patientName", "Pessoa Teste",
                                 "patientCpf", "300.000.000-01",
-                                "identityVerified", true,
+                                "patientBirthDate", "1990-01-01",
                                 "performedAt", LocalDateTime.now().minusDays(1).withNano(0).toString(),
                                 "paymentStatus", "FREE"))))
                 .andExpect(status().is2xxSuccessful())
@@ -99,6 +100,7 @@ class WalkInPatientAccessIntegrationTest {
                                 .email(email)
                                 .password("pass1234")
                                 .cpf(cpf)
+                                .birthDate(LocalDate.of(1990, 1, 1))
                                 .build())))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

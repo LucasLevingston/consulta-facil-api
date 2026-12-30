@@ -6,19 +6,23 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
 public class CreateWalkInAppointmentDTO {
 
-    // Patient — either patientId or (patientName + patientCpf)
+    // Patient — either patientId or (patientName + patientCpf).
     private String patientId;
     private String patientName;
     private String patientCpf;
     private String patientPhone;
 
-    /** The staff confirms they checked the patient's identity document. */
-    private boolean identityVerified;
+    /**
+     * Birth date the patient presents. Linking to an existing account requires it to match the stored one,
+     * together with patientCpf; the server decides, so there is no client-side "verified" flag.
+     */
+    private LocalDate patientBirthDate;
 
     @NotNull(message = "professionalId é obrigatório")
     private String professionalId;

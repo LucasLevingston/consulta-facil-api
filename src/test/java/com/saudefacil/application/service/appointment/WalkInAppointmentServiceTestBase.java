@@ -29,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -37,6 +38,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 abstract class WalkInAppointmentServiceTestBase {
+
+    protected static final String PATIENT_CPF = "12345678901";
+    protected static final LocalDate PATIENT_BIRTH_DATE = LocalDate.of(1990, 5, 20);
 
     @Mock protected AppointmentRepositoryPort appointmentRepository;
     @Mock protected ClinicalNoteRepositoryPort clinicalNoteRepository;
@@ -67,7 +71,7 @@ abstract class WalkInAppointmentServiceTestBase {
                 .status(ProfessionalProfileStatus.ACTIVE).build();
 
         patientUser = User.builder().id("pat-1").name("João Silva").email("joao@email.com")
-                .role(UserRole.PATIENT).build();
+                .cpf(PATIENT_CPF).birthDate(PATIENT_BIRTH_DATE).role(UserRole.PATIENT).build();
         patient = PatientProfile.builder().id("patprof-1").user(patientUser).build();
 
         savedAppointment = Appointment.builder()
@@ -93,7 +97,7 @@ abstract class WalkInAppointmentServiceTestBase {
         dto.setPatientId(patientId);
         dto.setPatientName(patientName);
         dto.setPatientCpf(patientCpf);
-        dto.setIdentityVerified(true);
+        dto.setPatientBirthDate(PATIENT_BIRTH_DATE);
         dto.setProfessionalId("prof-1");
         dto.setPerformedAt(LocalDateTime.now().minusHours(1));
         dto.setPaymentStatus(AppointmentPaymentStatus.PAID);

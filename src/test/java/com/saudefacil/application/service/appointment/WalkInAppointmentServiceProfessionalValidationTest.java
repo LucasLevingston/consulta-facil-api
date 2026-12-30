@@ -36,7 +36,7 @@ class WalkInAppointmentServiceProfessionalValidationTest extends WalkInAppointme
                 .paymentStatus(AppointmentPaymentStatus.FREE).build();
         when(appointmentRepository.save(any())).thenReturn(freeAppt);
 
-        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, null);
+        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "123.456.789-01");
         dto.setPaymentStatus(AppointmentPaymentStatus.FREE);
         dto.setPaymentAmount(null);
 
@@ -52,7 +52,7 @@ class WalkInAppointmentServiceProfessionalValidationTest extends WalkInAppointme
         when(userRepository.findById("adm-1")).thenReturn(Optional.of(admin));
         when(professionalProfileRepository.findById("prof-pending")).thenReturn(Optional.of(pending));
 
-        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, null);
+        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "123.456.789-01");
         dto.setProfessionalId("prof-pending");
 
         assertThatThrownBy(() -> service.create("adm-1", dto))
@@ -66,7 +66,7 @@ class WalkInAppointmentServiceProfessionalValidationTest extends WalkInAppointme
         when(userRepository.findById("adm-1")).thenReturn(Optional.of(admin));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.create("adm-1", buildDTO("patprof-1", null, null)))
+        assertThatThrownBy(() -> service.create("adm-1", buildDTO("patprof-1", null, "123.456.789-01")))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 }

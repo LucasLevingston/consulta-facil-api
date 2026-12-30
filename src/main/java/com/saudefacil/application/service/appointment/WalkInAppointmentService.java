@@ -48,6 +48,9 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
     private final ClinicMemberRepositoryPort clinicMemberRepository;
     private final ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
 
+    private static final String IDENTITY_NOT_CONFIRMED =
+            "Não foi possível confirmar a identidade do paciente com os dados informados";
+
     @Override
     @Transactional
     public WalkInAppointmentResponseDTO create(String authenticatedUserId, CreateWalkInAppointmentDTO dto) {
@@ -84,11 +87,12 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
                 .walkInPaymentMethod(dto.getPaymentMethod())
                 .durationMinutes(dto.getDurationMinutes())
                 .identityVerifiedBy(linkedToAccount ? authUser.getId() : null)
+                .identityVerifiedAt(linkedToAccount ? LocalDateTime.now(clock) : null)
                 .build();
 
         appointment = appointmentRepository.save(appointment);
-        log.info("[WalkIn] Appointment created id={} patient={} professional={}",
-                appointment.getId(), patient.getId(), professional.getId());
+        log.info("[WalkIn] Appointment created id={} patient={} professional={} linkedToAccount={}",
+                appointment.getId(), patient.getId(), professional.getId(), linkedToAccount);
 
         String clinicalNoteId = null;
         if (dto.getClinicalNote() != null) {
@@ -156,33 +160,41 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
     // ── Patient resolution ────────────────────────────────────────────────
 
     /**
-     * An account the person created is only used after the staff confirms they checked the
-     * identity document. Otherwise the appointment goes to a walk-in record, which has no login.
+     * An account the person created is only used when the server matches the CPF and birth date the
+     * patient presents against the stored ones. Anything else goes to a walk-in record, which has no login.
      */
     private PatientProfile resolvePatient(CreateWalkInAppointmentDTO dto) {
+        String cpf = digitsOf(dto.getPatientCpf());
         if (dto.getPatientId() != null && !dto.getPatientId().isBlank()) {
-            return resolveById(dto);
+            return resolveById(dto, cpf);
         }
 
-        String cpf = dto.getPatientCpf().replaceAll("[.\\-]", "");
         Optional<User> holder = userRepository.findByCpf(cpf);
 
         return holder
-                .filter(user -> dto.isIdentityVerified() || user.isWalkInRecord())
+                .filter(user -> user.isWalkInRecord() || user.presentsIdentity(cpf, dto.getPatientBirthDate()))
                 .flatMap(user -> patientProfileRepository.findByUserId(user.getId()))
                 .or(() -> userRepository.findWalkInRecordByCpf(cpf)
                         .flatMap(user -> patientProfileRepository.findByUserId(user.getId())))
                 .orElseGet(() -> createWalkInRecord(dto.getPatientName(), cpf, dto.getPatientPhone()));
     }
 
-    private PatientProfile resolveById(CreateWalkInAppointmentDTO dto) {
+    // The same message for every failed check, so the reply never shows which identifier did not match.
+    private PatientProfile resolveById(CreateWalkInAppointmentDTO dto, String cpf) {
         PatientProfile patient = patientProfileRepository.findById(dto.getPatientId())
                 .orElseThrow(() -> new ResourceNotFoundException("PatientProfile", dto.getPatientId()));
-        if (!dto.isIdentityVerified() && !patient.getUser().isWalkInRecord()) {
-            throw new IllegalArgumentException(
-                    "identityVerified is required: confirm that the patient's document was checked");
+        User user = patient.getUser();
+        if (user.isWalkInRecord()) {
+            return patient;
+        }
+        if (!user.presentsIdentity(cpf, dto.getPatientBirthDate())) {
+            throw new IllegalArgumentException(IDENTITY_NOT_CONFIRMED);
         }
         return patient;
+    }
+
+    private static String digitsOf(String value) {
+        return value == null ? null : value.replaceAll("\\D", "");
     }
 
     // The CPF is kept apart from users.cpf, so it stays free for the person to register with.

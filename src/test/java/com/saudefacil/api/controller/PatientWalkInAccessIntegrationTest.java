@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.equalTo;
@@ -37,7 +38,8 @@ class PatientWalkInAccessIntegrationTest extends PatientProfileControllerTestBas
 
         CreateWalkInAppointmentDTO dto = new CreateWalkInAppointmentDTO();
         dto.setPatientId(patientProfileId);
-        dto.setIdentityVerified(true);
+        dto.setPatientCpf("12345678901");
+        dto.setPatientBirthDate(LocalDate.of(1990, 1, 1));
         dto.setProfessionalId(professionalProfileId);
         dto.setPerformedAt(LocalDateTime.now().minusHours(2));
         dto.setPaymentStatus(AppointmentPaymentStatus.FREE);
