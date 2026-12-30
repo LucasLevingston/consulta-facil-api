@@ -16,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +40,7 @@ public class SendMessageService implements SendMessageUseCase {
                 Message.builder().conversation(conversation).sender(sender).content(content).build());
 
         MessageResponseDTO dto = mapper.toDTO(message);
-        messagingTemplate.convertAndSend("/topic/conversation." + conversationId, dto);
+        broadcastAfterCommit("/topic/conversation." + conversationId, dto);
 
         String recipientId = conversation.getPatient().getId().equals(senderId)
                 ? conversation.getProfessional().getId()
@@ -46,6 +48,20 @@ public class SendMessageService implements SendMessageUseCase {
         sendNewMessageNotification(conversation, sender, recipientId);
 
         return dto;
+    }
+
+    // Clients that react to the broadcast may read the message back, so it must not go out before the commit.
+    private void broadcastAfterCommit(String destination, MessageResponseDTO dto) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            messagingTemplate.convertAndSend(destination, dto);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                messagingTemplate.convertAndSend(destination, dto);
+            }
+        });
     }
 
     private User findUser(String id) {
