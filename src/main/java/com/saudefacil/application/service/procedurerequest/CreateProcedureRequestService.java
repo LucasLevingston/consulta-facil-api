@@ -9,12 +9,14 @@ import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.ProcedureRequest;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.ProfessionalService;
+import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.saudefacil.domain.port.out.patient.PatientProfileRepositoryPort;
 import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
 import com.saudefacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import com.saudefacil.domain.port.out.professional.service.ProfessionalServiceRepositoryPort;
 import com.saudefacil.application.port.in.procedurerequest.CreateProcedureRequestUseCase;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +29,7 @@ public class CreateProcedureRequestService implements CreateProcedureRequestUseC
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
     private final PatientProfileRepositoryPort patientProfileRepository;
     private final BusinessMetrics businessMetrics;
+    private final AppointmentRepositoryPort appointmentRepository;
 
     @Transactional
     public ProcedureRequestResponseDTO execute(String professionalUserId, CreateProcedureRequestDTO dto) {
@@ -48,6 +51,11 @@ public class CreateProcedureRequestService implements CreateProcedureRequestUseC
         PatientProfile patient = patientProfileRepository.findById(dto.getPatientId())
                 .or(() -> patientProfileRepository.findByUserId(dto.getPatientId()))
                 .orElseThrow(() -> new ResourceNotFoundException("PatientProfile", dto.getPatientId()));
+
+        // Only a professional who has a care relationship with the patient may request procedures for them.
+        if (!appointmentRepository.existsCareRelationshipBetweenUsers(professionalUserId, patient.getUser().getId())) {
+            throw new AccessDeniedException("No care relationship with this patient");
+        }
 
         ProcedureRequest request = ProcedureRequest.builder()
                 .service(service)
