@@ -153,6 +153,17 @@ public class AppointmentNotificationAdapter implements AppointmentNotificationPo
         ));
     }
 
+    @Override
+    public void notifyPaidCanceledAppointment(Appointment appointment) {
+        String patientName = appointment.getPatient().getUser().getName();
+        String dateStr = appointment.getScheduledAt().format(FMT);
+
+        saveNotification(appointment.getProfessional().getUser(), NotificationType.GENERAL,
+                "Pagamento em consulta cancelada",
+                "O pagamento de " + patientName + " referente à consulta de " + dateStr
+                        + " foi aprovado depois do cancelamento. Estorne manualmente.");
+    }
+
     private void saveNotification(User user, NotificationType type, String title, String message) {
         try {
             notificationRepository.save(Notification.builder()

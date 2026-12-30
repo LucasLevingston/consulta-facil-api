@@ -64,6 +64,8 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
         }
 
         checkAuthorization(authUser, professional, dto.getClinicId());
+        // Same lock as booking: concurrent walk-ins for this professional count the monthly limit serially.
+        appointmentRepository.lockProfessionalAgenda(professional.getId());
         appointmentLimitGuard.ensureCanCreate(professional, dto.getPerformedAt());
 
         PatientProfile patient = resolvePatient(dto);

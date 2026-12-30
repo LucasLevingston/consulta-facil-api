@@ -5,8 +5,10 @@ import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.core.messaging.EventPublisher;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.enums.AppointmentPaymentStatus;
+import com.saudefacil.domain.enums.AppointmentStatus;
 import com.saudefacil.domain.event.PaymentFailedEvent;
 import com.saudefacil.domain.event.PaymentSucceededEvent;
+import com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.resources.payment.Payment;
@@ -29,6 +31,7 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
     private final AppointmentRepositoryPort appointmentRepository;
     private final BusinessMetrics businessMetrics;
     private final EventPublisher eventPublisher;
+    private final AppointmentNotificationPort appointmentNotification;
 
     @Transactional
     public void execute(Map<String, Object> body) {
@@ -88,6 +91,13 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
             appointment.setPaymentId(paymentId);
             appointmentRepository.save(appointment);
             businessMetrics.recordPaymentSucceeded();
+            if (appointment.getStatus() == AppointmentStatus.CANCELED) {
+                // The money arrived, but the appointment is gone: no confirmation, and no automatic refund.
+                log.error("[PaymentWebhook] Payment {} approved for CANCELED appointment {}: refund manually",
+                        paymentId, appointmentId);
+                appointmentNotification.notifyPaidCanceledAppointment(appointment);
+                return;
+            }
             log.info("Consulta {} marcada como PAID via pagamento {}", appointmentId, paymentId);
             publishPaymentSucceeded(appointment, paymentId);
         });
