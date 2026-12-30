@@ -6,6 +6,7 @@ import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.AppointmentModality;
+import com.saudefacil.domain.enums.AppointmentStatus;
 import com.saudefacil.domain.port.out.EmailPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
