@@ -50,12 +50,20 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
         String ref = payment.getExternalReference();
         if (ref == null || !ref.contains("|")) return;
 
-        String[] parts = ref.split("\\|");
+        // A limit of -1 keeps trailing empty parts, so "userId|" is seen as malformed instead of being truncated.
+        String[] parts = ref.split("\\|", -1);
+        if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank()) {
+            log.warn("[Subscription] Malformed external reference '{}' on payment {}, ignoring", ref, paymentId);
+            return;
+        }
         String userId = parts[0];
         String planId = parts[1];
 
         Plan plan = planRepository.findBySlug(planId).orElse(null);
-        if (plan == null) return;
+        if (plan == null) {
+            log.error("[Subscription] Plan '{}' from payment {} not found, subscription not updated", planId, paymentId);
+            return;
+        }
 
         Optional<Subscription> opt = subscriptionRepository.findByUserId(userId);
         Subscription subscription = opt.orElseGet(() -> userRepository.findById(userId)

@@ -11,6 +11,7 @@ import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
 import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -24,6 +25,7 @@ import java.util.Optional;
  * Canceled appointments do not count. Without an entitled subscription the FREE plan applies,
  * as GetEffectivePlanService does.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProfessionalMonthlyAppointmentLimitGuard {
@@ -78,10 +80,15 @@ public class ProfessionalMonthlyAppointmentLimitGuard {
         if (subscription.isPresent() && subscription.get().getStatus() == SubscriptionStatus.ACTIVE) {
             String planId = subscription.get().getPlanId();
             // Subscriptions store either the plan id or its slug.
-            return planRepository.findById(planId)
-                    .or(() -> planRepository.findBySlug(planId))
-                    .map(Plan::getMaxAppointments)
-                    .orElse(null);
+            Optional<Plan> plan = planId == null
+                    ? Optional.empty()
+                    : planRepository.findById(planId).or(() -> planRepository.findBySlug(planId));
+            if (plan.isPresent()) {
+                return plan.get().getMaxAppointments();
+            }
+            // An unknown plan must not leave the professional without a limit: the FREE limit applies.
+            log.warn("[Subscription] Plan {} of active subscription not found; applying FREE plan limit", planId);
+            return limitOfTier("FREE");
         }
         return limitOfTier("FREE");
     }

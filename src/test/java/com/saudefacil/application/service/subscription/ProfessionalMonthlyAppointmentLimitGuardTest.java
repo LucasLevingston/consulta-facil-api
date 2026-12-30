@@ -140,6 +140,45 @@ class ProfessionalMonthlyAppointmentLimitGuardTest {
     }
 
     @Test
+    void activeSubscriptionWithUnknownPlanFallsBackToFreePlanLimit() {
+        when(subscriptionRepository.findByUserId("pro-user-1")).thenReturn(Optional.of(Subscription.builder()
+                .status(SubscriptionStatus.ACTIVE).planId("ghost-plan").build()));
+        when(planRepository.findById("ghost-plan")).thenReturn(Optional.empty());
+        when(planRepository.findBySlug("ghost-plan")).thenReturn(Optional.empty());
+        when(planRepository.findAll()).thenReturn(List.of(freePlan, proPlan));
+        appointmentsThisMonth(15, AppointmentStatus.CONFIRMED);
+
+        assertThatThrownBy(() -> guard.ensureCanCreate(professional, scheduledAt))
+                .isInstanceOf(MonthlyAppointmentLimitExceededException.class)
+                .hasMessageContaining("Limite de 15");
+    }
+
+    @Test
+    void activeSubscriptionWithUnknownPlanBelowFreeLimitIsAllowed() {
+        when(subscriptionRepository.findByUserId("pro-user-1")).thenReturn(Optional.of(Subscription.builder()
+                .status(SubscriptionStatus.ACTIVE).planId("ghost-plan").build()));
+        when(planRepository.findById("ghost-plan")).thenReturn(Optional.empty());
+        when(planRepository.findBySlug("ghost-plan")).thenReturn(Optional.empty());
+        when(planRepository.findAll()).thenReturn(List.of(freePlan, proPlan));
+        appointmentsThisMonth(14, AppointmentStatus.CONFIRMED);
+
+        assertThatCode(() -> guard.ensureCanCreate(professional, scheduledAt)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void activeSubscriptionStoredBySlugUsesThatPlanLimit() {
+        when(subscriptionRepository.findByUserId("pro-user-1")).thenReturn(Optional.of(Subscription.builder()
+                .status(SubscriptionStatus.ACTIVE).planId("pro").build()));
+        when(planRepository.findById("pro")).thenReturn(Optional.empty());
+        when(planRepository.findBySlug("pro")).thenReturn(Optional.of(proPlan));
+        appointmentsThisMonth(200, AppointmentStatus.CONFIRMED);
+
+        assertThatThrownBy(() -> guard.ensureCanCreate(professional, scheduledAt))
+                .isInstanceOf(MonthlyAppointmentLimitExceededException.class)
+                .hasMessageContaining("Limite de 200");
+    }
+
+    @Test
     void planWithoutMonthlyLimitIsNeverBlocked() {
         Plan clinic = Plan.builder().id("plan-clinic").tier("CLINIC").maxAppointments(null).build();
         when(subscriptionRepository.findByUserId("pro-user-1")).thenReturn(Optional.of(Subscription.builder()
