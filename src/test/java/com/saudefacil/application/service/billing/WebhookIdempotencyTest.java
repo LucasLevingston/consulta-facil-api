@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.billing;
 
+import com.saudefacil.application.port.in.commission.CancelCommissionUseCase;
 import com.saudefacil.application.port.in.commission.HandlePaymentPaidCommissionUseCase;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.BillingPayment;
@@ -30,13 +31,14 @@ class WebhookIdempotencyTest {
 
     @Mock BillingPaymentRepositoryPort paymentRepository;
     @Mock HandlePaymentPaidCommissionUseCase handlePaymentPaidCommissionUseCase;
+    @Mock CancelCommissionUseCase cancelCommissionUseCase;
 
     HandleBillingPaymentWebhookService service;
 
     @BeforeEach
     void setUp() {
         service = new HandleBillingPaymentWebhookService(paymentRepository,
-                handlePaymentPaidCommissionUseCase, new BillingPaymentMapper());
+                handlePaymentPaidCommissionUseCase, new BillingPaymentMapper(), cancelCommissionUseCase);
         when(paymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 

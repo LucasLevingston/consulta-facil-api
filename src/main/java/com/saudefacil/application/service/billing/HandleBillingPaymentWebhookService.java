@@ -2,6 +2,7 @@ package com.saudefacil.application.service.billing;
 
 import com.saudefacil.api.dto.billing.payment.BillingPaymentResponseDTO;
 import com.saudefacil.application.port.in.billing.HandleBillingPaymentWebhookUseCase;
+import com.saudefacil.application.port.in.commission.CancelCommissionUseCase;
 import com.saudefacil.application.port.in.commission.HandlePaymentPaidCommissionUseCase;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
@@ -26,6 +27,7 @@ public class HandleBillingPaymentWebhookService implements HandleBillingPaymentW
     private final BillingPaymentRepositoryPort paymentRepository;
     private final HandlePaymentPaidCommissionUseCase handlePaymentPaidCommissionUseCase;
     private final BillingPaymentMapper mapper;
+    private final CancelCommissionUseCase cancelCommissionUseCase;
 
     @Override
     @Transactional
@@ -42,6 +44,11 @@ public class HandleBillingPaymentWebhookService implements HandleBillingPaymentW
         BillingPayment saved = paymentRepository.save(payment);
         if (wasPending && saved.getStatus() == BillingPaymentStatus.PAID && saved.getPayerId() != null) {
             handlePaymentPaidCommissionUseCase.execute(saved.getId(), saved.getAmount(), saved.getPayerId());
+        }
+        // A refund or chargeback reported by the webhook must reverse the referral commission too,
+        // as the refund use case does; otherwise it stays PENDING forever. Idempotent when already canceled.
+        if (saved.getStatus() == BillingPaymentStatus.REFUNDED || saved.getStatus() == BillingPaymentStatus.CANCELED) {
+            cancelCommissionUseCase.execute(saved.getId());
         }
         return mapper.toDTO(saved);
     }

@@ -1,6 +1,7 @@
 package com.saudefacil.application.service.billing;
 
 import com.saudefacil.api.dto.billing.payment.BillingPaymentResponseDTO;
+import com.saudefacil.application.port.in.commission.CancelCommissionUseCase;
 import com.saudefacil.application.port.in.commission.HandlePaymentPaidCommissionUseCase;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
@@ -33,6 +34,7 @@ class HandleBillingPaymentWebhookServiceTest {
 
     @Mock BillingPaymentRepositoryPort paymentRepository;
     @Mock HandlePaymentPaidCommissionUseCase handlePaymentPaidCommissionUseCase;
+    @Mock CancelCommissionUseCase cancelCommissionUseCase;
 
     HandleBillingPaymentWebhookService service;
     BillingPayment pendingPayment;
@@ -40,7 +42,7 @@ class HandleBillingPaymentWebhookServiceTest {
     @BeforeEach
     void setUp() {
         service = new HandleBillingPaymentWebhookService(paymentRepository,
-                handlePaymentPaidCommissionUseCase, new BillingPaymentMapper());
+                handlePaymentPaidCommissionUseCase, new BillingPaymentMapper(), cancelCommissionUseCase);
 
         pendingPayment = BillingPayment.builder()
                 .id("pay-1").gatewayPaymentId("123456").payerId("user-1")
@@ -94,6 +96,30 @@ class HandleBillingPaymentWebhookServiceTest {
         pendingPayment.setStatus(BillingPaymentStatus.PAID);
         assertThat(receiveWebhookFor(mpPayment("refunded", "150.00")).getStatus())
                 .isEqualTo(BillingPaymentStatus.REFUNDED);
+    }
+
+    @Test
+    void refundedFromMercadoPagoPanel_cancelsReferralCommission() {
+        pendingPayment.setStatus(BillingPaymentStatus.PAID);
+        receiveWebhookFor(mpPayment("refunded", "150.00"));
+
+        verify(cancelCommissionUseCase).execute("pay-1");
+        verifyNoInteractions(handlePaymentPaidCommissionUseCase);
+    }
+
+    @Test
+    void canceledFromMercadoPago_cancelsReferralCommission() {
+        receiveWebhookFor(mpPayment("cancelled", "150.00"));
+
+        assertThat(pendingPayment.getStatus()).isEqualTo(BillingPaymentStatus.CANCELED);
+        verify(cancelCommissionUseCase).execute("pay-1");
+    }
+
+    @Test
+    void approvedPayment_doesNotCancelReferralCommission() {
+        receiveWebhookFor(mpPayment("approved", "150.00"));
+
+        verify(cancelCommissionUseCase, never()).execute(any());
     }
 
     @Test
