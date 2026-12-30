@@ -101,7 +101,7 @@ class SendClinicInviteServiceTest {
 
         service.execute("clinic-1", "prof-1", "user-owner");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(professionalProfileRepository).findById("prof-1");
         verify(clinicMemberRepository).existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1");
         verify(notificationRepository).existsByClinicIdAndProfessionalProfileIdAndStatus(
@@ -117,7 +117,7 @@ class SendClinicInviteServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Clinic");
 
-        verify(clinicRepository).findById("unknown-clinic");
+        verify(clinicRepository).findByIdForUpdate("unknown-clinic");
         verify(notificationRepository, never()).save(any());
     }
 
@@ -129,7 +129,7 @@ class SendClinicInviteServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Only the clinic owner can invite professionals");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(notificationRepository, never()).save(any());
     }
 
@@ -142,7 +142,7 @@ class SendClinicInviteServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Professional");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(professionalProfileRepository).findById("unknown-prof");
         verify(notificationRepository, never()).save(any());
     }
@@ -157,7 +157,7 @@ class SendClinicInviteServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("already a member of this clinic");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(professionalProfileRepository).findById("prof-1");
         verify(clinicMemberRepository).existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1");
         verify(notificationRepository, never()).save(any());
@@ -175,7 +175,7 @@ class SendClinicInviteServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("pending invitation already exists");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(professionalProfileRepository).findById("prof-1");
         verify(clinicMemberRepository).existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1");
         verify(notificationRepository).existsByClinicIdAndProfessionalProfileIdAndStatus(
