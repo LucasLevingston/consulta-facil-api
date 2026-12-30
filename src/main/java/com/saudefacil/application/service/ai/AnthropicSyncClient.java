@@ -23,6 +23,7 @@ public class AnthropicSyncClient {
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     public String send(String requestBody) throws Exception {
+        anthropicProperties.requireConfigured();
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(ANTHROPIC_URL))
                 .header("x-api-key", anthropicProperties.getApiKey())

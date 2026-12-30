@@ -3,6 +3,7 @@ package com.saudefacil.application.service.ai;
 import java.time.Clock;
 import com.saudefacil.api.dto.ai.ChatMessage;
 import com.saudefacil.api.dto.ai.VoiceBookingResponseDTO;
+import com.saudefacil.core.exception.ServiceUnavailableException;
 import com.saudefacil.application.port.in.ai.VoiceBookingExtractionUseCase;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +47,7 @@ public class VoiceBookingExtractionService implements VoiceBookingExtractionUseC
             }
 
             return objectMapper.readValue(matcher.group(), VoiceBookingResponseDTO.class);
-        } catch (ResponseStatusException e) {
+        } catch (ResponseStatusException | ServiceUnavailableException e) {
             throw e;
         } catch (Exception e) {
             log.error("[VoiceBookingExtractionService] Error processing voice booking: {}", e.getMessage(), e);
