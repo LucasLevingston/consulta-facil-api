@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -27,6 +28,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -92,7 +94,7 @@ class InviteReceptionistServiceTest {
 
     @Test
     void execute_validInvite_createsPendingNotificationWithoutChangingRole() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
         when(clinicReceptionistRepository.existsByClinicIdAndUserId("clinic-1", "receptionist-1")).thenReturn(false);
         when(notificationRepository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -117,7 +119,7 @@ class InviteReceptionistServiceTest {
     @Test
     void execute_emailTypedWithOtherCapitals_invitesNormalizedAccount() {
         inviteDto.setEmail("Maria@Example.COM");
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
         when(clinicReceptionistRepository.existsByClinicIdAndUserId("clinic-1", "receptionist-1")).thenReturn(false);
         when(notificationRepository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -132,7 +134,7 @@ class InviteReceptionistServiceTest {
 
     @Test
     void execute_clinicNotFound_throwsResourceNotFoundException() {
-        when(clinicRepository.findById("unknown-clinic")).thenReturn(Optional.empty());
+        when(clinicRepository.findByIdForUpdate("unknown-clinic")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("unknown-clinic", "owner-1", inviteDto))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -144,7 +146,7 @@ class InviteReceptionistServiceTest {
 
     @Test
     void execute_userNotClinicOwner_throwsBadRequestException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
 
         assertThatThrownBy(() -> service.execute("clinic-1", "other-user", inviteDto))
                 .isInstanceOf(BadRequestException.class)
@@ -156,7 +158,7 @@ class InviteReceptionistServiceTest {
 
     @Test
     void execute_userNotFound_throwsResourceNotFoundException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("clinic-1", "owner-1", inviteDto))
@@ -169,7 +171,7 @@ class InviteReceptionistServiceTest {
     @Test
     void execute_professionalInvitee_isRefusedAndNothingIsCreated() {
         receptionist.setRole(UserRole.PROFESSIONAL);
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
 
         assertThatThrownBy(() -> service.execute("clinic-1", "owner-1", inviteDto))
@@ -184,7 +186,7 @@ class InviteReceptionistServiceTest {
     @Test
     void execute_adminInvitee_isRefusedAndNothingIsCreated() {
         receptionist.setRole(UserRole.ADMIN);
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
 
         assertThatThrownBy(() -> service.execute("clinic-1", "owner-1", inviteDto))
@@ -197,7 +199,7 @@ class InviteReceptionistServiceTest {
 
     @Test
     void execute_userAlreadyReceptionist_throwsBadRequestException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
         when(clinicReceptionistRepository.existsByClinicIdAndUserId("clinic-1", "receptionist-1")).thenReturn(true);
 
@@ -210,7 +212,7 @@ class InviteReceptionistServiceTest {
 
     @Test
     void execute_pendingInvitationAlreadyExists_throwsBadRequestException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
         when(notificationRepository.existsByClinicIdAndTargetUserIdAndTypeAndStatus(
                 "clinic-1", "receptionist-1", NotificationType.RECEPTIONIST_INVITE, NotificationStatus.PENDING))
@@ -221,5 +223,22 @@ class InviteReceptionistServiceTest {
                 .hasMessageContaining("pending receptionist invitation already exists");
 
         verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_locksClinicBeforeCheckingForPendingInvitation() {
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
+        when(userRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(receptionist));
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(notificationMapper.toResponseDTO(any(Notification.class)))
+                .thenReturn(NotificationResponseDTO.builder().id("notification-3").build());
+
+        service.execute("clinic-1", "owner-1", inviteDto);
+
+        InOrder inOrder = inOrder(clinicRepository, notificationRepository);
+        inOrder.verify(clinicRepository).findByIdForUpdate("clinic-1");
+        inOrder.verify(notificationRepository).existsByClinicIdAndTargetUserIdAndTypeAndStatus(
+                "clinic-1", "receptionist-1", NotificationType.RECEPTIONIST_INVITE, NotificationStatus.PENDING);
+        inOrder.verify(notificationRepository).save(any(Notification.class));
     }
 }

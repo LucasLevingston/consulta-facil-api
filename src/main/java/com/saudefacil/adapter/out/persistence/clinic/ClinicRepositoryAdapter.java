@@ -31,6 +31,11 @@ public class ClinicRepositoryAdapter implements ClinicRepositoryPort {
     }
 
     @Override
+    public Optional<Clinic> findByIdForUpdate(String id) {
+        return clinicRepository.findByIdForUpdate(id);
+    }
+
+    @Override
     public List<Clinic> findByOwnerId(String ownerId) {
         return clinicRepository.findByOwnerId(ownerId);
     }

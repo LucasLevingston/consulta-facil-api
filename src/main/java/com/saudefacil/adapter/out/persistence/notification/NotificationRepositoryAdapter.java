@@ -42,6 +42,11 @@ public class NotificationRepositoryAdapter implements NotificationRepositoryPort
     }
 
     @Override
+    public void markNewMessagesAsReadByConversation(String userId, String conversationId) {
+        notificationRepository.markNewMessagesAsReadByConversation(userId, conversationId);
+    }
+
+    @Override
     public boolean existsByClinicIdAndProfessionalProfileIdAndStatus(
             String clinicId, String professionalProfileId, NotificationStatus status) {
         return notificationRepository.existsByClinicIdAndProfessionalProfileIdAndStatus(

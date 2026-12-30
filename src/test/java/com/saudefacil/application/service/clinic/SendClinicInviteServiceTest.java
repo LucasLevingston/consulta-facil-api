@@ -93,7 +93,7 @@ class SendClinicInviteServiceTest {
 
     @Test
     void execute_validInviteRequest_sendsInviteSuccessfully() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professionalProfile));
         when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1")).thenReturn(false);
         when(notificationRepository.existsByClinicIdAndProfessionalProfileIdAndStatus(
@@ -111,7 +111,7 @@ class SendClinicInviteServiceTest {
 
     @Test
     void execute_clinicNotFound_throwsResourceNotFoundException() {
-        when(clinicRepository.findById("unknown-clinic")).thenReturn(Optional.empty());
+        when(clinicRepository.findByIdForUpdate("unknown-clinic")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("unknown-clinic", "prof-1", "user-owner"))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -123,7 +123,7 @@ class SendClinicInviteServiceTest {
 
     @Test
     void execute_userNotClinicOwner_throwsBadRequestException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
 
         assertThatThrownBy(() -> service.execute("clinic-1", "prof-1", "user-other"))
                 .isInstanceOf(BadRequestException.class)
@@ -135,7 +135,7 @@ class SendClinicInviteServiceTest {
 
     @Test
     void execute_professionalNotFound_throwsResourceNotFoundException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(professionalProfileRepository.findById("unknown-prof")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("clinic-1", "unknown-prof", "user-owner"))
@@ -149,7 +149,7 @@ class SendClinicInviteServiceTest {
 
     @Test
     void execute_professionalAlreadyMember_throwsBadRequestException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professionalProfile));
         when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1")).thenReturn(true);
 
@@ -165,7 +165,7 @@ class SendClinicInviteServiceTest {
 
     @Test
     void execute_pendingInviteAlreadyExists_throwsBadRequestException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professionalProfile));
         when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1")).thenReturn(false);
         when(notificationRepository.existsByClinicIdAndProfessionalProfileIdAndStatus(

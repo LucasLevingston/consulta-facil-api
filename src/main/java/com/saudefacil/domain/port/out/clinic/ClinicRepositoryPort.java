@@ -13,6 +13,9 @@ public interface ClinicRepositoryPort {
 
     Optional<Clinic> findById(String id);
 
+    /** Loads the clinic with a row lock held until the transaction ends. */
+    Optional<Clinic> findByIdForUpdate(String id);
+
     List<Clinic> findByOwnerId(String ownerId);
 
     List<Clinic> findByStatus(String status);

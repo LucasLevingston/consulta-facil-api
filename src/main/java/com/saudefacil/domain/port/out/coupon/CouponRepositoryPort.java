@@ -9,6 +9,7 @@ public interface CouponRepositoryPort {
     Coupon save(Coupon coupon);
     Optional<Coupon> findById(String id);
     Optional<Coupon> findByCodeIgnoreCase(String code);
+    Optional<Coupon> findByCodeIgnoreCaseForUpdate(String code);
     List<Coupon> findAll();
     int incrementCurrentUses(String id);
 }

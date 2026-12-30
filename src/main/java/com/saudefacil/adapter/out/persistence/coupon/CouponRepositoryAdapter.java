@@ -31,6 +31,11 @@ public class CouponRepositoryAdapter implements CouponRepositoryPort {
     }
 
     @Override
+    public Optional<Coupon> findByCodeIgnoreCaseForUpdate(String code) {
+        return couponRepository.findByCodeIgnoreCaseForUpdate(code);
+    }
+
+    @Override
     public List<Coupon> findAll() {
         return couponRepository.findAll();
     }

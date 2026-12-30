@@ -18,6 +18,8 @@ public interface NotificationRepositoryPort {
 
     void markAllAsReadByUserId(String userId);
 
+    void markNewMessagesAsReadByConversation(String userId, String conversationId);
+
     boolean existsByClinicIdAndProfessionalProfileIdAndStatus(
             String clinicId, String professionalProfileId, NotificationStatus status);
 

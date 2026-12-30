@@ -37,7 +37,7 @@ public class InviteReceptionistService implements InviteReceptionistUseCase {
 
     @Transactional
     public NotificationResponseDTO execute(String clinicId, String ownerUserId, InviteReceptionistDTO dto) {
-        Clinic clinic = clinicRepository.findById(clinicId)
+        Clinic clinic = clinicRepository.findByIdForUpdate(clinicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Clinic", clinicId));
 
         if (!clinic.getOwner().getId().equals(ownerUserId)) {

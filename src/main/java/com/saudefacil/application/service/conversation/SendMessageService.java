@@ -43,7 +43,7 @@ public class SendMessageService implements SendMessageUseCase {
         String recipientId = conversation.getPatient().getId().equals(senderId)
                 ? conversation.getProfessional().getId()
                 : conversation.getPatient().getId();
-        sendNewMessageNotification(sender, recipientId);
+        sendNewMessageNotification(conversation, sender, recipientId);
 
         return dto;
     }
@@ -53,13 +53,14 @@ public class SendMessageService implements SendMessageUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("User", id));
     }
 
-    private void sendNewMessageNotification(User sender, String recipientId) {
+    private void sendNewMessageNotification(Conversation conversation, User sender, String recipientId) {
         User recipient = findUser(recipientId);
         notificationRepository.save(Notification.builder()
                 .type(NotificationType.NEW_MESSAGE)
                 .title("Nova mensagem")
                 .message(sender.getName() + " te enviou uma mensagem.")
                 .targetUser(recipient)
+                .conversation(conversation)
                 .status(NotificationStatus.PENDING)
                 .build());
     }

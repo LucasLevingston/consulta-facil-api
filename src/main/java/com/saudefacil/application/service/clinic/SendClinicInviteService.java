@@ -28,7 +28,7 @@ public class SendClinicInviteService implements SendClinicInviteUseCase {
 
     @Transactional
     public void execute(String clinicId, String professionalProfileId, String requesterId) {
-        Clinic clinic = clinicRepository.findById(clinicId)
+        Clinic clinic = clinicRepository.findByIdForUpdate(clinicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Clinic", clinicId));
 
         if (!clinic.getOwner().getId().equals(requesterId)) {
