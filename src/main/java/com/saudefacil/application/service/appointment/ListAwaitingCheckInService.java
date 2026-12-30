@@ -29,6 +29,9 @@ public class ListAwaitingCheckInService implements ListAwaitingCheckInUseCase {
     private static final List<AppointmentStatus> AWAITING =
             List.of(AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED);
 
+    /** Every status: the staff scope of today's appointments does not depend on their status. */
+    private static final List<AppointmentStatus> ANY_STATUS = List.of(AppointmentStatus.values());
+
     private final AppointmentRepositoryPort appointmentRepository;
     private final ClinicReceptionistRepositoryPort clinicReceptionistRepository;
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
@@ -37,34 +40,41 @@ public class ListAwaitingCheckInService implements ListAwaitingCheckInUseCase {
     @Override
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> execute(String userId, String role) {
-        return awaiting(userId, role).stream().map(this::toDTO).toList();
+        return queue(userId, role, AWAITING).stream()
+                .sorted(Comparator.comparing(Appointment::getScheduledAt))
+                .map(this::toDTO)
+                .toList();
     }
 
-    private List<Appointment> awaiting(String userId, String role) {
+    /**
+     * Whether the staff member may act on this appointment today, whatever its status
+     * (already checked in, canceled...). Only the clinic and professional restriction applies here.
+     */
+    boolean inStaffScope(String appointmentId, String userId, String role) {
+        return queue(userId, role, ANY_STATUS).stream().anyMatch(a -> a.getId().equals(appointmentId));
+    }
+
+    private List<Appointment> queue(String userId, String role, List<AppointmentStatus> statuses) {
         LocalDateTime start = LocalDate.now(clock).atStartOfDay();
         LocalDateTime end = start.plusDays(1).minusNanos(1000);
 
-        List<Appointment> appointments = switch (role) {
+        return switch (role) {
             case "ROLE_ADMIN" -> appointmentRepository
-                    .findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(AWAITING, start, end);
+                    .findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(statuses, start, end);
             case "ROLE_PROFESSIONAL" -> appointmentRepository
                     .findByProfessionalIdAndStatusInAndScheduledAtBetweenOrderByCheckedInAt(
                             professionalProfileRepository.findByUserId(userId)
                                     .orElseThrow(() -> new ResourceNotFoundException("ProfessionalProfile", userId))
                                     .getId(),
-                            AWAITING, start, end);
+                            statuses, start, end);
             case "ROLE_RECEPTIONIST" -> clinicReceptionistRepository.findByUserId(userId).stream()
                     .flatMap(r -> appointmentRepository
-                            .findClinicQueueAppointments(r.getClinic().getId(), AWAITING, start, end)
+                            .findClinicQueueAppointments(r.getClinic().getId(), statuses, start, end)
                             .stream())
                     .distinct()
                     .toList();
             default -> List.of();
         };
-
-        return appointments.stream()
-                .sorted(Comparator.comparing(Appointment::getScheduledAt))
-                .toList();
     }
 
     private AppointmentResponseDTO toDTO(Appointment a) {

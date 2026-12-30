@@ -4,7 +4,6 @@ import java.time.Clock;
 import org.springframework.security.access.AccessDeniedException;
 import com.saudefacil.api.dto.appointment.AppointmentResponseDTO;
 import com.saudefacil.application.port.in.appointment.CheckInByQrUseCase;
-import com.saudefacil.application.port.in.appointment.ListAwaitingCheckInUseCase;
 import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.Appointment;
@@ -26,7 +25,7 @@ import java.time.LocalDateTime;
 public class CheckInByQrService implements CheckInByQrUseCase {
 
     private final AppointmentRepositoryPort appointmentRepository;
-    private final ListAwaitingCheckInUseCase listAwaitingCheckIn;
+    private final ListAwaitingCheckInService listAwaitingCheckIn;
     private final Clock clock;
 
     @Value("${jwt.secret}")
@@ -55,10 +54,10 @@ public class CheckInByQrService implements CheckInByQrUseCase {
             if (!appointment.getPatient().getUser().getId().equals(userId)) {
                 throw new AccessDeniedException("Appointment does not belong to this patient");
             }
-        } else if (listAwaitingCheckIn.execute(userId, role).stream()
-                .noneMatch(a -> a.getId().equals(appointmentId))) {
+        } else if (!listAwaitingCheckIn.inStaffScope(appointmentId, userId, role)) {
             // Staff scope, same as the front desk: receptionists see their clinics' queue,
-            // professionals their own agenda, admins everything.
+            // professionals their own agenda, admins everything. The status is checked below,
+            // so an already checked-in appointment gets the domain error, not a 403.
             throw new AccessDeniedException("Appointment is outside your scope for check-in today");
         }
 

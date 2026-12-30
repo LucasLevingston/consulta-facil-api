@@ -59,13 +59,16 @@ class PatientProfileControllerOwnHealthDataTest extends PatientProfileController
         saveMedicalRecord(healthData());
         Map<String, Object> blank = new HashMap<>();
         blank.put("allergies", "");
-        blank.put("currentMedication", null);
+        blank.put("currentMedication", "   ");
 
         saveMedicalRecord(blank);
 
+        // familyMedicalHistory and pastMedicalHistory are absent from the body: they keep their data.
         mockMvc.perform(get("/patients/me").header("Authorization", "Bearer " + patientToken))
                 .andExpect(jsonPath("$.allergies", equalTo("Penicilina")))
                 .andExpect(jsonPath("$.currentMedication", equalTo("Ibuprofeno")))
+                .andExpect(jsonPath("$.familyMedicalHistory", equalTo("Diabetes")))
+                .andExpect(jsonPath("$.pastMedicalHistory", equalTo("Asma")))
                 .andExpect(jsonPath("$.bloodType", equalTo("O_POSITIVE")))
                 .andExpect(jsonPath("$.height").value(1.75));
     }
