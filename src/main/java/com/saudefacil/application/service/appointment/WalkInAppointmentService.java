@@ -71,8 +71,9 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
         appointmentRepository.lockProfessionalAgenda(professional.getId());
         appointmentLimitGuard.ensureCanCreate(professional, dto.getPerformedAt());
 
-        PatientProfile patient = resolvePatient(dto);
-        boolean linkedToAccount = !patient.getUser().isWalkInRecord();
+        ResolvedPatient resolved = resolvePatient(dto);
+        PatientProfile patient = resolved.patient();
+        boolean linkedToAccount = resolved.linkedToAccount();
 
         Appointment appointment = Appointment.builder()
                 .patient(patient)
@@ -159,38 +160,47 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
 
     // ── Patient resolution ────────────────────────────────────────────────
 
+    /** The patient for the appointment, and whether it is an account whose identity the request confirmed. */
+    private record ResolvedPatient(PatientProfile patient, boolean linkedToAccount) {}
+
     /**
      * An account the person created is only used when the server matches the CPF and birth date the
      * patient presents against the stored ones. Anything else goes to a walk-in record, which has no login.
+     * The link flag comes from the match made here, not from re-reading the saved profile.
      */
-    private PatientProfile resolvePatient(CreateWalkInAppointmentDTO dto) {
+    private ResolvedPatient resolvePatient(CreateWalkInAppointmentDTO dto) {
         String cpf = digitsOf(dto.getPatientCpf());
         if (dto.getPatientId() != null && !dto.getPatientId().isBlank()) {
             return resolveById(dto, cpf);
         }
 
-        Optional<User> holder = userRepository.findByCpf(cpf);
+        Optional<User> holder = userRepository.findByCpf(cpf)
+                .filter(user -> user.isWalkInRecord() || user.presentsIdentity(cpf, dto.getPatientBirthDate()));
+        Optional<PatientProfile> fromHolder = holder
+                .flatMap(user -> patientProfileRepository.findByUserId(user.getId()));
+        if (fromHolder.isPresent()) {
+            return new ResolvedPatient(fromHolder.get(), !holder.get().isWalkInRecord());
+        }
 
-        return holder
-                .filter(user -> user.isWalkInRecord() || user.presentsIdentity(cpf, dto.getPatientBirthDate()))
+        return userRepository.findWalkInRecordByCpf(cpf)
                 .flatMap(user -> patientProfileRepository.findByUserId(user.getId()))
-                .or(() -> userRepository.findWalkInRecordByCpf(cpf)
-                        .flatMap(user -> patientProfileRepository.findByUserId(user.getId())))
-                .orElseGet(() -> createWalkInRecord(dto.getPatientName(), cpf, dto.getPatientPhone()));
+                .map(profile -> new ResolvedPatient(profile, false))
+                .orElseGet(() -> new ResolvedPatient(
+                        createWalkInRecord(dto.getPatientName(), cpf, dto.getPatientPhone()), false));
     }
 
     // The same message for every failed check, so the reply never shows which identifier did not match.
-    private PatientProfile resolveById(CreateWalkInAppointmentDTO dto, String cpf) {
+    private ResolvedPatient resolveById(CreateWalkInAppointmentDTO dto, String cpf) {
         PatientProfile patient = patientProfileRepository.findById(dto.getPatientId())
                 .orElseThrow(() -> new ResourceNotFoundException("PatientProfile", dto.getPatientId()));
         User user = patient.getUser();
         if (user.isWalkInRecord()) {
-            return patient;
+            return new ResolvedPatient(patient, false);
         }
         if (!user.presentsIdentity(cpf, dto.getPatientBirthDate())) {
             throw new IllegalArgumentException(IDENTITY_NOT_CONFIRMED);
         }
-        return patient;
+        return new ResolvedPatient(patient, true);
     }
 
     private static String digitsOf(String value) {
