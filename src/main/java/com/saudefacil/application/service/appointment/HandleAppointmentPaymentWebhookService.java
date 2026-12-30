@@ -9,6 +9,7 @@ import com.saudefacil.domain.enums.AppointmentStatus;
 import com.saudefacil.domain.event.PaymentFailedEvent;
 import com.saudefacil.domain.event.PaymentSucceededEvent;
 import com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort;
+import com.saudefacil.domain.port.out.appointment.AppointmentPaymentRefundPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.resources.payment.Payment;
@@ -32,6 +33,7 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
     private final BusinessMetrics businessMetrics;
     private final EventPublisher eventPublisher;
     private final AppointmentNotificationPort appointmentNotification;
+    private final AppointmentPaymentRefundPort refundPort;
 
     @Transactional
     public void execute(Map<String, Object> body) {
@@ -96,15 +98,35 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
             appointmentRepository.save(appointment);
             businessMetrics.recordPaymentSucceeded();
             if (appointment.getStatus() == AppointmentStatus.CANCELED) {
-                // The money arrived, but the appointment is gone: no confirmation, and no automatic refund.
-                log.error("[PaymentWebhook] Payment {} approved for CANCELED appointment {}: refund manually",
-                        paymentId, appointmentId);
-                appointmentNotification.notifyPaidCanceledAppointment(appointment);
+                // The money arrived, but the appointment is gone: no confirmation. It is refunded automatically;
+                // only when that request fails does the payment stay flagged for a manual refund.
+                if (!refundAutomatically(appointmentId, paymentId)) {
+                    log.error("[PaymentWebhook] Payment {} approved for CANCELED appointment {}: refund manually",
+                            paymentId, appointmentId);
+                    appointmentNotification.notifyPaidCanceledAppointment(appointment);
+                }
                 return;
             }
             log.info("Consulta {} marcada como PAID via pagamento {}", appointmentId, paymentId);
             publishPaymentSucceeded(appointment, paymentId);
         });
+    }
+
+    /**
+     * The key is derived from the payment, so a redelivered webhook asks MercadoPago for the same refund again.
+     * Returns false when the refund request failed.
+     */
+    private boolean refundAutomatically(String appointmentId, String paymentId) {
+        try {
+            refundPort.refund(paymentId, "appointment-refund-" + paymentId);
+            log.info("[PaymentWebhook] Automatic refund requested for payment {} of CANCELED appointment {}",
+                    paymentId, appointmentId);
+            return true;
+        } catch (Exception e) {
+            log.error("[PaymentWebhook] Automatic refund failed for payment {} of CANCELED appointment {}: {}",
+                    paymentId, appointmentId, e.getMessage(), e);
+            return false;
+        }
     }
 
     private boolean isAlreadyPaid(String appointmentId) {

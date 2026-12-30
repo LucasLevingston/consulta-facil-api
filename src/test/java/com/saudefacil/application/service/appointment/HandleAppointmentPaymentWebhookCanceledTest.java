@@ -12,6 +12,7 @@ import com.saudefacil.domain.enums.AppointmentPaymentStatus;
 import com.saudefacil.domain.enums.AppointmentStatus;
 import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort;
+import com.saudefacil.domain.port.out.appointment.AppointmentPaymentRefundPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,6 +32,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @DisplayName("HandleAppointmentPaymentWebhookService: payment for a canceled appointment")
@@ -42,6 +44,7 @@ class HandleAppointmentPaymentWebhookCanceledTest {
     @Mock BusinessMetrics businessMetrics;
     @Mock EventPublisher eventPublisher;
     @Mock AppointmentNotificationPort appointmentNotification;
+    @Mock AppointmentPaymentRefundPort refundPort;
 
     @InjectMocks HandleAppointmentPaymentWebhookService service;
 
@@ -79,16 +82,30 @@ class HandleAppointmentPaymentWebhookCanceledTest {
     }
 
     @Test
-    @DisplayName("Records the payment id and PAID status, publishes no confirmation, notifies the clinic")
-    void approvedPaymentForCanceled_recordsPaymentAndNotifiesWithoutConfirmation() {
+    @DisplayName("Records the payment, publishes no confirmation, and requests an automatic refund with a per-payment key")
+    void approvedPaymentForCanceled_recordsPaymentAndRequestsRefund() {
         receiveApprovedPayment("250.00");
 
         assertThat(canceled.getPaymentStatus()).isEqualTo(AppointmentPaymentStatus.PAID);
         assertThat(canceled.getPaymentId()).isEqualTo("99999");
         assertThat(canceled.getStatus()).isEqualTo(AppointmentStatus.CANCELED);
         verify(appointmentRepository).save(canceled);
+        verify(refundPort).refund("99999", "appointment-refund-99999");
         verify(eventPublisher, never()).publishPaymentSucceeded(any());
         verify(eventPublisher, never()).publishPaymentFailed(any());
+        verify(appointmentNotification, never()).notifyPaidCanceledAppointment(any());
+    }
+
+    @Test
+    @DisplayName("When the automatic refund fails, the payment stays flagged: the clinic is notified")
+    void approvedPaymentForCanceled_refundFails_keepsManualFlag() {
+        doThrow(new RuntimeException("MercadoPago 500")).when(refundPort).refund(anyString(), anyString());
+
+        receiveApprovedPayment("250.00");
+
+        assertThat(canceled.getPaymentStatus()).isEqualTo(AppointmentPaymentStatus.PAID);
+        assertThat(canceled.getPaymentId()).isEqualTo("99999");
+        verify(refundPort).refund("99999", "appointment-refund-99999");
         verify(appointmentNotification).notifyPaidCanceledAppointment(canceled);
     }
 
@@ -101,6 +118,7 @@ class HandleAppointmentPaymentWebhookCanceledTest {
         assertThat(canceled.getPaymentId()).isNull();
         verify(appointmentRepository, never()).save(any());
         verify(appointmentNotification, never()).notifyPaidCanceledAppointment(any());
+        verify(refundPort, never()).refund(anyString(), anyString());
         verify(eventPublisher, never()).publishPaymentSucceeded(any());
     }
 }
