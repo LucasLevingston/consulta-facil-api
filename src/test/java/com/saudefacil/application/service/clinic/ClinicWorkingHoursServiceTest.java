@@ -147,4 +147,36 @@ class ClinicWorkingHoursServiceTest {
         assertThat(result).hasSize(1);
         verify(workingHoursRepository).findByClinicId("clinic-1");
     }
+
+    @Test
+    void saveWorkingHours_delegatesToSaveClinicWorkingHours() {
+        when(clinicRepository.findById("clinic-1"))
+                .thenReturn(Optional.of(testClinic));
+        when(workingHoursRepository.findByClinicIdAndDayOfWeek("clinic-1", "MONDAY"))
+                .thenReturn(Optional.empty());
+
+        ClinicWorkingHours wh = ClinicWorkingHours.builder()
+                .id("wh-1")
+                .clinic(testClinic)
+                .dayOfWeek("MONDAY")
+                .openTime(LocalTime.of(8, 0))
+                .closeTime(LocalTime.of(17, 0))
+                .isOpen(true)
+                .build();
+
+        when(workingHoursRepository.save(any(ClinicWorkingHours.class)))
+                .thenReturn(wh);
+
+        List<CreateClinicWorkingHoursDTO> dtos = List.of(
+                CreateClinicWorkingHoursDTO.builder()
+                        .dayOfWeek("MONDAY")
+                        .openTime(LocalTime.of(8, 0))
+                        .closeTime(LocalTime.of(17, 0))
+                        .isOpen(true)
+                        .build());
+
+        List<ClinicWorkingHoursResponseDTO> result = service.saveWorkingHours("clinic-1", "owner-1", dtos);
+
+        assertThat(result).hasSize(1);
+    }
 }
