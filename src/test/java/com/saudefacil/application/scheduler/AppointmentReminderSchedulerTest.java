@@ -1,13 +1,11 @@
 package com.saudefacil.application.scheduler;
 
-import java.time.Clock;
 import com.saudefacil.application.service.whatsapp.WhatsAppService;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.AppointmentModality;
-import com.saudefacil.domain.enums.AppointmentStatus;
 import com.saudefacil.domain.port.out.EmailPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,10 +13,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,10 +30,15 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AppointmentReminderSchedulerTest {
+
+    private static final ZoneId ZONE = ZoneId.of("America/Fortaleza");
+    private static final LocalDate TOMORROW = LocalDate.of(2026, 12, 31);
+    private static final LocalDateTime ELEVEN_TODAY = LocalDateTime.of(2026, 12, 30, 11, 0);
 
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock EmailPort emailPort;
@@ -42,9 +48,15 @@ class AppointmentReminderSchedulerTest {
 
     @BeforeEach
     void setUp() {
-        scheduler = new AppointmentReminderScheduler(appointmentRepository, emailPort, whatsAppService,
-                Clock.systemDefaultZone());
-        org.mockito.Mockito.lenient().when(emailPort.isDeliveryEnabled()).thenReturn(true);
+        scheduler = schedulerAt(ELEVEN_TODAY);
+        Mockito.lenient().when(emailPort.isDeliveryEnabled()).thenReturn(true);
+        // Every reminder is claimed by this instance unless a test says otherwise.
+        Mockito.lenient().when(appointmentRepository.claimReminder(anyString(), any())).thenReturn(true);
+    }
+
+    private AppointmentReminderScheduler schedulerAt(LocalDateTime businessTime) {
+        Clock clock = Clock.fixed(businessTime.atZone(ZONE).toInstant(), ZONE);
+        return new AppointmentReminderScheduler(appointmentRepository, emailPort, whatsAppService, clock);
     }
 
     private Appointment appointmentFor(User patientUser, int hour) {
@@ -53,16 +65,20 @@ class AppointmentReminderSchedulerTest {
                 .id("a-" + hour)
                 .patient(PatientProfile.builder().id("p").user(patientUser).build())
                 .professional(ProfessionalProfile.builder().id("pr").user(doctor).build())
-                .scheduledAt(LocalDate.now().plusDays(1).atTime(hour, 30))
+                .scheduledAt(TOMORROW.atTime(hour, 30))
                 .modality(AppointmentModality.ONLINE)
                 .build();
+    }
+
+    private void tomorrowsAppointmentsAre(Appointment... appointments) {
+        when(appointmentRepository.findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(any(), any(), any()))
+                .thenReturn(List.of(appointments));
     }
 
     @Test
     void remindsTomorrowsConfirmedAndPendingAppointmentsByEmailAndWhatsApp() {
         User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
-        when(appointmentRepository.findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(any(), any(), any()))
-                .thenReturn(List.of(appointmentFor(patient, 9)));
+        tomorrowsAppointmentsAre(appointmentFor(patient, 9));
 
         scheduler.sendDailyReminders();
 
@@ -72,18 +88,51 @@ class AppointmentReminderSchedulerTest {
         verify(appointmentRepository).findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(
                 statuses.capture(), start.capture(), any());
         assertThat(statuses.getValue()).containsExactlyInAnyOrder(AppointmentStatus.CONFIRMED, AppointmentStatus.PENDING);
-        assertThat(start.getValue().toLocalDate()).isEqualTo(LocalDate.now().plusDays(1));
+        assertThat(start.getValue().toLocalDate()).isEqualTo(TOMORROW);
+        verify(appointmentRepository).claimReminder("a-9", ELEVEN_TODAY);
         verify(emailPort).sendAppointmentReminder("joao@example.com", "João", "Dra. Ana", "09:30", "ONLINE");
         verify(whatsAppService).sendMessage(eq("+5511900000000"), eq(
                 "Olá João! ⏰ Lembrete: sua consulta com Dra. Ana é amanhã às 09:30."));
     }
 
     @Test
+    void appointmentBookedAfterTheFirstPassIsRemindedByALaterPass() {
+        // Booked after the 11:00 pass: it is still listed for tomorrow, so a pass at 15:00 sends it.
+        User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
+        tomorrowsAppointmentsAre(appointmentFor(patient, 18));
+
+        schedulerAt(LocalDateTime.of(2026, 12, 30, 15, 0)).sendDailyReminders();
+
+        verify(appointmentRepository).claimReminder("a-18", LocalDateTime.of(2026, 12, 30, 15, 0));
+        verify(emailPort).sendAppointmentReminder(eq("joao@example.com"), anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void sendsNothingBeforeElevenInTheMorning() {
+        scheduler = schedulerAt(LocalDateTime.of(2026, 12, 30, 10, 45));
+
+        scheduler.sendDailyReminders();
+
+        verifyNoInteractions(appointmentRepository, emailPort, whatsAppService);
+    }
+
+    @Test
+    void appointmentAlreadyClaimedByAnotherReplicaIsNotSentAgain() {
+        User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
+        tomorrowsAppointmentsAre(appointmentFor(patient, 9));
+        when(appointmentRepository.claimReminder(anyString(), any())).thenReturn(false);
+
+        scheduler.sendDailyReminders();
+
+        verify(emailPort, never()).sendAppointmentReminder(anyString(), anyString(), anyString(), anyString(), anyString());
+        verify(whatsAppService, never()).sendMessage(anyString(), anyString());
+    }
+
+    @Test
     void skipsWhatsAppForPatientsWhoOptedOut() {
         User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000")
                 .whatsappNotificationsEnabled(false).build();
-        when(appointmentRepository.findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(any(), any(), any()))
-                .thenReturn(List.of(appointmentFor(patient, 9)));
+        tomorrowsAppointmentsAre(appointmentFor(patient, 9));
 
         scheduler.sendDailyReminders();
 
@@ -95,8 +144,7 @@ class AppointmentReminderSchedulerTest {
     void skipsEmailForPatientsWhoOptedOutOfEmailNotifications() {
         User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000")
                 .emailNotificationsEnabled(false).build();
-        when(appointmentRepository.findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(any(), any(), any()))
-                .thenReturn(List.of(appointmentFor(patient, 9)));
+        tomorrowsAppointmentsAre(appointmentFor(patient, 9));
 
         scheduler.sendDailyReminders();
 
@@ -106,20 +154,19 @@ class AppointmentReminderSchedulerTest {
 
     @Test
     void sendsNothingWhenThereAreNoAppointmentsTomorrow() {
-        when(appointmentRepository.findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(any(), any(), any()))
-                .thenReturn(List.of());
+        tomorrowsAppointmentsAre();
 
         scheduler.sendDailyReminders();
 
-        org.mockito.Mockito.verifyNoInteractions(emailPort, whatsAppService);
+        verify(appointmentRepository, never()).claimReminder(anyString(), any());
+        verifyNoInteractions(emailPort, whatsAppService);
     }
 
     @Test
     void oneFailingReminderDoesNotStopTheOthers() {
         User first = User.builder().id("u1").name("João").email("joao@example.com").phone("+551190").build();
         User second = User.builder().id("u2").name("Maria").email("maria@example.com").phone("+551191").build();
-        when(appointmentRepository.findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(any(), any(), any()))
-                .thenReturn(List.of(appointmentFor(first, 9), appointmentFor(second, 10)));
+        tomorrowsAppointmentsAre(appointmentFor(first, 9), appointmentFor(second, 10));
         doThrow(new RuntimeException("SES down")).when(emailPort)
                 .sendAppointmentReminder(eq("joao@example.com"), anyString(), anyString(), anyString(), anyString());
 
@@ -133,8 +180,7 @@ class AppointmentReminderSchedulerTest {
     void doesNotSendEmailWhenNoProviderIsConfigured() {
         User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
         when(emailPort.isDeliveryEnabled()).thenReturn(false);
-        when(appointmentRepository.findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(any(), any(), any()))
-                .thenReturn(List.of(appointmentFor(patient, 9)));
+        tomorrowsAppointmentsAre(appointmentFor(patient, 9));
 
         scheduler.sendDailyReminders();
 

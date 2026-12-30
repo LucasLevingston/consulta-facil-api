@@ -10,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -206,6 +207,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             GROUP BY u.id, u.name
             """)
     List<PatientSummary> summarizeByPatientUserIds(@Param("userIds") List<String> userIds);
+
+    @Modifying
+    @Query("UPDATE Appointment a SET a.reminderSentAt = :sentAt WHERE a.id = :id AND a.reminderSentAt IS NULL")
+    int markReminderSentIfUnsent(@Param("id") String id, @Param("sentAt") LocalDateTime sentAt);
 
     @Query("SELECT COUNT(a) > 0 FROM Appointment a "
             + "WHERE (a.patient.user.id = :userId OR a.professional.user.id = :userId) "

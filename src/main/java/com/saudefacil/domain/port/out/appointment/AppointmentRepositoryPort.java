@@ -86,4 +86,7 @@ public interface AppointmentRepositoryPort {
 
     /** Archived ones too, for the holder's data export. Every other read leaves them out. */
     List<Appointment> findByPatientIdIncludingArchived(String patientId);
+
+    /** Marks the reminder as sent. Returns false when it was already claimed, possibly by another instance. */
+    boolean claimReminder(String appointmentId, LocalDateTime sentAt);
 }

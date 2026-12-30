@@ -79,6 +79,10 @@ public class Appointment {
     @Column
     private LocalDateTime checkedInAt;
 
+    /** When the day-before reminder was claimed; set once, so replicas send it only once. */
+    @Column(name = "reminder_sent_at")
+    private LocalDateTime reminderSentAt;
+
     @Column
     private LocalDateTime calledAt;
 

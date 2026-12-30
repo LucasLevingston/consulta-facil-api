@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +24,9 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class AppointmentReminderScheduler {
 
+    /** Reminders for tomorrow are sent from this time of day on. */
+    private static final LocalTime REMINDERS_FROM = LocalTime.of(11, 0);
+
     private final AppointmentRepositoryPort appointmentRepository;
     private final EmailPort emailService;
     private final WhatsAppService whatsAppService;
@@ -31,10 +35,16 @@ public class AppointmentReminderScheduler {
     private static final DateTimeFormatter FMT =
             DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("pt-BR"));
 
-    // Every day at 11:00 in the business timezone
-    @Scheduled(cron = "0 0 11 * * *", zone = "${app.business-timezone:America/Fortaleza}")
+    // Every 15 minutes from 11:00 on, in the business timezone. Each reminder is claimed in the database
+    // before it is sent, so replicas running this at the same time send it only once, and an appointment
+    // booked after the first pass is picked up by a later one.
+    @Scheduled(cron = "0 */15 * * * *", zone = "${app.business-timezone:America/Fortaleza}")
     public void sendDailyReminders() {
-        LocalDate tomorrow = LocalDate.now(clock).plusDays(1);
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (now.toLocalTime().isBefore(REMINDERS_FROM)) {
+            return;
+        }
+        LocalDate tomorrow = now.toLocalDate().plusDays(1);
         LocalDateTime start = tomorrow.atStartOfDay();
         LocalDateTime end = tomorrow.atTime(23, 59, 59);
 
@@ -43,10 +53,14 @@ public class AppointmentReminderScheduler {
                         List.of(AppointmentStatus.CONFIRMED, AppointmentStatus.PENDING),
                         start, end);
 
-        log.info("[Reminder] Sending reminders for {} appointments on {}", appointments.size(), tomorrow);
+        log.info("[Reminder] Checking reminders for {} appointments on {}", appointments.size(), tomorrow);
 
         for (Appointment appt : appointments) {
             try {
+                if (!appointmentRepository.claimReminder(appt.getId(), now)) {
+                    log.debug("[Reminder] Appointment {} already claimed", appt.getId());
+                    continue;
+                }
                 String patientEmail = appt.getPatient().getUser().getEmail();
                 String patientName  = appt.getPatient().getUser().getName();
                 String profName     = appt.getProfessional().getUser().getName();
