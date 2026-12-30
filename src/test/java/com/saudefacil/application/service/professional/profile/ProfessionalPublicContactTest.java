@@ -1,6 +1,5 @@
 package com.saudefacil.application.service.professional.profile;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.saudefacil.api.dto.professional.ProfessionalResponseDTO;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
@@ -8,6 +7,7 @@ import com.saudefacil.domain.enums.ProfessionalProfileStatus;
 import com.saudefacil.domain.enums.Specialty;
 import com.saudefacil.domain.enums.UserRole;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
