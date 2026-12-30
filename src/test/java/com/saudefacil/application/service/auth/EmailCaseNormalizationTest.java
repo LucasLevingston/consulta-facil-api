@@ -81,7 +81,8 @@ class EmailCaseNormalizationTest {
                 .isInstanceOf(UnauthorizedException.class);
 
         verify(userRepository).findByEmail(STORED);
-        verify(userRepository, never()).findByEmail(TYPED);
+        // Falls back to the typed address for accounts saved before normalization.
+        verify(userRepository).findByEmail(TYPED);
     }
 
     @Test

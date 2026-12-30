@@ -48,6 +48,8 @@ class GetMyExamsCancelledSchedulingTest {
 
         ProfessionalProfile professionalProfile = new ProfessionalProfile();
         professionalProfile.setId("prof-1");
+        professionalProfile.setUser(User.builder().id("u-prof").email("d@email.com").name("Ana")
+                .password("x").role(UserRole.PROFESSIONAL).build());
 
         Appointment appointment = new Appointment();
         appointment.setId("appt-1");
