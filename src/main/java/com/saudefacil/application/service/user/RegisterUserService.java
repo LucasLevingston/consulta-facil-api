@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.user;
 
+import com.saudefacil.core.util.EmailNormalizer;
 import com.saudefacil.api.dto.user.CreateUserDTO;
 import com.saudefacil.api.dto.user.UserResponseDTO;
 import com.saudefacil.application.port.in.wallet.CreateWalletUseCase;
@@ -32,8 +33,9 @@ public class RegisterUserService implements RegisterUserUseCase {
     @Override
     @Transactional
     public UserResponseDTO execute(CreateUserDTO dto) {
-        if (userRepository.existsByEmail(dto.getEmail())) {
-            throw new DuplicateResourceException("User", "email", dto.getEmail());
+        String email = EmailNormalizer.normalize(dto.getEmail());
+        if (userRepository.existsByEmail(email)) {
+            throw new DuplicateResourceException("User", "email", email);
         }
         if (dto.getCpf() != null && userRepository.existsByCpf(dto.getCpf())) {
             throw new DuplicateResourceException("User", "CPF", dto.getCpf());
@@ -41,7 +43,7 @@ public class RegisterUserService implements RegisterUserUseCase {
 
         User user = User.builder()
                 .name(dto.getName())
-                .email(dto.getEmail())
+                .email(email)
                 .password(passwordEncoder.encode(dto.getPassword()))
                 .cpf(dto.getCpf())
                 .phone(dto.getPhone())

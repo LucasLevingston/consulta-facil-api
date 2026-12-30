@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.auth;
 
+import com.saudefacil.core.util.EmailNormalizer;
 import com.saudefacil.api.dto.auth.LoginRequestDTO;
 import com.saudefacil.api.dto.auth.LoginResponseDTO;
 import com.saudefacil.core.exception.UnauthorizedException;
@@ -37,7 +38,7 @@ public class AuthService implements LoginUseCase {
     @Override
     @Transactional(noRollbackFor = UnauthorizedException.class)
     public LoginResponseDTO execute(LoginRequestDTO request) {
-        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
+        User user = userRepository.findByEmail(EmailNormalizer.normalize(request.getEmail())).orElse(null);
 
         if (user == null) {
             // Timing normalization — prevent email enumeration via response time
