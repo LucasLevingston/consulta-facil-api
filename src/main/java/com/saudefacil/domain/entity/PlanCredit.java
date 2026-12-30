@@ -13,6 +13,12 @@ import java.util.Optional;
  * Unused paid value converted into time on another plan. {@code paidUntil} is the exact end of what the
  * value pays for; {@code accessUntil} is that moment rounded up to the next midnight, in the customer's favor.
  * Only the exact end is kept as value, so changing plans repeatedly does not accumulate the rounding.
+ *
+ * <p>MercadoPago refuses a first charge more than 2 years ahead, so access and the first charge are both
+ * capped at 729 days from the moment of the credit. Access therefore ends exactly when the
+ * charge starts: the customer is never charged while still prepaid. The value beyond the cap is not
+ * converted into time; {@code paidUntil} keeps it as an unused balance on the subscription, so it is
+ * applied at the next plan change rather than lost.</p>
  */
 public record PlanCredit(BigDecimal value, LocalDateTime paidUntil, LocalDateTime accessUntil) {
 
@@ -33,14 +39,14 @@ public record PlanCredit(BigDecimal value, LocalDateTime paidUntil, LocalDateTim
                 .divide(newPrice, 0, RoundingMode.CEILING).longValueExact();
         LocalDateTime paidUntil = now.plusSeconds(seconds);
         LocalDateTime midnight = paidUntil.truncatedTo(ChronoUnit.DAYS);
-        return Optional.of(new PlanCredit(value, paidUntil,
-                midnight.isBefore(paidUntil) ? midnight.plusDays(1) : midnight));
+        LocalDateTime rounded = midnight.isBefore(paidUntil) ? midnight.plusDays(1) : midnight;
+        LocalDateTime limit = now.plusDays(MAX_DEFERRAL_DAYS);
+        return Optional.of(new PlanCredit(value, paidUntil, rounded.isAfter(limit) ? limit : rounded));
     }
 
-    /** When the new recurring charge has to start. */
-    public LocalDateTime firstChargeAt(LocalDateTime now) {
-        LocalDateTime limit = now.plusDays(MAX_DEFERRAL_DAYS);
-        return accessUntil.isAfter(limit) ? limit : accessUntil;
+    /** When the new recurring charge starts; the access this credit pays for ends at the same moment. */
+    public LocalDateTime firstChargeAt() {
+        return accessUntil;
     }
 
     /** Days of access from now, counting a started day as a whole one. */

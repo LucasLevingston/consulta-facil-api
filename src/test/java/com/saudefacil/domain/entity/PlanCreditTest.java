@@ -31,7 +31,7 @@ class PlanCreditTest {
         assertThat(credit.paidUntil()).isEqualTo(now.plusDays(7).plusHours(12));
         assertThat(credit.accessUntil()).isEqualTo(LocalDateTime.of(2027, 3, 18, 0, 0));
         assertThat(credit.days(now)).isEqualTo(8);
-        assertThat(credit.firstChargeAt(now)).isEqualTo(credit.accessUntil());
+        assertThat(credit.firstChargeAt()).isEqualTo(credit.accessUntil());
     }
 
     @Test
@@ -52,11 +52,22 @@ class PlanCreditTest {
     }
 
     @Test
-    void longCredit_startsChargingWithinTheMercadoPagoLimit() {
+    void longCredit_accessAndFirstChargeEndTogetherWithinTheMercadoPagoLimit() {
         PlanCredit credit = credit(paid("2000.00", 0, 365), "20.00", 30);
 
-        assertThat(credit.accessUntil()).isAfter(now.plusDays(2999));
-        assertThat(credit.firstChargeAt(now)).isEqualTo(now.plusDays(729));
+        // The exact end is 3000 days out, but access stops where the first charge starts.
+        assertThat(credit.paidUntil()).isEqualTo(now.plusDays(3000));
+        assertThat(credit.accessUntil()).isEqualTo(now.plusDays(729));
+        assertThat(credit.firstChargeAt()).isEqualTo(credit.accessUntil());
+        assertThat(credit.days(now)).isEqualTo(729);
+    }
+
+    @Test
+    void longCredit_valueBeyondTheCapIsKeptNotForfeited() {
+        PlanCredit credit = credit(paid("2000.00", 0, 365), "20.00", 30);
+
+        PaidPeriod balance = new PaidPeriod(credit.value(), now, credit.paidUntil());
+        assertThat(balance.remainingValue(now)).isEqualByComparingTo("2000");
     }
 
     @Test

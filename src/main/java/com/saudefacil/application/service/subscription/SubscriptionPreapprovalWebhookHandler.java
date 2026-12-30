@@ -118,10 +118,12 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
                 .orElse(null);
     }
 
-    /** The first charge is not marked as covering this time: it adds a period on top of the credit. */
+    /**
+     * The first charge is not marked as covering this time: it adds a period on top of the credit.
+     * Access ends when that charge starts, so the stored charge date wins over a recomputed one.
+     */
     private void applyCredit(Subscription sub, PlanCredit credit, LocalDateTime firstChargeAt, LocalDateTime now) {
-        boolean chargeIsLater = firstChargeAt != null && firstChargeAt.isAfter(credit.accessUntil());
-        sub.setExpiresAt(chargeIsLater ? firstChargeAt : credit.accessUntil());
+        sub.setExpiresAt(firstChargeAt != null ? firstChargeAt : credit.accessUntil());
         sub.setPaidPeriod(new PaidPeriod(credit.value(), now, credit.paidUntil()));
     }
 

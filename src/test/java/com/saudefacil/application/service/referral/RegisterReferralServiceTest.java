@@ -55,6 +55,27 @@ class RegisterReferralServiceTest {
     }
 
     @Test
+    void execute_looksUpTheCodeInUpperCase_whateverTheCaseTyped() {
+        when(referralCodeRepository.findByCode("ABC123")).thenReturn(Optional.of(code(true)));
+        when(referralRepository.findByReferredId("new-user")).thenReturn(Optional.empty());
+
+        service.execute("new-user", " abc123 ");
+
+        verify(referralCodeRepository).findByCode("ABC123");
+        verify(referralRepository).save(any(Referral.class));
+    }
+
+    @Test
+    void execute_unknownLowerCaseCode_isReportedInUpperCase() {
+        when(referralCodeRepository.findByCode("NOPE00")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.execute("new-user", "nope00"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("NOPE00");
+        verify(referralRepository, never()).save(any());
+    }
+
+    @Test
     void execute_rejectsUnknownCode() {
         when(referralCodeRepository.findByCode("NOPE00")).thenReturn(Optional.empty());
 
