@@ -5,6 +5,7 @@ import com.saudefacil.api.dto.prescription.IssuePrescriptionRequest;
 import com.saudefacil.api.dto.prescription.PrescriptionDTO;
 import com.saudefacil.application.port.in.prescription.IssuePrescriptionUseCase;
 import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.core.exception.ServiceUnavailableException;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.Prescription;
@@ -67,6 +68,10 @@ public class IssuePrescriptionService implements IssuePrescriptionUseCase {
 
         String pdfUrl = storagePort.upload(pdfBytes, request.appointmentId() + ".pdf",
                 "application/pdf", "prescriptions/" + request.appointmentId());
+
+        if (pdfUrl == null || pdfUrl.isBlank()) {
+            throw new ServiceUnavailableException("Emissão de receita indisponível: armazenamento não configurado");
+        }
 
         Prescription prescription = Prescription.builder()
                 .appointment(appointment)

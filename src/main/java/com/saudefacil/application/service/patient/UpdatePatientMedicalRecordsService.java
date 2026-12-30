@@ -41,8 +41,8 @@ public class UpdatePatientMedicalRecordsService implements UpdatePatientMedicalR
     }
 
     /**
-     * A key left out keeps what is stored. A blank text value also keeps it, so saving a form never
-     * erases text. An explicit null clears bloodType, height and weight.
+     * A key left out keeps what is stored. A blank value also keeps it, so saving a form never
+     * erases data. An explicit null clears the field: bloodType, height, weight and the four text fields.
      */
     private void applyUpdates(MedicalRecord medicalRecord, Map<String, Object> updates) {
         PatientUpdatesUtils.text(updates, "allergies").ifPresent(medicalRecord::setAllergies);
@@ -55,6 +55,10 @@ public class UpdatePatientMedicalRecordsService implements UpdatePatientMedicalR
         PatientUpdatesUtils.text(updates, "bloodType").map(this::bloodType).ifPresent(medicalRecord::setBloodType);
         decimal(updates, "height").ifPresent(medicalRecord::setHeight);
         decimal(updates, "weight").ifPresent(medicalRecord::setWeight);
+        if (isExplicitNull(updates, "allergies")) medicalRecord.setAllergies(null);
+        if (isExplicitNull(updates, "currentMedication")) medicalRecord.setCurrentMedication(null);
+        if (isExplicitNull(updates, "familyMedicalHistory")) medicalRecord.setFamilyMedicalHistory(null);
+        if (isExplicitNull(updates, "pastMedicalHistory")) medicalRecord.setPastMedicalHistory(null);
         if (isExplicitNull(updates, "bloodType")) medicalRecord.setBloodType(null);
         if (isExplicitNull(updates, "height")) medicalRecord.setHeight(null);
         if (isExplicitNull(updates, "weight")) medicalRecord.setWeight(null);

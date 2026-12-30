@@ -5,6 +5,7 @@ import java.time.Clock;
 import org.junit.jupiter.api.BeforeEach;
 import com.saudefacil.api.dto.prescription.IssuePrescriptionRequest;
 import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.core.exception.ServiceUnavailableException;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.Prescription;
@@ -141,5 +142,23 @@ class IssuePrescriptionServiceTest {
         assertThatThrownBy(() -> service.execute(PROF_USER_ID,
                 new IssuePrescriptionRequest(APPT_ID, "meds", null, null)))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void issue_storageDisabled_throwsServiceUnavailableAndSavesNothing() {
+        ProfessionalProfile prof = professional();
+        Appointment appt = appointment(PROF_ID, LocalDateTime.now(clock).minusHours(1));
+        IssuePrescriptionRequest req = new IssuePrescriptionRequest(APPT_ID, "meds", null, null);
+
+        when(professionalRepository.findByUserId(PROF_USER_ID)).thenReturn(Optional.of(prof));
+        when(appointmentRepository.findById(APPT_ID)).thenReturn(Optional.of(appt));
+        when(pdfGenerator.generate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(new byte[]{1});
+        when(storagePort.upload(any(), any(), any(), any())).thenReturn("");
+
+        assertThatThrownBy(() -> service.execute(PROF_USER_ID, req))
+                .isInstanceOf(ServiceUnavailableException.class);
+
+        verify(prescriptionRepository, never()).save(any());
+        verify(emailPort, never()).sendPrescriptionAvailable(anyString(), anyString(), anyString());
     }
 }
