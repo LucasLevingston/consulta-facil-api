@@ -21,7 +21,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Stri
     @Query("SELECT s FROM Subscription s WHERE s.status = 'ACTIVE' AND s.expiresAt < :now")
     List<Subscription> findActiveExpiredBefore(@Param("now") LocalDateTime now);
 
-    @Query("SELECT s FROM Subscription s WHERE s.status = 'ACTIVE' AND s.expiresAt BETWEEN :from AND :to")
+    @Query("SELECT s FROM Subscription s WHERE s.status = 'ACTIVE' AND s.cancelAtPeriodEnd = false AND s.expiresAt BETWEEN :from AND :to")
     List<Subscription> findActiveExpiringBetween(
         @Param("from") LocalDateTime from,
         @Param("to") LocalDateTime to);
