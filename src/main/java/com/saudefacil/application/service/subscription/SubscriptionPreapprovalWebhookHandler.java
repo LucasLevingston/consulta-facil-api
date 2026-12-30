@@ -9,6 +9,8 @@ import com.saudefacil.domain.entity.Plan;
 import com.saudefacil.domain.entity.PlanCredit;
 import com.saudefacil.domain.entity.Subscription;
 import com.saudefacil.domain.enums.SubscriptionStatus;
+import com.saudefacil.domain.port.out.coupon.CouponRepositoryPort;
+import com.saudefacil.domain.port.out.coupon.CouponUsageRepositoryPort;
 import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
 import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
 import com.mercadopago.client.preapproval.PreapprovalClient;
@@ -28,6 +30,8 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
     private final RecordCouponUseUseCase recordCouponUseUseCase;
     private final SubscriptionSellerSaleLinker sellerSaleLinker;
     private final SubscriptionPreapprovalCanceller preapprovalCanceller;
+    private final CouponRepositoryPort couponRepository;
+    private final CouponUsageRepositoryPort couponUsageRepository;
 
     @Override
     public void execute(String preapprovalId) {
@@ -81,6 +85,10 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
                 discardStaleCheckout(sub, preapprovalId);
                 return;
             }
+            if (couponExhausted(sub.getPendingCheckout().getCouponId(), sub.getUser().getId())) {
+                discardExhaustedCoupon(sub, preapprovalId);
+                return;
+            }
             // Cancel the replaced plan first: if it fails nothing is saved and MercadoPago retries.
             if (!preapprovalId.equals(sub.getMpPreapprovalId())) {
                 preapprovalCanceller.cancel(sub.getMpPreapprovalId());
@@ -96,6 +104,10 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
                 activate(sub, preapprovalId, true);
             }
         } else if (sub.getStatus() == SubscriptionStatus.PENDING && sub.getPendingCheckout() == null) {
+            if (couponExhausted(sub.getCouponId(), sub.getUser().getId())) {
+                discardExhaustedCoupon(sub, preapprovalId);
+                return;
+            }
             activate(sub, preapprovalId, false);
         } else if (sub.getStatus() == SubscriptionStatus.ACTIVE && sub.isCancelAtPeriodEnd()) {
             sub.setCancelAtPeriodEnd(false);
@@ -108,6 +120,30 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
         sub.setPendingCheckout(null);
         subscriptionRepository.save(sub);
         log.warn("[Subscription] Preapproval {} discarded: authorized after its credit expired", preapprovalId);
+    }
+
+    /**
+     * The coupon limits are checked again when the payment is authorized: uses taken since the checkout
+     * count, and a coupon that is spent is not applied. The authorization is cancelled, as for a stale checkout.
+     */
+    private boolean couponExhausted(String couponId, String userId) {
+        if (couponId == null) return false;
+        return couponRepository.findById(couponId)
+                .map(coupon -> (coupon.getMaxUses() != null && coupon.getCurrentUses() >= coupon.getMaxUses())
+                        || couponUsageRepository.countByUserIdAndCouponId(userId, coupon.getId())
+                                >= coupon.getMaxUsesPerUser())
+                .orElse(false);
+    }
+
+    private void discardExhaustedCoupon(Subscription sub, String preapprovalId) {
+        preapprovalCanceller.cancel(preapprovalId);
+        sub.setPendingCheckout(null);
+        if (sub.getStatus() == SubscriptionStatus.PENDING) {
+            sub.setStatus(SubscriptionStatus.CANCELLED);
+        }
+        subscriptionRepository.save(sub);
+        log.warn("[Subscription] Preapproval {} discarded: coupon limit reached at authorization for userId={}",
+                preapprovalId, sub.getUser().getId());
     }
 
     private PlanCredit creditForPendingPlan(Subscription sub, LocalDateTime now) {
