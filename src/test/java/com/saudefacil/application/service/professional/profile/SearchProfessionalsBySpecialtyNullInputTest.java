@@ -24,7 +24,7 @@ class SearchProfessionalsBySpecialtyNullInputTest {
     ProfessionalProfileRepositoryPort professionalProfileRepository;
 
     @Mock
-    ProfessionalProfileMapper mapper;
+    ProfessionalPublicResponseMapper mapper;
 
     SearchProfessionalsBySpecialtyService service;
     Pageable pageable;

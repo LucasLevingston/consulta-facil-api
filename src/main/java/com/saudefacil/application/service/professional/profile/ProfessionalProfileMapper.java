@@ -27,12 +27,8 @@ public class ProfessionalProfileMapper {
                 .build();
     }
 
-    /** Public responses (listing, search, nearby, public page): no e-mail or phone. */
-    public ProfessionalResponseDTO toPublicResponseDTO(ProfessionalProfile profile) {
-        return base(profile).build();
-    }
-
-    private ProfessionalResponseDTO.ProfessionalResponseDTOBuilder base(ProfessionalProfile profile) {
+    /** Shared field mapping; the public mapping (no e-mail or phone) lives in ProfessionalPublicResponseMapper. */
+    ProfessionalResponseDTO.ProfessionalResponseDTOBuilder base(ProfessionalProfile profile) {
         Clinic clinic = profile.getClinicMemberships().stream()
                 .findFirst()
                 .map(m -> m.getClinic())

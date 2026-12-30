@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 public class GetProfessionalByIdService implements GetProfessionalByIdUseCase {
 
     private final ProfessionalProfileWithCollectionsFinder finder;
-    private final ProfessionalProfileMapper mapper;
+    private final ProfessionalPublicResponseMapper mapper;
 
     @Override
     @Cacheable(value = "professional-profile", key = "#professionalId")

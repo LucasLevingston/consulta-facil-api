@@ -15,7 +15,7 @@ import java.util.List;
 public class GetProfessionalsNearbyService implements GetProfessionalsNearbyUseCase {
 
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
-    private final ProfessionalProfileMapper mapper;
+    private final ProfessionalPublicResponseMapper mapper;
 
     @Override
     public List<ProfessionalResponseDTO> execute(double lat, double lng, double radiusKm,

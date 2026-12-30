@@ -45,7 +45,8 @@ class GetProfessionalByIdServiceTest {
         ProfessionalRatingCalculator ratingCalculator = new ProfessionalRatingCalculator();
         ProfessionalConsultationCountCalculator consultationCountCalculator = new ProfessionalConsultationCountCalculator();
         service = new GetProfessionalByIdService(finder,
-                new ProfessionalProfileMapper(ratingCalculator, consultationCountCalculator));
+                new ProfessionalPublicResponseMapper(
+                        new ProfessionalProfileMapper(ratingCalculator, consultationCountCalculator)));
     }
 
     @Test

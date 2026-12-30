@@ -56,7 +56,8 @@ class GetProfessionalsNearbyServiceTest {
         ProfessionalConsultationCountCalculator consultationCountCalculator = new ProfessionalConsultationCountCalculator();
         service = new GetProfessionalsNearbyService(
                 professionalProfileRepository,
-                new ProfessionalProfileMapper(ratingCalculator, consultationCountCalculator));
+                new ProfessionalPublicResponseMapper(
+                        new ProfessionalProfileMapper(ratingCalculator, consultationCountCalculator)));
     }
 
     @Test

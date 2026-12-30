@@ -32,7 +32,7 @@ class SearchProfessionalsBySpecialtyServiceTest {
     ProfessionalProfileRepositoryPort professionalProfileRepository;
 
     @Mock
-    ProfessionalProfileMapper mapper;
+    ProfessionalPublicResponseMapper mapper;
 
     SearchProfessionalsBySpecialtyService service;
 

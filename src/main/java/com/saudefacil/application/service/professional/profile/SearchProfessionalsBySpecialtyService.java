@@ -19,7 +19,7 @@ import java.util.Optional;
 public class SearchProfessionalsBySpecialtyService implements SearchProfessionalsBySpecialtyUseCase {
 
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
-    private final ProfessionalProfileMapper mapper;
+    private final ProfessionalPublicResponseMapper mapper;
 
     @Override
     public Page<ProfessionalResponseDTO> execute(String specialty, Pageable pageable) {

@@ -19,6 +19,7 @@ class ProfessionalPublicContactTest {
 
     private final ProfessionalProfileMapper mapper = new ProfessionalProfileMapper(
             new ProfessionalRatingCalculator(), new ProfessionalConsultationCountCalculator());
+    private final ProfessionalPublicResponseMapper publicMapper = new ProfessionalPublicResponseMapper(mapper);
     private final ProfessionalProfileSummaryMapper summaryMapper = new ProfessionalProfileSummaryMapper(
             new ProfessionalRatingCalculator(), new ProfessionalConsultationCountCalculator());
     private final ObjectMapper json = new ObjectMapper();
@@ -34,7 +35,7 @@ class ProfessionalPublicContactTest {
 
     @Test
     void publicDto_omitsEmailAndPhone_keepsProfessionalFields() {
-        ProfessionalResponseDTO dto = mapper.toPublicResponseDTO(profile());
+        ProfessionalResponseDTO dto = publicMapper.toPublicResponseDTO(profile());
 
         assertThat(dto.getEmail()).isNull();
         assertThat(dto.getPhone()).isNull();
@@ -52,7 +53,7 @@ class ProfessionalPublicContactTest {
 
     @Test
     void publicDto_serializedWithoutContactKeys() throws Exception {
-        String body = json.writeValueAsString(mapper.toPublicResponseDTO(profile()));
+        String body = json.writeValueAsString(publicMapper.toPublicResponseDTO(profile()));
 
         assertThat(body).contains("\"name\":\"Dra. Lia\"");
         assertThat(body).doesNotContain("\"email\"").doesNotContain("\"phone\"");
