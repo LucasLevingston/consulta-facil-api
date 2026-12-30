@@ -35,15 +35,18 @@ class RescheduleAppointmentServiceTest {
     @Mock AppointmentAvailabilityValidator availabilityValidator;
     @Mock com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort appointmentNotification;
     @Mock com.saudefacil.application.service.subscription.ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
+    @Mock com.saudefacil.domain.port.out.patient.PatientProfileRepositoryPort patientProfileRepository;
     @InjectMocks RescheduleAppointmentService service;
 
     Appointment appointment;
+    PatientProfile patient;
     LocalDateTime newDate = LocalDateTime.now().plusDays(5);
 
     @BeforeEach
     void setUp() {
         User pUser = User.builder().id("u-1").email("p@e.com").name("João").password("x").role(UserRole.PATIENT).build();
         PatientProfile patient = new PatientProfile(); patient.setId("pp-1"); patient.setUser(pUser);
+        this.patient = patient;
         User dUser = User.builder().id("u-2").email("d@e.com").name("Dra.Ana").password("x").role(UserRole.PROFESSIONAL).build();
         ProfessionalProfile prof = new ProfessionalProfile(); prof.setId("pr-1"); prof.setUser(dUser); prof.setSpecialty(Specialty.CARDIOLOGIA);
 
@@ -52,6 +55,7 @@ class RescheduleAppointmentServiceTest {
         appointment.setId("appt-1");
 
         doNothing().when(ownershipValidator).verifyAppointmentAccess(any(), any());
+        when(patientProfileRepository.findByUserIdForUpdate("u-1")).thenReturn(Optional.of(patient));
         when(appointmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 
@@ -71,6 +75,14 @@ class RescheduleAppointmentServiceTest {
         assertThatThrownBy(() -> service.execute(new RescheduleAppointmentCommand("appt-1", "u-1", newDate, null)))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("already has an appointment");
+    }
+
+    @Test void execute_locksPatientRowBeforeCheckingProfessionalAgenda() {
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        service.execute(new RescheduleAppointmentCommand("appt-1", "u-1", newDate, "novo motivo"));
+        org.mockito.InOrder order = inOrder(patientProfileRepository, availabilityValidator);
+        order.verify(patientProfileRepository).findByUserIdForUpdate("u-1");
+        order.verify(availabilityValidator).validate(any());
     }
 
     @Test void execute_notFound_throwsResourceNotFound() {

@@ -39,11 +39,13 @@ class ValidateCouponUsageServiceTest {
     }
 
     @Test
-    void execute_couponNotFound_throwsResourceNotFoundException() {
+    void execute_couponNotFound_returnsInvalidResult() {
         when(couponRepository.findByCodeIgnoreCase("GHOST")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute("GHOST", "u-1", new BigDecimal("100.00")))
-                .isInstanceOf(ResourceNotFoundException.class);
+        CouponValidationResultDTO result = service.execute("GHOST", "u-1", new BigDecimal("100.00"));
+
+        assertThat(result.isValid()).isFalse();
+        assertThat(result.getMessage()).isEqualTo("Cupom inválido");
     }
 
     @Test

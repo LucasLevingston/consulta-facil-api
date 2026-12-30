@@ -37,9 +37,10 @@ public class ScheduleProcedureRequestService implements ScheduleProcedureRequest
         ProcedureRequest request = procedureRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("ProcedureRequest", requestId));
 
-        PatientProfile patient = patientProfileRepository.findByUserId(patientUserId)
+        PatientProfile patient = patientProfileRepository.findByUserIdForUpdate(patientUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("PatientProfile not found for user: " + patientUserId));
 
+        // Patient row is locked above, before the professional's agenda is validated (same order as AppointmentBookingService).
         if (!request.getPatient().getId().equals(patient.getId())) {
             throw new BadRequestException("This procedure request does not belong to you");
         }

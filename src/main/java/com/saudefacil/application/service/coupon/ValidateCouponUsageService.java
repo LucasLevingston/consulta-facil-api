@@ -2,7 +2,6 @@ package com.saudefacil.application.service.coupon;
 
 import com.saudefacil.api.dto.billing.coupon.CouponValidationResultDTO;
 import com.saudefacil.application.port.in.coupon.ValidateCouponUsageUseCase;
-import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.Coupon;
 import com.saudefacil.domain.enums.CouponStatus;
 import com.saudefacil.domain.enums.CouponType;
@@ -26,8 +25,10 @@ public class ValidateCouponUsageService implements ValidateCouponUsageUseCase {
     @Override
     @Transactional(readOnly = true)
     public CouponValidationResultDTO execute(String code, String userId, BigDecimal amount) {
-        Coupon coupon = couponRepository.findByCodeIgnoreCase(code)
-                .orElseThrow(() -> new ResourceNotFoundException("Coupon", code));
+        Coupon coupon = couponRepository.findByCodeIgnoreCase(code).orElse(null);
+        if (coupon == null) {
+            return CouponValidationResultDTO.invalid("Cupom inválido");
+        }
 
         if (coupon.getStatus() != CouponStatus.ACTIVE) {
             return CouponValidationResultDTO.invalid("Cupom inativo");
