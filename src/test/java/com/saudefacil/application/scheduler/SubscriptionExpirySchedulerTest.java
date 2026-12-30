@@ -43,7 +43,7 @@ class SubscriptionExpirySchedulerTest {
         Subscription sub = Subscription.builder()
                 .id("sub-1")
                 .user(user)
-                .planId("monthly")
+                .planId("pro")
                 .status(SubscriptionStatus.ACTIVE)
                 .expiresAt(LocalDateTime.now().minusHours(1))
                 .build();

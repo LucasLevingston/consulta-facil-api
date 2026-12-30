@@ -27,10 +27,9 @@ public class SubscriptionExpiryScheduler {
     private String appUrl;
 
     private static final Map<String, String> PLAN_LABELS = Map.of(
-            "monthly",        "Plano Pro Mensal",
-            "yearly",         "Plano Pro Anual",
-            "clinic-monthly", "Plano Clínica Mensal",
-            "clinic-yearly",  "Plano Clínica Anual");
+            "starter", "Plano Starter Mensal",
+            "pro",     "Plano Pro Mensal",
+            "clinic",  "Plano Clínica Mensal");
 
     /** Time a recurring subscription waits for its renewal charge before expiring. */
     private static final int RENEWAL_GRACE_DAYS = 3;

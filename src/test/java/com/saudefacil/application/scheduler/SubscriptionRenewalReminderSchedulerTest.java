@@ -61,7 +61,7 @@ class SubscriptionRenewalReminderSchedulerTest {
         Subscription sub = Subscription.builder()
                 .id("sub-1")
                 .user(user)
-                .planId("clinic-monthly")
+                .planId("clinic")
                 .status(SubscriptionStatus.ACTIVE)
                 .expiresAt(LocalDateTime.now().plusDays(7))
                 .build();

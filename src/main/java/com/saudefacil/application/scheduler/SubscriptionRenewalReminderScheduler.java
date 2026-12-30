@@ -28,10 +28,9 @@ public class SubscriptionRenewalReminderScheduler {
     private String appUrl;
 
     private static final Map<String, String> PLAN_LABELS = Map.of(
-            "monthly",        "Plano Pro Mensal",
-            "yearly",         "Plano Pro Anual",
-            "clinic-monthly", "Plano Clínica Mensal",
-            "clinic-yearly",  "Plano Clínica Anual");
+            "starter", "Plano Starter Mensal",
+            "pro",     "Plano Pro Mensal",
+            "clinic",  "Plano Clínica Mensal");
 
     /** Daily at 09:00 — notify users whose subscription expires in 7 days. */
     @Scheduled(cron = "0 0 9 * * *")
