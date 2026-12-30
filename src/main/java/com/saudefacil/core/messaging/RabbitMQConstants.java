@@ -15,12 +15,14 @@ public final class RabbitMQConstants {
     public static final String Q_APPOINTMENTS_CANCELED_WHATSAPP = "appointments.canceled.whatsapp";
     public static final String Q_APPOINTMENTS_CONFIRMED_EMAIL = "appointments.confirmed.email";
     public static final String Q_APPOINTMENTS_CONFIRMED_WHATSAPP = "appointments.confirmed.whatsapp";
+    public static final String Q_APPOINTMENTS_RESCHEDULED_EMAIL = "appointments.rescheduled.email";
     public static final String Q_PAYMENTS_SUCCEEDED_EMAIL = "payments.succeeded.email";
     public static final String Q_PAYMENTS_FAILED_EMAIL = "payments.failed.email";
 
     public static final String RK_APPOINTMENTS_CREATED = "appointments.created";
     public static final String RK_APPOINTMENTS_CANCELED = "appointments.canceled";
     public static final String RK_APPOINTMENTS_CONFIRMED = "appointments.confirmed";
+    public static final String RK_APPOINTMENTS_RESCHEDULED = "appointments.rescheduled";
     public static final String RK_PAYMENTS_SUCCEEDED = "payments.succeeded";
     public static final String RK_PAYMENTS_FAILED = "payments.failed";
 }

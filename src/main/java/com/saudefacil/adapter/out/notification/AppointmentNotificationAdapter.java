@@ -4,6 +4,7 @@ import com.saudefacil.core.messaging.EventPublisher;
 import com.saudefacil.domain.event.AppointmentCanceledEvent;
 import com.saudefacil.domain.event.AppointmentConfirmedEvent;
 import com.saudefacil.domain.event.AppointmentCreatedEvent;
+import com.saudefacil.domain.event.AppointmentRescheduledEvent;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.Notification;
 import com.saudefacil.domain.entity.User;
@@ -133,6 +134,23 @@ public class AppointmentNotificationAdapter implements AppointmentNotificationPo
         saveNotification(appointment.getProfessional().getUser(), NotificationType.GENERAL,
                 "Consulta remarcada",
                 "A consulta com " + patientName + " foi remarcada para " + dateStr + ".");
+
+        eventPublisher.publishAppointmentRescheduled(new AppointmentRescheduledEvent(
+                UUID.randomUUID().toString(),
+                appointment.getId(),
+                appointment.getPatient().getId(),
+                patientName,
+                appointment.getPatient().getUser().getEmail(),
+                whatsappPhone(appointment.getPatient().getUser()),
+                appointment.getProfessional().getId(),
+                professionalName,
+                appointment.getProfessional().getUser().getEmail(),
+                whatsappPhone(appointment.getProfessional().getUser()),
+                appointment.getScheduledAt(),
+                appointment.getModality(),
+                appointment.getPatient().getUser().isEmailNotificationsEnabled(),
+                LocalDateTime.now().toString()
+        ));
     }
 
     private void saveNotification(User user, NotificationType type, String title, String message) {

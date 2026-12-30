@@ -10,6 +10,7 @@ import com.saudefacil.domain.enums.AppointmentModality;
 import com.saudefacil.domain.event.AppointmentCanceledEvent;
 import com.saudefacil.domain.event.AppointmentConfirmedEvent;
 import com.saudefacil.domain.event.AppointmentCreatedEvent;
+import com.saudefacil.domain.event.AppointmentRescheduledEvent;
 import com.saudefacil.domain.port.out.notification.NotificationRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -103,5 +104,19 @@ class AppointmentNotificationAdapterTest {
         adapter.notifyRescheduled(appointment);
 
         verify(notificationRepository, times(2)).save(any(Notification.class));
+    }
+
+    @Test
+    void rescheduled_publishesTheEmailEventLikeCreateAndCancel() {
+        patientUser.setEmailNotificationsEnabled(false);
+
+        adapter.notifyRescheduled(appointment);
+
+        ArgumentCaptor<AppointmentRescheduledEvent> event = ArgumentCaptor.forClass(AppointmentRescheduledEvent.class);
+        verify(eventPublisher).publishAppointmentRescheduled(event.capture());
+        assertThat(event.getValue().appointmentId()).isEqualTo("a1");
+        assertThat(event.getValue().patientEmail()).isEqualTo("joao@example.com");
+        assertThat(event.getValue().scheduledAt()).isEqualTo(LocalDateTime.of(2026, 12, 1, 14, 30));
+        assertThat(event.getValue().emailNotificationsEnabled()).isFalse();
     }
 }

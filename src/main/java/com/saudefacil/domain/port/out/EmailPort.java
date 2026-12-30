@@ -15,6 +15,9 @@ public interface EmailPort {
     void sendAppointmentConfirmedByProfessional(String to, String patientName, String professionalName,
                                                 String dateStr);
 
+    void sendAppointmentRescheduled(String to, String patientName, String professionalName,
+                                    String dateStr);
+
     void sendAppointmentReminder(String to, String patientName, String professionalName,
                                  String dateStr, String modality);
 

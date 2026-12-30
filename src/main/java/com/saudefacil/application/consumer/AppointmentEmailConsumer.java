@@ -5,6 +5,7 @@ import com.saudefacil.core.util.PiiMask;
 import com.saudefacil.domain.event.AppointmentCanceledEvent;
 import com.saudefacil.domain.event.AppointmentConfirmedEvent;
 import com.saudefacil.domain.event.AppointmentCreatedEvent;
+import com.saudefacil.domain.event.AppointmentRescheduledEvent;
 import com.saudefacil.domain.port.out.EmailPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,6 +61,25 @@ public class AppointmentEmailConsumer {
             );
         } catch (Exception e) {
             log.error("[Email] Failed to send appointment cancellation for appointment {}: {}", event.appointmentId(), e.getMessage());
+        }
+    }
+
+    @RabbitListener(queues = RabbitMQConstants.Q_APPOINTMENTS_RESCHEDULED_EMAIL)
+    public void onAppointmentRescheduled(AppointmentRescheduledEvent event) {
+        if (!event.emailNotificationsEnabled()) {
+            log.info("[Email] Patient opted out of email notifications, skipping appointment={}", event.appointmentId());
+            return;
+        }
+        log.info("[Email] appointments.rescheduled → to={} appointment={}", PiiMask.maskEmail(event.patientEmail()), event.appointmentId());
+        try {
+            emailPort.sendAppointmentRescheduled(
+                    event.patientEmail(),
+                    event.patientName(),
+                    event.professionalName(),
+                    event.scheduledAt().format(FMT)
+            );
+        } catch (Exception e) {
+            log.error("[Email] Failed to send appointment rescheduled notice for appointment {}: {}", event.appointmentId(), e.getMessage());
         }
     }
 

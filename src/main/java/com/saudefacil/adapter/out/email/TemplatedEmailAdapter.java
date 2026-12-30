@@ -60,6 +60,19 @@ public abstract class TemplatedEmailAdapter implements EmailPort {
     }
 
     @Override
+    public void sendAppointmentRescheduled(String to, String patientName, String professionalName,
+                                           String dateStr) {
+        String html = """
+                <h2>Consulta remarcada</h2>
+                <p>Olá, %s!</p>
+                <p>Sua consulta com <strong>%s</strong> foi remarcada para <strong>%s</strong>.</p>
+                <p>Acesse o app para ver os detalhes.</p>
+                """.formatted(escape(patientName), escape(professionalName), dateStr);
+        String text = "Olá, %s! Sua consulta com %s foi remarcada para %s.".formatted(patientName, professionalName, dateStr);
+        sendEmail(to, "Consulta remarcada — Saúde Fácil", html, text);
+    }
+
+    @Override
     public void sendAppointmentReminder(String to, String patientName, String professionalName,
                                         String dateStr, String modality) {
         String html = """

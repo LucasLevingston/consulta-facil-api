@@ -28,6 +28,7 @@ class TemplatedEmailAdapterTest {
         adapter.sendAppointmentCancellation(to, NAME, NAME, "01/01");
         adapter.sendAppointmentConfirmedByProfessional(to, NAME, NAME, "01/01");
         adapter.sendAppointmentReminder(to, NAME, NAME, "10:00", "ONLINE");
+        adapter.sendAppointmentRescheduled(to, NAME, NAME, "02/01/2027 às 10:00");
         adapter.sendPaymentReceipt(to, NAME, "ap-1", "10,00", "PIX");
         adapter.sendPaymentFailure(to, NAME, "ap-1");
         adapter.sendMagicLink(to, NAME, "https://example.com");
@@ -36,7 +37,7 @@ class TemplatedEmailAdapterTest {
         adapter.sendSubscriptionRenewed(to, NAME, "Plano", "10,00", "01/02");
         adapter.sendPrescriptionAvailable(to, NAME, "https://example.com");
 
-        assertThat(html).hasSize(12).allSatisfy(body -> assertThat(body)
+        assertThat(html).hasSize(13).allSatisfy(body -> assertThat(body)
                 .doesNotContain("<a href=\"x\">")
                 .contains("&lt;a href=&quot;x&quot;&gt;José &amp; Cia"));
     }

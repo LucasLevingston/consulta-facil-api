@@ -2,6 +2,7 @@ package com.saudefacil.application.service.auth;
 
 import com.saudefacil.api.dto.auth.LoginResponseDTO;
 import com.saudefacil.application.port.in.auth.GoogleLoginUseCase;
+import com.saudefacil.core.util.EmailNormalizer;
 import com.saudefacil.core.util.PiiMask;
 import com.saudefacil.core.security.JwtTokenProvider;
 import com.saudefacil.domain.entity.PatientProfile;
@@ -51,14 +52,14 @@ public class GoogleLoginService implements GoogleLoginUseCase {
     }
 
     private User findOrCreateByEmail(GoogleUserInfo info) {
-        return userRepository.findByEmail(info.email())
+        return EmailNormalizer.find(info.email(), userRepository::findByEmail)
                 .orElseGet(() -> createGoogleUser(info));
     }
 
     private User createGoogleUser(GoogleUserInfo info) {
         User user = userRepository.save(User.builder()
                 .name(info.name())
-                .email(info.email())
+                .email(EmailNormalizer.normalize(info.email()))
                 .googleId(info.sub())
                 .imageUrl(info.picture())
                 .role(UserRole.PATIENT)
