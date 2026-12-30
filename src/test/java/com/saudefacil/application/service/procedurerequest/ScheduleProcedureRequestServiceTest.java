@@ -115,7 +115,7 @@ class ScheduleProcedureRequestServiceTest {
         procedureRequest.setCreatedAt(LocalDateTime.now());
         procedureRequest.setUpdatedAt(LocalDateTime.now());
 
-        when(patientProfileRepository.findByUserId("u-patient-1")).thenReturn(Optional.of(patient));
+        when(patientProfileRepository.findByUserIdForUpdate("u-patient-1")).thenReturn(Optional.of(patient));
         when(procedureRequestRepository.findById("req-1")).thenReturn(Optional.of(procedureRequest));
         when(appointmentRepository.save(any())).thenAnswer(inv -> {
             Appointment appt = inv.getArgument(0);
@@ -170,7 +170,7 @@ class ScheduleProcedureRequestServiceTest {
         ScheduleProcedureRequestDTO dto = new ScheduleProcedureRequestDTO();
         dto.setScheduledAt(LocalDateTime.now().plusDays(7));
 
-        when(patientProfileRepository.findByUserId("u-invalid")).thenReturn(Optional.empty());
+        when(patientProfileRepository.findByUserIdForUpdate("u-invalid")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("req-1", "u-invalid", dto))
                 .isInstanceOf(ResourceNotFoundException.class)

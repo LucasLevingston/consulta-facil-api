@@ -44,6 +44,7 @@ class AppointmentReminderSchedulerTest {
     void setUp() {
         scheduler = new AppointmentReminderScheduler(appointmentRepository, emailPort, whatsAppService,
                 Clock.systemDefaultZone());
+        org.mockito.Mockito.lenient().when(emailPort.isDeliveryEnabled()).thenReturn(true);
     }
 
     private Appointment appointmentFor(User patientUser, int hour) {
@@ -126,5 +127,18 @@ class AppointmentReminderSchedulerTest {
 
         verify(emailPort, times(2)).sendAppointmentReminder(anyString(), anyString(), anyString(), anyString(), anyString());
         verify(whatsAppService).sendMessage(eq("+551191"), anyString());
+    }
+
+    @Test
+    void doesNotSendEmailWhenNoProviderIsConfigured() {
+        User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
+        when(emailPort.isDeliveryEnabled()).thenReturn(false);
+        when(appointmentRepository.findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(any(), any(), any()))
+                .thenReturn(List.of(appointmentFor(patient, 9)));
+
+        scheduler.sendDailyReminders();
+
+        verify(emailPort, never()).sendAppointmentReminder(anyString(), anyString(), anyString(), anyString(), anyString());
+        verify(whatsAppService).sendMessage(anyString(), anyString());
     }
 }

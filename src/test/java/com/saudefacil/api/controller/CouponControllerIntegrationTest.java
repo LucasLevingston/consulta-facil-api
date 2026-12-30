@@ -194,8 +194,8 @@ class CouponControllerIntegrationTest extends CouponControllerTestBase {
     }
 
     @Test
-    void validate_unknownCoupon_returns404() throws Exception {
-        // Service throws ResourceNotFoundException for unknown coupon code → 404
+    void validate_unknownCoupon_returnsInvalidResult() throws Exception {
+        // Unknown coupon code → 200 with valid=false (not a 404)
         Map<String, Object> body = Map.of(
                 "code", "UNKNOWNCOUPON",
                 "userId", patientUserId,
@@ -205,7 +205,8 @@ class CouponControllerIntegrationTest extends CouponControllerTestBase {
                         .header("Authorization", "Bearer " + patientToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid", equalTo(false)));
     }
 
     @Test

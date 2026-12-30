@@ -9,6 +9,7 @@ import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.core.security.OwnershipValidator;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
+import com.saudefacil.domain.port.out.patient.PatientProfileRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RescheduleAppointmentService implements RescheduleAppointmentUseCase {
 
     private final AppointmentRepositoryPort appointmentRepository;
+    private final PatientProfileRepositoryPort patientProfileRepository;
     private final OwnershipValidator ownershipValidator;
     private final AppointmentAvailabilityValidator availabilityValidator;
     private final ProfessionalMonthlyAppointmentLimitGuard appointmentLimitGuard;
@@ -30,6 +32,11 @@ public class RescheduleAppointmentService implements RescheduleAppointmentUseCas
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", command.appointmentId()));
 
         ownershipValidator.verifyAppointmentAccess(appointment, command.authenticatedUserId());
+
+        // Lock order as in AppointmentBookingService: the patient row first, then the professional's agenda.
+        patientProfileRepository.findByUserIdForUpdate(appointment.getPatient().getUser().getId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Patient profile not found for user: " + appointment.getPatient().getUser().getId()));
 
         Integer duration = appointment.getDurationMinutes();
         if (duration == null && appointment.getService() != null) {

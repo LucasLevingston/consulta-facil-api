@@ -56,6 +56,9 @@ public class AppointmentReminderScheduler {
                 User patientUser = appt.getPatient().getUser();
                 if (!patientUser.isEmailNotificationsEnabled()) {
                     log.debug("[Reminder] Email opted out for appointment {}", appt.getId());
+                } else if (!emailService.isDeliveryEnabled()) {
+                    log.warn("[Reminder] E-mail do lembrete da consulta {} NÃO enviado: nenhum provedor de e-mail configurado",
+                            appt.getId());
                 } else {
                     emailService.sendAppointmentReminder(patientEmail, patientName, profName, timeStr, modality);
                 }
