@@ -27,6 +27,9 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -85,7 +88,7 @@ class ScheduleAppointmentServiceTest {
                 .id("svc-1").name("Limpeza de pele").price(BigDecimal.valueOf(200))
                 .durationMinutes(60).requiresConsultation(true).active(true).professional(professional).build();
 
-        when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
+        when(patientProfileRepository.findByUserIdForUpdate("u-1")).thenReturn(Optional.of(patient));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
         when(professionalServiceRepository.findById("svc-1")).thenReturn(Optional.of(consultationService));
 
@@ -101,7 +104,7 @@ class ScheduleAppointmentServiceTest {
                 .id("svc-2").name("Retorno").price(BigDecimal.valueOf(100))
                 .durationMinutes(30).requiresConsultation(false).active(true).professional(professional).build();
 
-        when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
+        when(patientProfileRepository.findByUserIdForUpdate("u-1")).thenReturn(Optional.of(patient));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
         when(professionalServiceRepository.findById("svc-2")).thenReturn(Optional.of(directService));
         when(appointmentRepository.save(any())).thenAnswer(inv -> {
@@ -118,7 +121,7 @@ class ScheduleAppointmentServiceTest {
 
     @Test
     void schedule_serviceNotFound_throwsNotFound() {
-        when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
+        when(patientProfileRepository.findByUserIdForUpdate("u-1")).thenReturn(Optional.of(patient));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
         when(professionalServiceRepository.findById("svc-bad")).thenReturn(Optional.empty());
 
@@ -129,7 +132,7 @@ class ScheduleAppointmentServiceTest {
     @Test
     void schedule_professionalNotActive_throwsBadRequest() {
         professional.setStatus(ProfessionalProfileStatus.PENDING_REVIEW);
-        when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
+        when(patientProfileRepository.findByUserIdForUpdate("u-1")).thenReturn(Optional.of(patient));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
 
         assertThatThrownBy(() -> service.execute(scheduleCmd(null)))
@@ -141,7 +144,7 @@ class ScheduleAppointmentServiceTest {
     void schedule_serviceOfAnotherProfessionalOrInactive_throwsBadRequest() {
         ProfessionalProfile other = new ProfessionalProfile();
         other.setId("prof-2");
-        when(patientProfileRepository.findByUserId("u-1")).thenReturn(Optional.of(patient));
+        when(patientProfileRepository.findByUserIdForUpdate("u-1")).thenReturn(Optional.of(patient));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
         when(professionalServiceRepository.findById("foreign")).thenReturn(Optional.of(
                 com.saudefacil.domain.entity.ProfessionalService.builder()
@@ -154,5 +157,19 @@ class ScheduleAppointmentServiceTest {
                 .hasMessageContaining("does not belong");
         assertThatThrownBy(() -> service.execute(scheduleCmd("inactive")))
                 .hasMessageContaining("no longer available");
+    }
+
+    @Test
+    void schedule_locksPatientRowBeforeProfessionalAgenda() {
+        when(patientProfileRepository.findByUserIdForUpdate("u-1")).thenReturn(Optional.of(patient));
+        when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
+        when(appointmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.execute(scheduleCmd(null));
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(patientProfileRepository, availabilityValidator);
+        order.verify(patientProfileRepository).findByUserIdForUpdate("u-1");
+        order.verify(availabilityValidator).validate(any());
+        verify(patientProfileRepository, never()).findByUserId(anyString());
     }
 }

@@ -14,6 +14,9 @@ public interface PatientProfileRepositoryPort {
 
     Optional<PatientProfile> findByUserId(String userId);
 
+    /** Same as {@link #findByUserId} but locks the row until the surrounding transaction commits. */
+    Optional<PatientProfile> findByUserIdForUpdate(String userId);
+
     Page<PatientProfile> findAll(Pageable pageable);
 
     Page<PatientProfile> search(String term, Pageable pageable);

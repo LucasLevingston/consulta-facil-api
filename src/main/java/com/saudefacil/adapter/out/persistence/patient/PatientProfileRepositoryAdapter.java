@@ -32,6 +32,11 @@ public class PatientProfileRepositoryAdapter implements PatientProfileRepository
     }
 
     @Override
+    public Optional<PatientProfile> findByUserIdForUpdate(String userId) {
+        return patientProfileRepository.lockByUserId(userId);
+    }
+
+    @Override
     public Page<PatientProfile> findAll(Pageable pageable) {
         return patientProfileRepository.findAll(pageable);
     }
