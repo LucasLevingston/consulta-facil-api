@@ -33,7 +33,7 @@ public class ForgotPasswordService implements ForgotPasswordUseCase {
     @Override
     @Transactional
     public void execute(String email) {
-        Optional<User> userOpt = userRepository.findByEmail(EmailNormalizer.normalize(email))
+        Optional<User> userOpt = EmailNormalizer.find(email, userRepository::findByEmail)
                 .filter(u -> u.getDeletedAt() == null);
         if (userOpt.isEmpty()) {
             // Don't reveal whether email exists

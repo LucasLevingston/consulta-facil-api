@@ -38,7 +38,7 @@ public class AuthService implements LoginUseCase {
     @Override
     @Transactional(noRollbackFor = UnauthorizedException.class)
     public LoginResponseDTO execute(LoginRequestDTO request) {
-        User user = userRepository.findByEmail(EmailNormalizer.normalize(request.getEmail())).orElse(null);
+        User user = EmailNormalizer.find(request.getEmail(), userRepository::findByEmail).orElse(null);
 
         if (user == null) {
             // Timing normalization — prevent email enumeration via response time
