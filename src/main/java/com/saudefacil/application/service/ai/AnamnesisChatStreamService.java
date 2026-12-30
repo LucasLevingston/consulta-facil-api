@@ -49,6 +49,7 @@ public class AnamnesisChatStreamService implements AnamnesisChatStreamUseCase {
 
     @Override
     public StreamingResponseBody execute(List<ChatMessage> messages) {
+        anthropicProperties.requireConfigured();
         return (OutputStream outputStream) -> {
             try {
                 String requestBody = requestBuilder.build(MODEL_SONNET, SYSTEM_PROMPT, messages, 512, true);

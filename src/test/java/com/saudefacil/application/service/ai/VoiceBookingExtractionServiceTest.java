@@ -59,4 +59,13 @@ class VoiceBookingExtractionServiceTest {
         org.mockito.Mockito.verify(anthropicClient)
                 .send(org.mockito.ArgumentMatchers.contains("31/12/2029"));
     }
+
+    @Test
+    void process_aiNotConfigured_propagatesServiceUnavailable() throws Exception {
+        when(anthropicClient.send(any()))
+                .thenThrow(new com.saudefacil.core.exception.ServiceUnavailableException("sem chave"));
+
+        assertThatThrownBy(() -> service.execute("amanhã de manhã"))
+                .isInstanceOf(com.saudefacil.core.exception.ServiceUnavailableException.class);
+    }
 }

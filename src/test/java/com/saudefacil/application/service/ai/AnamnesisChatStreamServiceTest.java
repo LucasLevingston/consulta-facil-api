@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.ai;
 
+import com.saudefacil.core.exception.ServiceUnavailableException;
 import com.saudefacil.api.dto.ai.ChatMessage;
 import com.saudefacil.core.config.AnthropicProperties;
 import tools.jackson.databind.ObjectMapper;
@@ -175,5 +176,21 @@ class AnamnesisChatStreamServiceTest {
         assertThatThrownBy(() -> stream.writeTo(out))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Erro ao processar resposta de IA");
+    }
+
+    @Test
+    void execute_withoutApiKey_failsBeforeStreamingWithClearError() throws Exception {
+        AnthropicProperties semChave = new AnthropicProperties();
+        AnamnesisChatStreamService semChaveService = new AnamnesisChatStreamService(
+                semChave,
+                new AnthropicChatRequestBuilder(new ObjectMapper()),
+                new ObjectMapper());
+        ReflectionTestUtils.setField(semChaveService, "httpClient", httpClient);
+
+        assertThatThrownBy(() -> semChaveService.execute(List.of(new ChatMessage("user", "test"))))
+                .isInstanceOf(ServiceUnavailableException.class)
+                .hasMessageContaining("Assistente de IA indisponível");
+
+        org.mockito.Mockito.verifyNoInteractions(httpClient);
     }
 }

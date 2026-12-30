@@ -46,4 +46,14 @@ class AnamnesisExtractionServiceTest {
 
         assertThat(result).isEmpty();
     }
+
+    @Test
+    void extract_aiNotConfigured_propagatesServiceUnavailable() throws Exception {
+        when(anthropicClient.send(org.mockito.ArgumentMatchers.any()))
+                .thenThrow(new com.saudefacil.core.exception.ServiceUnavailableException("sem chave"));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> service.execute(List.of(new ChatMessage("user", "oi"))))
+                .isInstanceOf(com.saudefacil.core.exception.ServiceUnavailableException.class);
+    }
 }
