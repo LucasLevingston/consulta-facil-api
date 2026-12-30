@@ -4,6 +4,7 @@ import java.time.Clock;
 import org.springframework.security.access.AccessDeniedException;
 import com.saudefacil.api.dto.appointment.AppointmentResponseDTO;
 import com.saudefacil.application.port.in.appointment.CheckInByQrUseCase;
+import com.saudefacil.application.port.in.appointment.ListAwaitingCheckInUseCase;
 import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.Appointment;
@@ -25,6 +26,7 @@ import java.time.LocalDateTime;
 public class CheckInByQrService implements CheckInByQrUseCase {
 
     private final AppointmentRepositoryPort appointmentRepository;
+    private final ListAwaitingCheckInUseCase listAwaitingCheckIn;
     private final Clock clock;
 
     @Value("${jwt.secret}")
@@ -49,8 +51,15 @@ public class CheckInByQrService implements CheckInByQrUseCase {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", appointmentId));
 
-        if ("ROLE_PATIENT".equals(role) && !appointment.getPatient().getUser().getId().equals(userId)) {
-            throw new AccessDeniedException("Appointment does not belong to this patient");
+        if ("ROLE_PATIENT".equals(role)) {
+            if (!appointment.getPatient().getUser().getId().equals(userId)) {
+                throw new AccessDeniedException("Appointment does not belong to this patient");
+            }
+        } else if (listAwaitingCheckIn.execute(userId, role).stream()
+                .noneMatch(a -> a.getId().equals(appointmentId))) {
+            // Staff scope, same as the front desk: receptionists see their clinics' queue,
+            // professionals their own agenda, admins everything.
+            throw new AccessDeniedException("Appointment is outside your scope for check-in today");
         }
 
         LocalDateTime now = LocalDateTime.now(clock);

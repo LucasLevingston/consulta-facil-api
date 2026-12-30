@@ -12,6 +12,8 @@ import com.saudefacil.domain.enums.AppointmentStatus;
 import com.saudefacil.domain.enums.Specialty;
 import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
+import com.saudefacil.domain.port.out.clinic.ClinicReceptionistRepositoryPort;
+import com.saudefacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +47,10 @@ class CheckInByQrServiceTest {
 
     @Mock
     AppointmentRepositoryPort appointmentRepository;
+    @Mock
+    ClinicReceptionistRepositoryPort receptionistRepository;
+    @Mock
+    ProfessionalProfileRepositoryPort professionalRepository;
 
     CheckInByQrService service;
     Appointment appointment;
@@ -52,7 +58,9 @@ class CheckInByQrServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CheckInByQrService(appointmentRepository, Clock.systemDefaultZone());
+        ListAwaitingCheckInService list = new ListAwaitingCheckInService(appointmentRepository,
+                receptionistRepository, professionalRepository, Clock.systemDefaultZone());
+        service = new CheckInByQrService(appointmentRepository, list, Clock.systemDefaultZone());
         ReflectionTestUtils.setField(service, "jwtSecret", testJwtSecret);
 
         User patientUser = User.builder()
