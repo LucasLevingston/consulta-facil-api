@@ -16,7 +16,12 @@ import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.resources.payment.Payment;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.BeforeEach;
+import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -35,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -223,6 +229,52 @@ class SubscriptionPaymentApprovedHandlerTest {
         }
 
         verify(subscriptionRepository, never()).save(any());
+    }
+
+    @Test
+    void referenceWithEmptyPlanPart_isIgnoredWithoutException() {
+        try (var mp = mercadoPagoReturns("approved", "u-1|")) {
+            assertThatCode(() -> handler.execute("1001")).doesNotThrowAnyException();
+        }
+
+        verify(subscriptionRepository, never()).save(any());
+        verify(planRepository, never()).findBySlug(anyString());
+    }
+
+    @Test
+    void referenceWithEmptyUserPart_isIgnoredWithoutException() {
+        try (var mp = mercadoPagoReturns("approved", "|monthly")) {
+            assertThatCode(() -> handler.execute("1001")).doesNotThrowAnyException();
+        }
+
+        verify(subscriptionRepository, never()).save(any());
+        verifyNoInteractions(paymentRecorder, renewalNotifier);
+    }
+
+    @Test
+    void referenceWithExtraSeparators_isIgnoredWithoutException() {
+        try (var mp = mercadoPagoReturns("approved", "u-1|monthly|x")) {
+            assertThatCode(() -> handler.execute("1001")).doesNotThrowAnyException();
+        }
+
+        verify(subscriptionRepository, never()).save(any());
+    }
+
+    @Test
+    void unknownPlan_isLoggedAsError() {
+        when(subscriptionRepository.findByUserId("u-1")).thenReturn(Optional.of(subscription));
+        Logger logger = (Logger) LoggerFactory.getLogger(SubscriptionPaymentApprovedHandler.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try (var mp = mercadoPagoReturns("approved", "u-1|unknown-plan")) {
+            handler.execute("1001");
+        } finally {
+            logger.detachAppender(appender);
+        }
+
+        assertThat(appender.list).anyMatch(event -> event.getLevel() == Level.ERROR
+                && event.getFormattedMessage().contains("unknown-plan"));
     }
 
     @Test
