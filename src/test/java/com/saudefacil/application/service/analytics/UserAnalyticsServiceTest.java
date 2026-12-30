@@ -12,7 +12,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,11 +28,12 @@ class UserAnalyticsServiceTest {
 
     @Mock UserAnalyticsPort repo;
 
+    Clock clock = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneId.of("America/Fortaleza"));
     UserAnalyticsService service;
 
     @BeforeEach
     void setUp() {
-        service = new UserAnalyticsService(repo);
+        service = new UserAnalyticsService(repo, clock);
         when(repo.count()).thenReturn(20L);
         when(repo.countByRole(UserRole.PATIENT)).thenReturn(15L);
         when(repo.countByRole(UserRole.PROFESSIONAL)).thenReturn(4L);
@@ -54,11 +58,20 @@ class UserAnalyticsServiceTest {
 
         ArgumentCaptor<LocalDateTime> since = ArgumentCaptor.forClass(LocalDateTime.class);
         verify(repo).countNewSince(since.capture());
-        LocalDateTime now = LocalDateTime.now();
-        assertThat(since.getValue().getDayOfMonth()).isEqualTo(1);
-        assertThat(since.getValue().getMonth()).isEqualTo(now.getMonth());
-        assertThat(since.getValue().getHour()).isZero();
-        assertThat(since.getValue().getMinute()).isZero();
+        assertThat(since.getValue()).isEqualTo(LocalDateTime.of(2026, 6, 1, 0, 0));
+    }
+
+    @Test
+    void execute_monthBoundaryFollowsBusinessDayNotServerDay() {
+        // 2027-01-01 01:30Z is still 2026-12-31 22:30 in Fortaleza: the month is December.
+        UserAnalyticsService atYearEnd = new UserAnalyticsService(repo,
+                Clock.fixed(Instant.parse("2027-01-01T01:30:00Z"), ZoneId.of("America/Fortaleza")));
+
+        atYearEnd.getUserAnalytics(AnalyticsPeriod.LAST_12_MONTHS);
+
+        ArgumentCaptor<LocalDateTime> since = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(repo).countNewSince(since.capture());
+        assertThat(since.getValue()).isEqualTo(LocalDateTime.of(2026, 12, 1, 0, 0));
     }
 
     @Test

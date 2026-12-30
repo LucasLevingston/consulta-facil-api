@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
@@ -27,6 +28,7 @@ public class GetProfessionalAnalyticsService implements GetProfessionalAnalytics
     private final ProfessionalAppointmentStatsCalculator appointmentStatsCalculator;
     private final ProfessionalRatingStatsCalculator ratingStatsCalculator;
     private final ProfessionalTopServicesCalculator topServicesCalculator;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
@@ -36,7 +38,8 @@ public class GetProfessionalAnalyticsService implements GetProfessionalAnalytics
         ProfessionalProfile profile = professionalProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("ProfessionalProfile", userId));
 
-        LocalDateTime to = LocalDateTime.now();
+        // Appointments are stored in business local time, so the window end must be business now.
+        LocalDateTime to = LocalDateTime.now(clock);
         LocalDateTime from = period.startFrom(to);
         List<Appointment> appointments =
                 appointmentRepository.findByProfessionalIdAndScheduledAtBetween(profile.getId(), from, to);
