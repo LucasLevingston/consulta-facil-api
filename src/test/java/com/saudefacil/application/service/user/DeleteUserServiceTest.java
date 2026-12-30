@@ -8,6 +8,7 @@ import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
 import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
+import com.saudefacil.domain.port.out.insurance.PatientInsuranceRepositoryPort;
 import com.saudefacil.domain.port.out.whatsapp.WhatsAppConversationRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import com.saudefacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
@@ -39,6 +40,7 @@ class DeleteUserServiceTest {
     @Mock ExamRequestRepositoryPort examRequests;
     @Mock PrescriptionRepositoryPort prescriptions;
     @Mock WhatsAppConversationRepositoryPort whatsAppConversations;
+    @Mock PatientInsuranceRepositoryPort patientInsurances;
 
     DeleteUserService service;
 
@@ -47,7 +49,7 @@ class DeleteUserServiceTest {
         service = new DeleteUserService(userRepository,
                 new AccountCloser(refreshTokens, passwordResetTokens, magicLinkTokens, storage,
                         new ClinicalRecordsChecker(examRequests, prescriptions, procedureRequests),
-                        whatsAppConversations), subscriptionCloser);
+                        whatsAppConversations, patientInsurances), subscriptionCloser);
     }
 
     @Test
