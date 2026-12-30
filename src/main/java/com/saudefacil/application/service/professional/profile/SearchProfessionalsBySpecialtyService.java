@@ -32,7 +32,7 @@ public class SearchProfessionalsBySpecialtyService implements SearchProfessional
         }
         return professionalProfileRepository
                 .findBySpecialtyAndStatus(specialtyEnum.get(), ProfessionalProfileStatus.ACTIVE, pageable)
-                .map(mapper::toResponseDTO);
+                .map(mapper::toPublicResponseDTO);
     }
 
     private Optional<Specialty> parseSpecialty(String specialty) {

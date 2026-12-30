@@ -28,6 +28,6 @@ public class GetProfessionalByIdService implements GetProfessionalByIdUseCase {
                 || (profile.getUser() != null && profile.getUser().getDeletedAt() != null)) {
             throw new ResourceNotFoundException("Professional", professionalId);
         }
-        return mapper.toResponseDTO(profile);
+        return mapper.toPublicResponseDTO(profile);
     }
 }

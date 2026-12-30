@@ -59,6 +59,16 @@ class GetProfessionalByIdServiceTest {
     }
 
     @Test
+    void execute_found_omitsPersonalContact() {
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
+
+        var result = service.execute("prof-1");
+
+        assertThat(result.getEmail()).isNull();
+        assertThat(result.getPhone()).isNull();
+    }
+
+    @Test
     void execute_hiddenProfile_throwsNotFound() {
         profile.withdrawFromSearch();
         when(finder.findWithAllCollections("prof-1")).thenReturn(profile);

@@ -69,6 +69,8 @@ class GetProfessionalsNearbyServiceTest {
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getId()).isEqualTo("prof-3");
         assertThat(result.get(0).getName()).isEqualTo("Dra. Helena");
+        assertThat(result.get(0).getEmail()).isNull();
+        assertThat(result.get(0).getPhone()).isNull();
     }
 
     @Test
