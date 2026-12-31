@@ -41,10 +41,11 @@ public class ProfessionalProfileSummaryMapper {
                 .bio(profile.getBio())
                 .councilType(profile.getCouncilType() != null ? profile.getCouncilType().name() : null)
                 .councilState(profile.getCouncilState())
-                .zipCode(profile.getZipCode())
+                // Public listing (permitAll): street-level fields are withheld, as in ProfessionalPublicResponseMapper.
+                .zipCode(null)
                 .neighborhood(profile.getNeighborhood())
-                .streetNumber(profile.getStreetNumber())
-                .complement(profile.getComplement())
+                .streetNumber(null)
+                .complement(null)
                 .build();
     }
 }
