@@ -70,7 +70,7 @@ class GoogleOAuthAdapterTest {
 
             assertThatThrownBy(() -> adapter.verifyIdToken("expired-token"))
                     .isInstanceOf(UnauthorizedException.class)
-                    .hasMessageContaining("Invalid Google token");
+                    .hasMessageContaining("Token Google inválido");
         }
     }
 

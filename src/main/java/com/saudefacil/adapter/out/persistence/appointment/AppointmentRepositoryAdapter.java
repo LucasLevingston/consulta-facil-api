@@ -175,4 +175,10 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     public void releaseReminder(String appointmentId) {
         appointmentRepository.clearReminderSent(appointmentId);
     }
+
+    @Override
+    @Transactional
+    public boolean claimWhatsappReminder(String appointmentId, LocalDateTime sentAt) {
+        return appointmentRepository.markWhatsappReminderSentIfUnsent(appointmentId, sentAt) == 1;
+    }
 }

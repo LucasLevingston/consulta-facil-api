@@ -233,6 +233,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     @Query("UPDATE Appointment a SET a.reminderSentAt = NULL WHERE a.id = :id")
     int clearReminderSent(@Param("id") String id);
 
+    @Modifying
+    @Query("UPDATE Appointment a SET a.whatsappReminderSentAt = :sentAt WHERE a.id = :id AND a.whatsappReminderSentAt IS NULL")
+    int markWhatsappReminderSentIfUnsent(@Param("id") String id, @Param("sentAt") LocalDateTime sentAt);
+
     @Query("SELECT COUNT(a) > 0 FROM Appointment a "
             + "WHERE (a.patient.user.id = :userId OR a.professional.user.id = :userId) "
             + "AND (a.scheduledAt >= :since OR a.status IN :openStatuses)")

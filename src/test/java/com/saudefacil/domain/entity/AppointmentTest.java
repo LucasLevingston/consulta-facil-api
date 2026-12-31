@@ -111,6 +111,11 @@ class AppointmentTest {
         appt.reschedule(appt.getScheduledAt().plusDays(2), null);
         assertThat(appt.getReminderSentAt()).isNull();
     }
+    @Test void reschedule_toAnotherTime_clearsWhatsappReminderSentAt() {
+        appt.setWhatsappReminderSentAt(LocalDateTime.now());
+        appt.reschedule(appt.getScheduledAt().plusDays(2), null);
+        assertThat(appt.getWhatsappReminderSentAt()).isNull();
+    }
     @Test void reschedule_toTheSameTime_keepsReminderSentAt() {
         LocalDateTime sent = LocalDateTime.now();
         appt.setReminderSentAt(sent);

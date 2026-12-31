@@ -25,17 +25,17 @@ public class RotateRefreshTokenService implements RotateRefreshTokenUseCase {
     @Transactional
     public LoginResponseDTO execute(String tokenValue) {
         RefreshToken existing = refreshTokenRepository.findByToken(tokenValue)
-                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+                .orElseThrow(() -> new UnauthorizedException("Refresh token inválido"));
 
         if (existing.isRevoked()) {
-            throw new UnauthorizedException("Refresh token has been revoked");
+            throw new UnauthorizedException("Refresh token revogado");
         }
         if (existing.isExpired()) {
-            throw new UnauthorizedException("Refresh token has expired");
+            throw new UnauthorizedException("Refresh token expirado");
         }
 
         if (existing.getUser().getDeletedAt() != null) {
-            throw new UnauthorizedException("Invalid refresh token");
+            throw new UnauthorizedException("Refresh token inválido");
         }
 
         existing.setRevoked(true);

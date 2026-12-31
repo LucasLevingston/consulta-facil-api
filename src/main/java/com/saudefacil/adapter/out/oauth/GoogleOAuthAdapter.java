@@ -35,12 +35,12 @@ public class GoogleOAuthAdapter implements GoogleOAuthPort {
             JsonNode node = objectMapper.readTree(json);
 
             if (node.has("error_description")) {
-                throw new UnauthorizedException("Invalid Google token: " + node.get("error_description").asText());
+                throw new UnauthorizedException("Token Google inválido: " + node.get("error_description").asText());
             }
 
             String aud = node.path("aud").asText("");
             if (googleProps.getClientId().isBlank() || !aud.equals(googleProps.getClientId())) {
-                throw new UnauthorizedException("Google token does not belong to this application.");
+                throw new UnauthorizedException("Token Google não pertence a esta aplicação.");
             }
 
             return extractUserInfo(node);
@@ -73,7 +73,7 @@ public class GoogleOAuthAdapter implements GoogleOAuthPort {
 
             JsonNode tokenNode = objectMapper.readTree(tokenJson);
             if (tokenNode.has("error")) {
-                throw new UnauthorizedException("Google code exchange failed: " + tokenNode.path("error_description").asText());
+                throw new UnauthorizedException("Falha na troca do código Google: " + tokenNode.path("error_description").asText());
             }
 
             String accessToken = tokenNode.path("access_token").asText();
@@ -98,7 +98,7 @@ public class GoogleOAuthAdapter implements GoogleOAuthPort {
     private GoogleUserInfo extractUserInfo(JsonNode node) {
         // Accounts are matched by e-mail, so only an address Google has confirmed can be used.
         if (!node.path("email_verified").asBoolean(false)) {
-            throw new UnauthorizedException("Google account e-mail is not verified.");
+            throw new UnauthorizedException("O e-mail da conta Google não foi verificado.");
         }
         String sub     = node.path("sub").asText();
         String email   = node.path("email").asText();

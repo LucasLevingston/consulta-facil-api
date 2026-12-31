@@ -84,9 +84,13 @@ public class Appointment {
     @Column
     private LocalDateTime checkedInAt;
 
-    /** When the day-before reminder was claimed; set once, so replicas send it only once. */
+    /** When the day-before e-mail reminder was claimed; set once, so replicas send it only once. */
     @Column(name = "reminder_sent_at")
     private LocalDateTime reminderSentAt;
+
+    /** When the day-before WhatsApp reminder was claimed. Its own claim, so an undelivered e-mail does not hold it back. */
+    @Column(name = "whatsapp_reminder_sent_at")
+    private LocalDateTime whatsappReminderSentAt;
 
     @Column
     private LocalDateTime calledAt;
@@ -230,8 +234,9 @@ public class Appointment {
                     "Only PENDING or CONFIRMED appointments can be rescheduled. Current: " + status);
         }
         if (!Objects.equals(this.scheduledAt, newScheduledAt)) {
-            // The day-before reminder was for the old time: a moved appointment must be reminded again.
+            // The day-before reminders were for the old time: a moved appointment must be reminded again.
             this.reminderSentAt = null;
+            this.whatsappReminderSentAt = null;
         }
         this.previousScheduledAt = this.scheduledAt;
         this.scheduledAt = newScheduledAt;

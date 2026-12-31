@@ -56,25 +56,47 @@ public class AppointmentReminderScheduler {
         log.info("[Reminder] Checking reminders for {} appointments on {}", appointments.size(), tomorrow);
 
         for (Appointment appt : appointments) {
+            // The channels are independent: each one has its own claim, so an e-mail that is not delivered does
+            // not hold WhatsApp back, and a retry of the e-mail never sends WhatsApp again.
             try {
-                if (!appointmentRepository.claimReminder(appt.getId(), now)) {
-                    log.debug("[Reminder] Appointment {} already claimed", appt.getId());
-                    continue;
-                }
-                if (!sendEmailReminder(appt)) {
-                    // Not delivered: the claim goes back so a later pass retries it. WhatsApp waits for that
-                    // retry, so the patient does not get the same reminder twice.
-                    appointmentRepository.releaseReminder(appt.getId());
-                    continue;
-                }
-                String patientName = appt.getPatient().getUser().getName();
-                String profName    = appt.getProfessional().getUser().getName();
-                String timeStr     = appt.getScheduledAt().format(FMT);
-                sendWhatsAppReminder(appt.getPatient().getUser(), patientName, profName, timeStr);
+                claimAndSendEmail(appt, now);
             } catch (Exception e) {
-                log.error("[Reminder] Failed to send reminder for appointment {}: {}", appt.getId(), e.getMessage());
+                log.error("[Reminder] Failed to send e-mail reminder for appointment {}: {}", appt.getId(), e.getMessage());
+            }
+            try {
+                claimAndSendWhatsApp(appt, now);
+            } catch (Exception e) {
+                log.error("[Reminder] Failed to send WhatsApp reminder for appointment {}: {}", appt.getId(), e.getMessage());
             }
         }
+    }
+
+    private void claimAndSendEmail(Appointment appt, LocalDateTime now) {
+        if (!appointmentRepository.claimReminder(appt.getId(), now)) {
+            log.debug("[Reminder] E-mail of appointment {} already claimed", appt.getId());
+            return;
+        }
+        if (!sendEmailReminder(appt)) {
+            // Not delivered: the claim goes back so a later pass retries it.
+            appointmentRepository.releaseReminder(appt.getId());
+        }
+    }
+
+    private void claimAndSendWhatsApp(Appointment appt, LocalDateTime now) {
+        User patient = appt.getPatient().getUser();
+        if (!patient.isWhatsappNotificationsEnabled()) {
+            return;
+        }
+        // Claimed once and not given back: a retry is never sent again, so the patient gets one WhatsApp.
+        if (!appointmentRepository.claimWhatsappReminder(appt.getId(), now)) {
+            log.debug("[Reminder] WhatsApp of appointment {} already claimed", appt.getId());
+            return;
+        }
+        String profName = appt.getProfessional().getUser().getName();
+        String timeStr  = appt.getScheduledAt().format(FMT);
+        whatsAppService.sendMessage(patient.getPhone(),
+                "Olá " + patient.getName() + "! ⏰ Lembrete: sua consulta com " + profName
+                        + " é amanhã às " + timeStr + ".");
     }
 
     /** Returns false when the e-mail was required but not delivered. */
@@ -99,12 +121,5 @@ public class AppointmentReminderScheduler {
             log.error("[Reminder] E-mail do lembrete da consulta {} falhou; será tentado de novo: {}", appt.getId(), e.getMessage());
             return false;
         }
-    }
-
-    private void sendWhatsAppReminder(User patient, String patientName, String professionalName, String time) {
-        if (!patient.isWhatsappNotificationsEnabled()) return;
-        whatsAppService.sendMessage(patient.getPhone(),
-                "Olá " + patientName + "! ⏰ Lembrete: sua consulta com " + professionalName
-                        + " é amanhã às " + time + ".");
     }
 }

@@ -53,6 +53,7 @@ class AppointmentReminderSchedulerTest {
         Mockito.lenient().when(emailPort.isDeliveryEnabled()).thenReturn(true);
         // Every reminder is claimed by this instance unless a test says otherwise.
         Mockito.lenient().when(appointmentRepository.claimReminder(anyString(), any())).thenReturn(true);
+        Mockito.lenient().when(appointmentRepository.claimWhatsappReminder(anyString(), any())).thenReturn(true);
     }
 
     private AppointmentReminderScheduler schedulerAt(LocalDateTime businessTime) {
@@ -91,6 +92,7 @@ class AppointmentReminderSchedulerTest {
         assertThat(statuses.getValue()).containsExactlyInAnyOrder(AppointmentStatus.CONFIRMED, AppointmentStatus.PENDING);
         assertThat(start.getValue().toLocalDate()).isEqualTo(TOMORROW);
         verify(appointmentRepository).claimReminder("a-9", ELEVEN_TODAY);
+        verify(appointmentRepository).claimWhatsappReminder("a-9", ELEVEN_TODAY);
         verify(emailPort).sendAppointmentReminder("joao@example.com", "João", "Dra. Ana", "09:30", "ONLINE");
         verify(whatsAppService).sendMessage(eq("+5511900000000"), eq(
                 "Olá João! ⏰ Lembrete: sua consulta com Dra. Ana é amanhã às 09:30."));
@@ -122,10 +124,24 @@ class AppointmentReminderSchedulerTest {
         User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
         tomorrowsAppointmentsAre(appointmentFor(patient, 9));
         when(appointmentRepository.claimReminder(anyString(), any())).thenReturn(false);
+        when(appointmentRepository.claimWhatsappReminder(anyString(), any())).thenReturn(false);
 
         scheduler.sendDailyReminders();
 
         verify(emailPort, never()).sendAppointmentReminder(anyString(), anyString(), anyString(), anyString(), anyString());
+        verify(whatsAppService, never()).sendMessage(anyString(), anyString());
+    }
+
+    @Test
+    void emailRetryDoesNotSendWhatsAppAgainWhenItWasAlreadySent() {
+        // An earlier pass had no e-mail provider: WhatsApp went out and its claim stayed. This pass delivers the e-mail.
+        User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
+        tomorrowsAppointmentsAre(appointmentFor(patient, 9));
+        when(appointmentRepository.claimWhatsappReminder(anyString(), any())).thenReturn(false);
+
+        scheduler.sendDailyReminders();
+
+        verify(emailPort).sendAppointmentReminder(anyString(), anyString(), anyString(), anyString(), anyString());
         verify(whatsAppService, never()).sendMessage(anyString(), anyString());
     }
 
@@ -180,7 +196,7 @@ class AppointmentReminderSchedulerTest {
     }
 
     @Test
-    void doesNotSendEmailWhenNoProviderIsConfigured_andGivesTheClaimBack() {
+    void doesNotSendEmailWhenNoProviderIsConfigured_andGivesTheClaimBack_butStillSendsWhatsApp() {
         User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
         when(emailPort.isDeliveryEnabled()).thenReturn(false);
         tomorrowsAppointmentsAre(appointmentFor(patient, 9));
@@ -189,7 +205,7 @@ class AppointmentReminderSchedulerTest {
 
         verify(emailPort, never()).sendAppointmentReminder(anyString(), anyString(), anyString(), anyString(), anyString());
         verify(appointmentRepository).releaseReminder("a-9");
-        verify(whatsAppService, never()).sendMessage(anyString(), anyString());
+        verify(whatsAppService).sendMessage(eq("+5511900000000"), anyString());
     }
 
     @Test
