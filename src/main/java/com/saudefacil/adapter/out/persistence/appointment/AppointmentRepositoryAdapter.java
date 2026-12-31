@@ -2,6 +2,7 @@ package com.saudefacil.adapter.out.persistence.appointment;
 
 import com.saudefacil.domain.PatientSummary;
 import com.saudefacil.domain.entity.Appointment;
+import com.saudefacil.domain.enums.AppointmentPaymentStatus;
 import com.saudefacil.domain.enums.AppointmentSource;
 import com.saudefacil.domain.enums.AppointmentStatus;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
@@ -99,6 +100,12 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
             String professionalId, List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end) {
         return appointmentRepository.findByProfessionalIdAndStatusInAndScheduledAtBetweenAndArchivedAtIsNullOrderByCheckedInAt(
                 professionalId, statuses, start, end);
+    }
+
+    @Override
+    public List<Appointment> findUnpaidOnlineAppointmentsDue(LocalDateTime createdBefore, LocalDateTime startedBefore) {
+        return appointmentRepository.findOnlinePaymentOpenDue(
+                AppointmentStatus.PENDING, AppointmentPaymentStatus.PENDING_PAYMENT, createdBefore, startedBefore);
     }
 
     @Override
