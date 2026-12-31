@@ -7,11 +7,13 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static com.saudefacil.application.service.ai.AiConstants.MODEL_HAIKU;
@@ -43,12 +45,13 @@ public class AnamnesisExtractionService implements AnamnesisExtractionUseCase {
             String requestBody = requestBuilder.build(MODEL_HAIKU, SYSTEM_PROMPT, payload, 512, false);
             String text = anthropicClient.send(requestBody);
 
-            return objectMapper.readValue(text, new TypeReference<Map<String, String>>() {});
+            Map<String, String> extracted = objectMapper.readValue(text, new TypeReference<Map<String, String>>() {});
+            return Objects.requireNonNull(extracted, "resposta sem campos");
         } catch (ServiceUnavailableException e) {
             throw e;
         } catch (Exception e) {
             log.error("[AnamnesisExtractionService] Error extracting anamnesis: {}", e.getMessage(), e);
-            return Collections.emptyMap();
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Falha ao extrair anamnese");
         }
     }
 }
