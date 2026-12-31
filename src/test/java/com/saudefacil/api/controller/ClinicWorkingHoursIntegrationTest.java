@@ -60,7 +60,7 @@ class ClinicWorkingHoursIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         ownerToken = registerProfessionalAndGetToken(
-                "Dr. Dono", "dono.clinic@example.com", "senha123", "22233344455", "CRM-SP-55001");
+                "Dr. Dono", "dono.clinic@example.com", "senha123", "31000000800", "CRM-SP-55001");
 
         otherToken = registerProfessionalAndGetToken(
                 "Dr. Outro", "outro.clinic@example.com", "outro123", "55566677799", "CRM-SP-55002");

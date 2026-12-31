@@ -4,6 +4,7 @@ import com.saudefacil.api.dto.user.CreateUserDTO;
 import com.saudefacil.api.dto.user.UserResponseDTO;
 import com.saudefacil.application.port.in.referral.GetOrCreateReferralCodeUseCase;
 import com.saudefacil.application.port.in.wallet.CreateWalletUseCase;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.DuplicateResourceException;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.User;
@@ -65,7 +66,7 @@ class RegisterUserServiceTest {
                 .name("João Silva")
                 .email("joao@example.com")
                 .password("password123")
-                .cpf("12345678901")
+                .cpf("31000000567")
                 .phone("11999999999")
                 .birthDate(LocalDate.of(1990, 5, 15))
                 .gender(Gender.MALE)
@@ -77,7 +78,7 @@ class RegisterUserServiceTest {
                 .name("João Silva")
                 .email("joao@example.com")
                 .password("hashed_password")
-                .cpf("12345678901")
+                .cpf("31000000567")
                 .phone("11999999999")
                 .birthDate(LocalDate.of(1990, 5, 15))
                 .gender(Gender.MALE)
@@ -101,7 +102,7 @@ class RegisterUserServiceTest {
                 .email("joao@example.com")
                 .role(UserRole.PATIENT)
                 .phone("11999999999")
-                .cpf("12345678901")
+                .cpf("31000000567")
                 .birthDate(LocalDate.of(1990, 5, 15))
                 .gender(Gender.MALE)
                 .imageUrl("https://example.com/avatar.jpg")
@@ -158,6 +159,19 @@ class RegisterUserServiceTest {
         verify(userRepository, never()).save(any(User.class));
         verify(patientProfileRepository, never()).save(any(PatientProfile.class));
         verify(createWalletUseCase, never()).execute(any());
+    }
+
+    @Test
+    void execute_invalidCpfCheckDigits_throwsBadRequestBeforeLookups() {
+        validDto.setCpf("12345678900");
+
+        assertThatThrownBy(() -> service.execute(validDto))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("CPF inválido");
+
+        verify(userRepository, never()).existsByEmail(any());
+        verify(userRepository, never()).existsByCpf(any());
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
@@ -301,7 +315,7 @@ class RegisterUserServiceTest {
                 .name("João Silva")
                 .email("joao@example.com")
                 .phone("11999999999")
-                .cpf("12345678901")
+                .cpf("31000000567")
                 .birthDate(LocalDate.of(1990, 5, 15))
                 .gender(Gender.MALE)
                 .imageUrl("https://example.com/avatar.jpg")
@@ -317,7 +331,7 @@ class RegisterUserServiceTest {
         assertThat(capturedUser.getName()).isEqualTo("João Silva");
         assertThat(capturedUser.getEmail()).isEqualTo("joao@example.com");
         assertThat(capturedUser.getPhone()).isEqualTo("11999999999");
-        assertThat(capturedUser.getCpf()).isEqualTo("12345678901");
+        assertThat(capturedUser.getCpf()).isEqualTo("31000000567");
         assertThat(capturedUser.getBirthDate()).isEqualTo(LocalDate.of(1990, 5, 15));
         assertThat(capturedUser.getGender()).isEqualTo(Gender.MALE);
         assertThat(capturedUser.getImageUrl()).isEqualTo("https://example.com/avatar.jpg");

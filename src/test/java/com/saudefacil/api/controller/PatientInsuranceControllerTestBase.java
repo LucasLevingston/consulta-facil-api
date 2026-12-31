@@ -52,7 +52,7 @@ abstract class PatientInsuranceControllerTestBase {
         // Register a patient user
         String patientUserId = registerUser(
                 "Patient Ins", "patient-ins@example.com", "patins001",
-                "22233344455", "11999993333");
+                "31000000800", "11999993333");
         // Patients are created with PATIENT role by default; ensure patient profile exists
         ensurePatientProfile(patientUserId);
         patientToken = loginAndGetToken("patient-ins@example.com", "patins001");

@@ -50,7 +50,7 @@ class ReceptionistControllerIntegrationTest {
     void setUp() throws Exception {
         CreateUserDTO ownerDTO = CreateUserDTO.builder()
                 .name("Clinic Owner Recep").email("recep.owner.unique@test.com")
-                .password("owner1234").cpf("63312300000")
+                .password("owner1234").cpf("31000001610")
                 .phone("11900000060").birthDate(LocalDate.of(1980, 1, 1)).gender(Gender.MALE).build();
 
         String regResp = mockMvc.perform(post("/auth/register")
@@ -89,7 +89,7 @@ class ReceptionistControllerIntegrationTest {
 
         CreateUserDTO receptionistDTO = CreateUserDTO.builder()
                 .name("Receptionist User").email("recep.user.unique@test.com")
-                .password("recep1234").cpf("63312300001")
+                .password("recep1234").cpf("31000001709")
                 .phone("11900000062").birthDate(LocalDate.of(1995, 5, 10)).gender(Gender.FEMALE).build();
 
         mockMvc.perform(post("/auth/register")
@@ -186,7 +186,7 @@ class ReceptionistControllerIntegrationTest {
 
         CreateUserDTO otherDTO = CreateUserDTO.builder()
                 .name("Other Owner").email("recep.otherowner.unique@test.com")
-                .password("other1234").cpf("63312300010")
+                .password("other1234").cpf("31000001962")
                 .phone("11900000070").birthDate(LocalDate.of(1980, 1, 1)).gender(Gender.MALE).build();
         mockMvc.perform(post("/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -197,7 +197,7 @@ class ReceptionistControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(CreateUserDTO.builder()
                         .name("Other Owner2").email("recep.otherowner2.unique@test.com")
-                        .password("other1234").cpf("63312300011")
+                        .password("other1234").cpf("31000002004")
                         .phone("11900000071").birthDate(LocalDate.of(1980, 1, 1)).gender(Gender.MALE).build())))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString()).get("id").asText();
@@ -216,7 +216,7 @@ class ReceptionistControllerIntegrationTest {
     void inviteReceptionist_nonOwnerShouldReturn400() throws Exception {
         CreateUserDTO otherDTO = CreateUserDTO.builder()
                 .name("Other Prof").email("recep.other.unique@test.com")
-                .password("other1234").cpf("63312300002")
+                .password("other1234").cpf("31000001881")
                 .phone("11900000063").birthDate(LocalDate.of(1985, 3, 20)).gender(Gender.MALE).build();
 
         String otherResp = mockMvc.perform(post("/auth/register")

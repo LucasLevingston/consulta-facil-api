@@ -6,7 +6,9 @@ import com.saudefacil.api.dto.user.UserResponseDTO;
 import com.saudefacil.application.port.in.wallet.CreateWalletUseCase;
 import com.saudefacil.application.port.in.referral.GetOrCreateReferralCodeUseCase;
 import com.saudefacil.application.port.in.user.RegisterUserUseCase;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.DuplicateResourceException;
+import com.saudefacil.core.util.CpfValidator;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.UserRole;
@@ -33,6 +35,10 @@ public class RegisterUserService implements RegisterUserUseCase {
     @Override
     @Transactional
     public UserResponseDTO execute(CreateUserDTO dto) {
+        // Checked before any lookup, so an invalid CPF never reaches the repositories.
+        if (dto.getCpf() != null && !CpfValidator.isValid(dto.getCpf())) {
+            throw new BadRequestException("CPF inválido");
+        }
         String email = EmailNormalizer.normalize(dto.getEmail());
         if (userRepository.existsByEmail(email)
                 || (!email.equals(dto.getEmail()) && userRepository.existsByEmail(dto.getEmail()))) {

@@ -54,7 +54,7 @@ abstract class ProfessionalInsuranceControllerTestBase {
         // Register professional user
         String professionalUserId = registerUser(
                 "Prof Insurance", "prof-insurance@example.com", "profpass1",
-                "11122233344", "11999991111");
+                "31000000303", "11999991111");
         promoteTo(professionalUserId, UserRole.PROFESSIONAL);
         createProfessionalProfile(professionalUserId);
         professionalToken = loginAndGetToken("prof-insurance@example.com", "profpass1");
@@ -62,7 +62,7 @@ abstract class ProfessionalInsuranceControllerTestBase {
         // Register patient user (no professional profile)
         String patientUserId = registerUser(
                 "Pat Insurance", "pat-insurance@example.com", "patpass1",
-                "55566677788", "11999992222");
+                "31000001539", "11999992222");
         patientToken = loginAndGetToken("pat-insurance@example.com", "patpass1");
 
         // Seed an active insurance plan

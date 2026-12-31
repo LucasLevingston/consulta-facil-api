@@ -41,7 +41,7 @@ class AuthControllerAdditionalIntegrationTest {
                 .name("Auth Extra User")
                 .email("auth-extra@example.com")
                 .password("extrapass1")
-                .cpf("55566677788")
+                .cpf("31000001539")
                 .phone("11999880000")
                 .birthDate(LocalDate.of(1991, 7, 20))
                 .gender(Gender.FEMALE)

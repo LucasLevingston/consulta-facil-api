@@ -51,7 +51,7 @@ abstract class NotificationControllerTestBase {
         String ownerResp = mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(CreateUserDTO.builder()
                         .name("Clinic Owner").email("notif.owner@test.com").password("password1")
-                        .cpf("11122233344").phone("11900000001")
+                        .cpf("31000000303").phone("11900000001")
                         .birthDate(LocalDate.of(1980, 1, 1)).gender(Gender.MALE).build())))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         ownerUserId = objectMapper.readTree(ownerResp).get("id").asText();
@@ -60,7 +60,7 @@ abstract class NotificationControllerTestBase {
         String profResp = mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(CreateUserDTO.builder()
                         .name("Dr. Invited").email("notif.doctor@test.com").password("password1")
-                        .cpf("55566677788").phone("11900000002")
+                        .cpf("31000001539").phone("11900000002")
                         .birthDate(LocalDate.of(1975, 6, 15)).gender(Gender.FEMALE).build())))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         professionalUserId = objectMapper.readTree(profResp).get("id").asText();
