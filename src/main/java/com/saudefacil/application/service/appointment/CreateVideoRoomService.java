@@ -2,6 +2,7 @@ package com.saudefacil.application.service.appointment;
 
 import com.saudefacil.api.dto.appointment.VideoRoomResponseDTO;
 import com.saudefacil.application.port.in.appointment.CreateVideoRoomUseCase;
+import com.saudefacil.core.exception.VideoRoomUnavailableException;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.port.out.VideoCallPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
@@ -49,7 +50,7 @@ public class CreateVideoRoomService implements CreateVideoRoomUseCase {
 
         if (roomResult.roomUrl().isEmpty()) {
             log.warn("[VideoRoom] Failed to create room for appointment {}", appointmentId);
-            return new VideoRoomResponseDTO("", "", "");
+            throw new VideoRoomUnavailableException();
         }
 
         // Extract room name from URL (last segment after last /)
@@ -57,6 +58,10 @@ public class CreateVideoRoomService implements CreateVideoRoomUseCase {
 
         // Create token
         VideoCallPort.VideoCallResult tokenResult = videoCallPort.createToken(roomName, userId, expiryEpochSeconds);
+        if (tokenResult.token().isEmpty()) {
+            log.warn("[VideoRoom] Failed to create token for appointment {}", appointmentId);
+            throw new VideoRoomUnavailableException();
+        }
 
         log.info("[VideoRoom] Created video room and token for appointment {}", appointmentId);
         return new VideoRoomResponseDTO(roomResult.roomUrl(), tokenResult.token(), roomResult.expiresAt());

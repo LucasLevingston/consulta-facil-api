@@ -2,6 +2,7 @@ package com.saudefacil.application.service.appointment;
 
 import com.saudefacil.api.dto.appointment.VideoRoomResponseDTO;
 import com.saudefacil.application.port.in.appointment.GetVideoRoomTokenUseCase;
+import com.saudefacil.core.exception.VideoRoomUnavailableException;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.port.out.VideoCallPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
@@ -47,12 +48,17 @@ public class GetVideoRoomTokenService implements GetVideoRoomTokenUseCase {
         // Same room for both participants: createRoom is idempotent and gives back its URL.
         String roomUrl = videoCallPort.createRoom(appointmentId, expiryEpochSeconds).roomUrl();
         if (roomUrl.isEmpty()) {
-            return new VideoRoomResponseDTO("", "", "");
+            log.warn("[VideoRoom] Room unavailable for appointment {}", appointmentId);
+            throw new VideoRoomUnavailableException();
         }
         String roomName = appointmentId;
 
         // Create token
         VideoCallPort.VideoCallResult tokenResult = videoCallPort.createToken(roomName, userId, expiryEpochSeconds);
+        if (tokenResult.token().isEmpty()) {
+            log.warn("[VideoRoom] Token unavailable for appointment {}", appointmentId);
+            throw new VideoRoomUnavailableException();
+        }
 
         log.info("[VideoRoom] Retrieved video room token for appointment {}", appointmentId);
         return new VideoRoomResponseDTO(roomUrl, tokenResult.token(), tokenResult.expiresAt());

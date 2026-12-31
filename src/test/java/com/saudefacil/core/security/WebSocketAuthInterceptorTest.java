@@ -18,6 +18,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
@@ -65,6 +68,7 @@ class WebSocketAuthInterceptorTest {
         if (bearerToken != null) {
             accessor.addNativeHeader("Authorization", bearerToken);
         }
+        accessor.setSessionAttributes(new HashMap<>());
         accessor.setLeaveMutable(true);
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
     }
@@ -76,9 +80,18 @@ class WebSocketAuthInterceptorTest {
         }
         if (authenticated) {
             accessor.setUser(authenticatedSession());
+            accessor.setSessionAttributes(sessionWithToken(VALID_TOKEN));
+            when(jwtTokenProvider.validateToken(VALID_TOKEN)).thenReturn(true);
+            when(jwtBlacklistPort.isBlacklisted(VALID_TOKEN)).thenReturn(false);
         }
         accessor.setLeaveMutable(true);
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+    }
+
+    private static Map<String, Object> sessionWithToken(String token) {
+        Map<String, Object> session = new HashMap<>();
+        session.put(WebSocketConstants.SESSION_TOKEN_ATTRIBUTE, token);
+        return session;
     }
 
     private void stubValidToken() {
