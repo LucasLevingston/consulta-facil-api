@@ -1,6 +1,7 @@
 package com.saudefacil.application.service.professional.profile;
 
 import com.saudefacil.api.dto.professional.ProfessionalResponseDTO;
+import com.saudefacil.core.util.PublicCoordinates;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -26,9 +27,9 @@ public class ProfessionalProfileSummaryMapper {
                 .status(profile.getStatus())
                 .city(profile.getCity())
                 .state(profile.getState())
-                .address(profile.getAddress())
-                .latitude(profile.getLatitude())
-                .longitude(profile.getLongitude())
+                .address(null)
+                .latitude(PublicCoordinates.round(profile.getLatitude()))
+                .longitude(PublicCoordinates.round(profile.getLongitude()))
                 .clinicId(null)
                 .clinicName(null)
                 .consultationPrice(profile.getConsultationPrice())
@@ -41,7 +42,7 @@ public class ProfessionalProfileSummaryMapper {
                 .bio(profile.getBio())
                 .councilType(profile.getCouncilType() != null ? profile.getCouncilType().name() : null)
                 .councilState(profile.getCouncilState())
-                // Public listing (permitAll): street-level fields are withheld, as in ProfessionalPublicResponseMapper.
+                // Public listing (permitAll): street address withheld and coordinates rounded, as in ProfessionalPublicResponseMapper.
                 .zipCode(null)
                 .neighborhood(profile.getNeighborhood())
                 .streetNumber(null)

@@ -17,6 +17,9 @@ class ProfessionalPublicAddressTest {
     private static final String ZIP = "58700000";
     private static final String NUMBER = "123";
     private static final String COMPLEMENT = "Apto 45";
+    private static final String STREET = "Rua Exemplo das Flores";
+    private static final double EXACT_LAT = -7.01234;
+    private static final double EXACT_LNG = -37.27891;
 
     private final ProfessionalProfileMapper mapper = new ProfessionalProfileMapper(
             new ProfessionalRatingCalculator(), new ProfessionalConsultationCountCalculator());
@@ -32,7 +35,8 @@ class ProfessionalPublicAddressTest {
                 .id("prof-7").user(user)
                 .specialty(Specialty.CARDIOLOGIA).licenseNumber("CRM-77777")
                 .status(ProfessionalProfileStatus.ACTIVE)
-                .city("Patos").state("PB")
+                .city("Patos").state("PB").neighborhood("Centro")
+                .address(STREET).latitude(EXACT_LAT).longitude(EXACT_LNG)
                 .zipCode(ZIP).streetNumber(NUMBER).complement(COMPLEMENT)
                 .build();
     }
@@ -67,6 +71,43 @@ class ProfessionalPublicAddressTest {
         assertThat(dto.getCity()).isEqualTo("Patos");
         String body = json.writeValueAsString(dto);
         assertThat(body).doesNotContain(ZIP).doesNotContain(COMPLEMENT);
+    }
+
+    @Test
+    void publicDto_withholdsStreetAddress_keepsNeighborhoodCityAndState() throws Exception {
+        ProfessionalResponseDTO dto = publicMapper.toPublicResponseDTO(profile());
+
+        assertThat(dto.getAddress()).isNull();
+        assertThat(dto.getNeighborhood()).isEqualTo("Centro");
+        assertThat(dto.getCity()).isEqualTo("Patos");
+        assertThat(json.writeValueAsString(dto)).doesNotContain(STREET);
+    }
+
+    @Test
+    void publicDto_roundsCoordinatesToTwoDecimals() {
+        ProfessionalResponseDTO dto = publicMapper.toPublicResponseDTO(profile());
+
+        assertThat(dto.getLatitude()).isEqualTo(-7.01);
+        assertThat(dto.getLongitude()).isEqualTo(-37.28);
+    }
+
+    @Test
+    void listSummary_withholdsStreetAddress_andRoundsCoordinates() throws Exception {
+        ProfessionalResponseDTO dto = summaryMapper.toListSummaryDTO(profile());
+
+        assertThat(dto.getAddress()).isNull();
+        assertThat(dto.getLatitude()).isEqualTo(-7.01);
+        assertThat(dto.getLongitude()).isEqualTo(-37.28);
+        assertThat(json.writeValueAsString(dto)).doesNotContain(STREET).doesNotContain(String.valueOf(EXACT_LAT));
+    }
+
+    @Test
+    void ownerDto_keepsStreetAddressAndExactCoordinates() {
+        ProfessionalResponseDTO dto = mapper.toResponseDTO(profile());
+
+        assertThat(dto.getAddress()).isEqualTo(STREET);
+        assertThat(dto.getLatitude()).isEqualTo(EXACT_LAT);
+        assertThat(dto.getLongitude()).isEqualTo(EXACT_LNG);
     }
 
     @Test
