@@ -85,7 +85,7 @@ class GoogleOAuthAdapterTest {
 
             assertThatThrownBy(() -> adapter.verifyIdToken("wrong-client-token"))
                     .isInstanceOf(UnauthorizedException.class)
-                    .hasMessageContaining("does not belong to this application");
+                    .hasMessageContaining("não pertence a esta aplicação");
         }
     }
 
@@ -106,14 +106,14 @@ class GoogleOAuthAdapterTest {
         googleProps.setClientId("");
         assertRejected("""
                 {"sub":"123","email":"user@gmail.com","email_verified":true,"aud":"any-client"}
-                """, "does not belong to this application");
+                """, "não pertence a esta aplicação");
     }
 
     @Test
     void verifyIdToken_unverifiedEmail_isRejected() {
         assertRejected("""
                 {"sub":"123","email":"user@gmail.com","email_verified":false,"aud":"app-client"}
-                """, "not verified");
+                """, "não foi verificado");
     }
 
     private void assertRejected(String json, String message) {
