@@ -43,6 +43,8 @@ public class AppointmentResponseDTO {
     private String ratingComment;
     private String serviceId;
     private String serviceName;
+    /** Null unless the appointment is in person and not canceled, and the caller is a participant. */
+    private ProfessionalAddressDTO professionalAddress;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

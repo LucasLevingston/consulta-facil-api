@@ -17,6 +17,7 @@ public class GetAppointmentByIdService implements GetAppointmentByIdUseCase {
     private final AppointmentRepositoryPort appointmentRepository;
     private final OwnershipValidator ownershipValidator;
     private final AppointmentMapper mapper;
+    private final AppointmentProfessionalAddressMapper addressMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -24,6 +25,10 @@ public class GetAppointmentByIdService implements GetAppointmentByIdUseCase {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", appointmentId));
         ownershipValidator.verifyAppointmentAccess(appointment, authenticatedUserId);
-        return mapper.toResponseDTO(appointment);
+        AppointmentResponseDTO response = mapper.toResponseDTO(appointment);
+        if (ownershipValidator.canViewProfessionalAddress(appointment, authenticatedUserId)) {
+            response.setProfessionalAddress(addressMapper.toDTO(appointment.getProfessional()));
+        }
+        return response;
     }
 }

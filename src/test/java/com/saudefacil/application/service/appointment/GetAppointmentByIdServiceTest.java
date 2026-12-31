@@ -1,6 +1,7 @@
 package com.saudefacil.application.service.appointment;
 
 import com.saudefacil.api.dto.appointment.AppointmentResponseDTO;
+import com.saudefacil.api.dto.appointment.ProfessionalAddressDTO;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.core.security.OwnershipValidator;
 import com.saudefacil.domain.entity.*;
@@ -26,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,13 +44,16 @@ class GetAppointmentByIdServiceTest {
     @Mock
     AppointmentMapper mapper;
 
+    @Mock
+    AppointmentProfessionalAddressMapper addressMapper;
+
     GetAppointmentByIdService service;
     Appointment appointment;
 
     @BeforeEach
     void setUp() {
         appointment = createMockAppointment("appt-1");
-        service = new GetAppointmentByIdService(appointmentRepository, ownershipValidator, mapper);
+        service = new GetAppointmentByIdService(appointmentRepository, ownershipValidator, mapper, addressMapper);
         doNothing().when(ownershipValidator).verifyAppointmentAccess(any(), anyString());
     }
 
@@ -144,6 +149,37 @@ class GetAppointmentByIdServiceTest {
 
         // Then
         verify(ownershipValidator).verifyAppointmentAccess(appointment, userId);
+    }
+
+    @Test
+    void execute_addressAllowed_includesProfessionalAddress() {
+        String userId = "u-1";
+        AppointmentResponseDTO dto = AppointmentResponseDTO.builder().id("appt-1").build();
+        ProfessionalAddressDTO address = ProfessionalAddressDTO.builder().address("Rua Exemplo").build();
+
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        when(mapper.toResponseDTO(appointment)).thenReturn(dto);
+        when(ownershipValidator.canViewProfessionalAddress(appointment, userId)).thenReturn(true);
+        when(addressMapper.toDTO(appointment.getProfessional())).thenReturn(address);
+
+        AppointmentResponseDTO result = service.execute("appt-1", userId);
+
+        assertThat(result.getProfessionalAddress()).isEqualTo(address);
+    }
+
+    @Test
+    void execute_addressNotAllowed_omitsProfessionalAddress() {
+        String userId = "u-1";
+        AppointmentResponseDTO dto = AppointmentResponseDTO.builder().id("appt-1").build();
+
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        when(mapper.toResponseDTO(appointment)).thenReturn(dto);
+        when(ownershipValidator.canViewProfessionalAddress(appointment, userId)).thenReturn(false);
+
+        AppointmentResponseDTO result = service.execute("appt-1", userId);
+
+        assertThat(result.getProfessionalAddress()).isNull();
+        verify(addressMapper, never()).toDTO(any());
     }
 
     private Appointment createMockAppointment(String id) {
