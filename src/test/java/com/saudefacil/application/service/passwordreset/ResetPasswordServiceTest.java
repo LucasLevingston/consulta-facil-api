@@ -137,6 +137,18 @@ class ResetPasswordServiceTest {
     }
 
     @Test
+    void reset_validToken_shouldRefuseAccessTokensIssuedBeforeTheReset() {
+        when(tokenRepository.findByToken("valid-raw-token")).thenReturn(Optional.of(validToken));
+
+        service.execute("valid-raw-token", "newPassword");
+
+        assertThat(user.getTokensValidAfter()).isNotNull();
+        assertThat(user.revokesTokenIssuedAt(java.util.Date.from(
+                user.getTokensValidAfter().minusMinutes(1).atZone(java.time.ZoneId.systemDefault()).toInstant())))
+                .isTrue();
+    }
+
+    @Test
     void execute_isTransactionalOnPublicEntryPoint() throws NoSuchMethodException {
         assertThat(ResetPasswordService.class.getMethod("execute", String.class, String.class)
                 .isAnnotationPresent(Transactional.class)).isTrue();

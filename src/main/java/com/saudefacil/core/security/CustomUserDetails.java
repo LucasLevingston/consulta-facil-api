@@ -7,6 +7,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Date;
 
 public class CustomUserDetails implements UserDetails {
 
@@ -18,6 +19,11 @@ public class CustomUserDetails implements UserDetails {
 
     public String getUserId() {
         return user.getId();
+    }
+
+    /** True when a password reset happened after the token was issued, so the token must be refused. */
+    public boolean revokesTokenIssuedAt(Date issuedAt) {
+        return user.revokesTokenIssuedAt(issuedAt);
     }
 
     @Override

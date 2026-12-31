@@ -53,6 +53,9 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         }
         String userId = jwtTokenProvider.getUserIdFromToken(token);
         CustomUserDetails userDetails = userDetailsService.loadUserById(userId);
+        if (userDetails.revokesTokenIssuedAt(jwtTokenProvider.getIssuedAt(token))) {
+            throw new AccessDeniedException("WebSocket CONNECT requires a valid JWT");
+        }
         accessor.setUser(new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities()));
         log.debug("WebSocket autenticado: {}", userId);
     }

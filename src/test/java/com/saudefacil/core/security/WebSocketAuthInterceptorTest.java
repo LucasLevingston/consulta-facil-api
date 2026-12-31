@@ -91,6 +91,22 @@ class WebSocketAuthInterceptorTest {
     // ── CONNECT ───────────────────────────────────────────────────────────
 
     @Test
+    void connect_tokenIssuedBeforePasswordReset_isRefused() {
+        when(jwtTokenProvider.validateToken(VALID_TOKEN)).thenReturn(true);
+        when(jwtBlacklistPort.isBlacklisted(VALID_TOKEN)).thenReturn(false);
+        when(jwtTokenProvider.getUserIdFromToken(VALID_TOKEN)).thenReturn(USER_ID);
+        User revoked = User.builder().id(USER_ID).email("test@email.com").name("Test User")
+                .password("hashed").role(UserRole.PATIENT)
+                .tokensValidAfter(java.time.LocalDateTime.now()).build();
+        when(userDetailsService.loadUserById(USER_ID)).thenReturn(new CustomUserDetails(revoked));
+        when(jwtTokenProvider.getIssuedAt(VALID_TOKEN))
+                .thenReturn(java.util.Date.from(java.time.Instant.now().minusSeconds(3600)));
+
+        assertThatThrownBy(() -> interceptor.preSend(connectMessageWithToken("Bearer " + VALID_TOKEN), channel))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void connect_validToken_setsAuthenticatedUser() {
         stubValidToken();
 

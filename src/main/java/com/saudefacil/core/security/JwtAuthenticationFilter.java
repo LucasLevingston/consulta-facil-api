@@ -38,6 +38,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 String userId = tokenProvider.getUserIdFromToken(jwt);
                 CustomUserDetails userDetails = userDetailsService.loadUserById(userId);
+                if (userDetails.revokesTokenIssuedAt(tokenProvider.getIssuedAt(jwt))) {
+                    log.debug("Rejected JWT issued before a password reset");
+                    filterChain.doFilter(request, response);
+                    return;
+                }
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());

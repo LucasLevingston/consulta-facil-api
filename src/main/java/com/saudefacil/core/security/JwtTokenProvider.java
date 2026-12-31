@@ -86,6 +86,22 @@ public class JwtTokenProvider {
         return jwtExpirationMs;
     }
 
+    /** Issue time of a token that passed validation; null when it cannot be read. */
+    public Date getIssuedAt(String token) {
+        try {
+            SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+            return Jwts.parser()
+                    .verifyWith(key)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload()
+                    .getIssuedAt();
+        } catch (Exception ex) {
+            log.warn("Could not read issue time from token: {}", ex.getMessage());
+            return null;
+        }
+    }
+
     public Optional<Date> getExpiration(String token) {
         try {
             SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
