@@ -39,7 +39,7 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 abstract class WalkInAppointmentServiceTestBase {
 
-    protected static final String PATIENT_CPF = "12345678901";
+    protected static final String PATIENT_CPF = "52998224725";
     protected static final LocalDate PATIENT_BIRTH_DATE = LocalDate.of(1990, 5, 20);
 
     @Mock protected AppointmentRepositoryPort appointmentRepository;

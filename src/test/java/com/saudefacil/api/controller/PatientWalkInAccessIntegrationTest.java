@@ -38,7 +38,7 @@ class PatientWalkInAccessIntegrationTest extends PatientProfileControllerTestBas
 
         CreateWalkInAppointmentDTO dto = new CreateWalkInAppointmentDTO();
         dto.setPatientId(patientProfileId);
-        dto.setPatientCpf("12345678901");
+        dto.setPatientCpf("52998224725");
         dto.setPatientBirthDate(LocalDate.of(1990, 1, 1));
         dto.setProfessionalId(professionalProfileId);
         dto.setPerformedAt(LocalDateTime.now().minusHours(2));

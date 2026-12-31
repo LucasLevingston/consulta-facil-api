@@ -20,7 +20,7 @@ class WalkInAppointmentServiceValidationTest extends WalkInAppointmentServiceTes
         when(userRepository.findById("adm-1")).thenReturn(Optional.of(admin));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
 
-        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "123.456.789-01");
+        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "529.982.247-25");
         dto.setPerformedAt(LocalDateTime.now().plusHours(1));
 
         assertThatThrownBy(() -> service.create("adm-1", dto))
@@ -47,7 +47,7 @@ class WalkInAppointmentServiceValidationTest extends WalkInAppointmentServiceTes
         when(userRepository.findById("adm-1")).thenReturn(Optional.of(admin));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
 
-        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "123.456.789-01");
+        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "529.982.247-25");
         dto.setPaymentAmount(null);
         dto.setPaymentStatus(AppointmentPaymentStatus.PAID);
 

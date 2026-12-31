@@ -108,7 +108,7 @@ abstract class WalkInAppointmentServiceScenarioBase {
                 .id("patient-1")
                 .email("patient@email.com")
                 .name("João da Silva")
-                .cpf("12345678901")
+                .cpf("52998224725")
                 .birthDate(LocalDate.of(1990, 5, 20))
                 .phone("11999999999")
                 .password("x")
@@ -122,7 +122,7 @@ abstract class WalkInAppointmentServiceScenarioBase {
     protected CreateWalkInAppointmentDTO validRequestWithPatientId() {
         CreateWalkInAppointmentDTO dto = new CreateWalkInAppointmentDTO();
         dto.setPatientId("patient-profile-1");
-        dto.setPatientCpf("12345678901");
+        dto.setPatientCpf("52998224725");
         dto.setPatientBirthDate(LocalDate.of(1990, 5, 20));
         dto.setProfessionalId("prof-profile-1");
         dto.setPerformedAt(LocalDateTime.now().minusHours(1));

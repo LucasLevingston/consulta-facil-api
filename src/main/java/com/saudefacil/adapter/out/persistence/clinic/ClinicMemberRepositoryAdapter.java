@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
@@ -38,6 +39,11 @@ public class ClinicMemberRepositoryAdapter implements ClinicMemberRepositoryPort
     @Override
     public boolean isMemberOfClinicOwnedBy(String professionalProfileId, String ownerUserId) {
         return clinicMemberRepository.countMembershipsInClinicsOwnedBy(professionalProfileId, ownerUserId) > 0;
+    }
+
+    @Override
+    public Optional<ClinicMember> findById(ClinicMemberId id) {
+        return clinicMemberRepository.findById(id);
     }
 
     @Override

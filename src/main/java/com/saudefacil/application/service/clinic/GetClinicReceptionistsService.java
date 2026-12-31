@@ -29,7 +29,9 @@ public class GetClinicReceptionistsService implements GetClinicReceptionistsUseC
             throw new BadRequestException("Only clinic owner can view receptionists");
         }
 
+        // Soft-deleted accounts stay registered (rows are kept) but are not listed.
         return clinicReceptionistRepository.findByClinicId(clinicId).stream()
+                .filter(r -> r.getUser().getDeletedAt() == null)
                 .map(r -> ReceptionistResponseDTO.builder()
                         .id(r.getId())
                         .userId(r.getUser().getId())

@@ -26,9 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** A walk-in reaches an account the person created only after the identity document is confirmed. */
 class WalkInIdentityConfirmationIntegrationTest extends PatientProfileControllerTestBase {
 
-    private static final String CPF = "40000000001";
+    private static final String CPF = "40000000124";
     private static final String TYPED_NAME = "Nome Digitado";
-    private static final String BASE_CPF = "12345678901";
+    private static final String BASE_CPF = "52998224725";
     private static final String BIRTH_DATE = "1990-01-01";
 
     @Autowired private PatientProfileRepository patientProfileRepository;

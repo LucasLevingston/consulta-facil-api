@@ -3,7 +3,9 @@ package com.saudefacil.application.service.clinic;
 import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.Clinic;
+import com.saudefacil.domain.entity.ClinicMember;
 import com.saudefacil.domain.entity.ClinicMemberId;
+import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
@@ -21,6 +23,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -81,6 +84,8 @@ class RemoveClinicMemberServiceTest {
     @Test
     void execute_validRemoveRequest_removesClinicMemberSuccessfully() {
         when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicMemberRepository.findById(any(ClinicMemberId.class)))
+                .thenReturn(Optional.of(member("prof-1", "user-prof-1")));
 
         service.execute("clinic-1", "prof-1", "user-owner");
 
@@ -113,10 +118,46 @@ class RemoveClinicMemberServiceTest {
     @Test
     void execute_ownerRemovingOwnProfessional_removesSuccessfully() {
         when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicMemberRepository.findById(any(ClinicMemberId.class)))
+                .thenReturn(Optional.of(member("prof-2", "user-prof-2")));
 
         service.execute("clinic-1", "prof-2", "user-owner");
 
         verify(clinicRepository).findById("clinic-1");
         verify(clinicMemberRepository).deleteById(any(ClinicMemberId.class));
+    }
+
+    @Test
+    void execute_targetIsTheOwner_isForbiddenAndNothingIsDeleted() {
+        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicMemberRepository.findById(any(ClinicMemberId.class)))
+                .thenReturn(Optional.of(member("prof-owner", "user-owner")));
+
+        assertThatThrownBy(() -> service.execute("clinic-1", "prof-owner", "user-owner"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("owner cannot be removed");
+
+        verify(clinicMemberRepository, never()).deleteById(any(ClinicMemberId.class));
+    }
+
+    @Test
+    void execute_professionalIsNotAMember_throwsResourceNotFoundException() {
+        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicMemberRepository.findById(any(ClinicMemberId.class))).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.execute("clinic-1", "prof-stranger", "user-owner"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("ClinicMember");
+
+        verify(clinicMemberRepository, never()).deleteById(any(ClinicMemberId.class));
+    }
+
+    private ClinicMember member(String professionalProfileId, String userId) {
+        User user = User.builder().id(userId).name("Dr. Membro").email(userId + "@example.com")
+                .role(UserRole.PROFESSIONAL).build();
+        return ClinicMember.builder()
+                .id(new ClinicMemberId("clinic-1", professionalProfileId))
+                .professionalProfile(ProfessionalProfile.builder().id(professionalProfileId).user(user).build())
+                .build();
     }
 }

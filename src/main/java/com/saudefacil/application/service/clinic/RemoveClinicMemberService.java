@@ -3,6 +3,7 @@ package com.saudefacil.application.service.clinic;
 import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.Clinic;
+import com.saudefacil.domain.entity.ClinicMember;
 import com.saudefacil.domain.entity.ClinicMemberId;
 import com.saudefacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
 import com.saudefacil.domain.port.out.clinic.ClinicRepositoryPort;
@@ -33,6 +34,13 @@ public class RemoveClinicMemberService implements RemoveClinicMemberUseCase {
         }
 
         ClinicMemberId id = new ClinicMemberId(clinicId, professionalProfileId);
+        ClinicMember member = clinicMemberRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("ClinicMember", professionalProfileId));
+
+        if (member.getProfessionalProfile().getUser().getId().equals(clinic.getOwner().getId())) {
+            throw new BadRequestException("The clinic owner cannot be removed from the clinic");
+        }
+
         clinicMemberRepository.deleteById(id);
         em.flush();
         em.clear();

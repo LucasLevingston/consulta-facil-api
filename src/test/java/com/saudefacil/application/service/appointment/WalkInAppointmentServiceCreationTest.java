@@ -50,12 +50,12 @@ class WalkInAppointmentServiceCreationTest extends WalkInAppointmentServiceScena
         void patientResolution_existingPatientByCpf_usesExisting() {
             CreateWalkInAppointmentDTO dto = validRequestWithPatientNameAndCpf();
             // The account is linked only when CPF and birth date both match what is stored on it.
-            dto.setPatientCpf("12345678901");
+            dto.setPatientCpf("52998224725");
             dto.setPatientBirthDate(LocalDate.of(1990, 5, 20));
 
             when(userRepository.findById("admin-1")).thenReturn(Optional.of(adminUser));
             when(professionalProfileRepository.findById("prof-profile-1")).thenReturn(Optional.of(professionalProfile));
-            when(userRepository.findByCpf("12345678901")).thenReturn(Optional.of(existingPatient.getUser()));
+            when(userRepository.findByCpf("52998224725")).thenReturn(Optional.of(existingPatient.getUser()));
             when(patientProfileRepository.findByUserId("patient-1")).thenReturn(Optional.of(existingPatient));
             when(appointmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 

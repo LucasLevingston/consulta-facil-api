@@ -28,7 +28,7 @@ class WalkInAppointmentServiceLockTest extends WalkInAppointmentServiceTestBase 
         when(professionalProfileRepository.findByUserId("pro-1")).thenReturn(Optional.of(professional));
         when(patientProfileRepository.findById("patprof-1")).thenReturn(Optional.of(patient));
 
-        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "123.456.789-01");
+        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "529.982.247-25");
         service.create("pro-1", dto);
 
         InOrder order = inOrder(appointmentRepository, appointmentLimitGuard);

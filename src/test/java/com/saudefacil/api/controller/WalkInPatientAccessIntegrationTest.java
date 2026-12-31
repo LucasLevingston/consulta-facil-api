@@ -49,7 +49,7 @@ class WalkInPatientAccessIntegrationTest {
 
     @Test
     void walkInByCpf_doesNotGrantAccessToPatientData() throws Exception {
-        String patientUserId = register("walkin.patient@test.com", "30000000001");
+        String patientUserId = register("walkin.patient@test.com", "30000000116");
 
         String professionalUserId = register("walkin.doctor@test.com", "30000000002");
         User doctor = userRepository.findById(professionalUserId).orElseThrow();
@@ -69,7 +69,7 @@ class WalkInPatientAccessIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "professionalId", profile.getId(),
                                 "patientName", "Pessoa Teste",
-                                "patientCpf", "300.000.000-01",
+                                "patientCpf", "300.000.001-16",
                                 "patientBirthDate", "1990-01-01",
                                 "performedAt", LocalDateTime.now().minusDays(1).withNano(0).toString(),
                                 "paymentStatus", "FREE"))))

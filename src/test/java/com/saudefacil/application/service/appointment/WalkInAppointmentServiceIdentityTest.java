@@ -21,7 +21,7 @@ import static org.mockito.Mockito.when;
 class WalkInAppointmentServiceIdentityTest extends WalkInAppointmentServiceTestBase {
 
     private static final String NOT_CONFIRMED = "Não foi possível confirmar a identidade do paciente com os dados informados";
-    private static final String PATIENT_CPF_FORMATTED = "123.456.789-01";
+    private static final String PATIENT_CPF_FORMATTED = "529.982.247-25";
     private static final LocalDate WRONG_BIRTH_DATE = LocalDate.of(1991, 1, 1);
 
     @BeforeEach

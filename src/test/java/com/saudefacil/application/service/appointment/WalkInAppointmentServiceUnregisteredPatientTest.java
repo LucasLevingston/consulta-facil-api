@@ -19,11 +19,11 @@ class WalkInAppointmentServiceUnregisteredPatientTest extends WalkInAppointmentS
         User admin = User.builder().id("adm-1").role(UserRole.ADMIN).build();
         when(userRepository.findById("adm-1")).thenReturn(Optional.of(admin));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
-        when(userRepository.findByCpf("12345678901")).thenReturn(Optional.empty());
+        when(userRepository.findByCpf("52998224725")).thenReturn(Optional.empty());
         when(userRepository.save(any())).thenReturn(patientUser);
         when(patientProfileRepository.save(any())).thenReturn(patient);
 
-        CreateWalkInAppointmentDTO dto = buildDTO(null, "João da Silva", "123.456.789-01");
+        CreateWalkInAppointmentDTO dto = buildDTO(null, "João da Silva", "529.982.247-25");
 
         service.create("adm-1", dto);
 
@@ -36,10 +36,10 @@ class WalkInAppointmentServiceUnregisteredPatientTest extends WalkInAppointmentS
         User admin = User.builder().id("adm-1").role(UserRole.ADMIN).build();
         when(userRepository.findById("adm-1")).thenReturn(Optional.of(admin));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
-        when(userRepository.findByCpf("12345678901")).thenReturn(Optional.of(patientUser));
+        when(userRepository.findByCpf("52998224725")).thenReturn(Optional.of(patientUser));
         when(patientProfileRepository.findByUserId("pat-1")).thenReturn(Optional.of(patient));
 
-        CreateWalkInAppointmentDTO dto = buildDTO(null, "João da Silva", "123.456.789-01");
+        CreateWalkInAppointmentDTO dto = buildDTO(null, "João da Silva", "529.982.247-25");
 
         service.create("adm-1", dto);
 
@@ -51,13 +51,13 @@ class WalkInAppointmentServiceUnregisteredPatientTest extends WalkInAppointmentS
         User admin = User.builder().id("adm-1").role(UserRole.ADMIN).build();
         when(userRepository.findById("adm-1")).thenReturn(Optional.of(admin));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
-        when(userRepository.findByCpf("12345678901")).thenReturn(Optional.empty());
+        when(userRepository.findByCpf("52998224725")).thenReturn(Optional.empty());
         when(userRepository.save(any())).thenReturn(patientUser);
         when(patientProfileRepository.save(any())).thenReturn(patient);
 
-        CreateWalkInAppointmentDTO dto = buildDTO(null, "Test", "123.456.789-01");
+        CreateWalkInAppointmentDTO dto = buildDTO(null, "Test", "529.982.247-25");
         service.create("adm-1", dto);
 
-        verify(userRepository).findByCpf("12345678901");
+        verify(userRepository).findByCpf("52998224725");
     }
 }

@@ -155,6 +155,13 @@ public class User {
                 && this.birthDate.equals(presentedBirthDate);
     }
 
+    /** True only when the CPF typed at the desk equals the one stored on this walk-in record. */
+    public boolean hasWalkInCpf(String presentedCpf) {
+        String storedDigits = digitsOf(this.walkInCpf);
+        return storedDigits != null && !storedDigits.isEmpty()
+                && storedDigits.equals(digitsOf(presentedCpf));
+    }
+
     private static String digitsOf(String value) {
         return value == null ? null : value.replaceAll("\\D", "");
     }

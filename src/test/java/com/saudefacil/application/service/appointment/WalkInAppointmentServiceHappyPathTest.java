@@ -26,7 +26,7 @@ class WalkInAppointmentServiceHappyPathTest extends WalkInAppointmentServiceTest
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
         when(patientProfileRepository.findById("patprof-1")).thenReturn(Optional.of(patient));
 
-        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "123.456.789-01");
+        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "529.982.247-25");
 
         WalkInAppointmentResponseDTO result = service.create("adm-1", dto);
 
@@ -43,7 +43,7 @@ class WalkInAppointmentServiceHappyPathTest extends WalkInAppointmentServiceTest
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
         when(patientProfileRepository.findById("patprof-1")).thenReturn(Optional.of(patient));
 
-        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "123.456.789-01");
+        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "529.982.247-25");
         WalkInClinicalNoteDTO noteDto = new WalkInClinicalNoteDTO();
         noteDto.setClinicalNotes("Paciente estável");
         noteDto.setDiagnosis("Hipertensão");
@@ -62,7 +62,7 @@ class WalkInAppointmentServiceHappyPathTest extends WalkInAppointmentServiceTest
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professional));
         when(patientProfileRepository.findById("patprof-1")).thenReturn(Optional.of(patient));
 
-        WalkInAppointmentResponseDTO result = service.create("adm-1", buildDTO("patprof-1", null, "123.456.789-01"));
+        WalkInAppointmentResponseDTO result = service.create("adm-1", buildDTO("patprof-1", null, "529.982.247-25"));
 
         verifyNoInteractions(clinicalNoteRepository);
         assertThat(result.getClinicalNoteId()).isNull();

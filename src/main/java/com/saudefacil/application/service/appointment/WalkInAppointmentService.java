@@ -5,6 +5,7 @@ import com.saudefacil.api.dto.appointment.WalkInAppointmentResponseDTO;
 import com.saudefacil.api.dto.appointment.WalkInClinicalNoteDTO;
 import com.saudefacil.application.port.in.appointment.WalkInAppointmentUseCase;
 import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.core.util.CpfValidator;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.ClinicalNote;
 import com.saudefacil.domain.entity.PatientProfile;
@@ -111,6 +112,12 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
             throw new IllegalArgumentException("performedAt cannot be in the future");
         }
 
+        // Checked before any lookup, so a malformed CPF never reaches the repositories.
+        if (dto.getPatientCpf() != null && !dto.getPatientCpf().isBlank()
+                && !CpfValidator.isValid(dto.getPatientCpf())) {
+            throw new IllegalArgumentException("patientCpf is not a valid CPF");
+        }
+
         boolean hasPatientId = dto.getPatientId() != null && !dto.getPatientId().isBlank();
         boolean hasNameAndCpf = dto.getPatientName() != null && !dto.getPatientName().isBlank()
                 && dto.getPatientCpf() != null && !dto.getPatientCpf().isBlank();
@@ -195,6 +202,9 @@ public class WalkInAppointmentService implements WalkInAppointmentUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("PatientProfile", dto.getPatientId()));
         User user = patient.getUser();
         if (user.isWalkInRecord()) {
+            if (!user.hasWalkInCpf(cpf)) {
+                throw new IllegalArgumentException(IDENTITY_NOT_CONFIRMED);
+            }
             return new ResolvedPatient(patient, false);
         }
         if (!user.presentsIdentity(cpf, dto.getPatientBirthDate())) {
