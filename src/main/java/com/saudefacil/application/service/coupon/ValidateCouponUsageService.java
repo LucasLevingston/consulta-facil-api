@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 @Service
@@ -21,6 +22,7 @@ public class ValidateCouponUsageService implements ValidateCouponUsageUseCase {
 
     private final CouponRepositoryPort couponRepository;
     private final CouponUsageRepositoryPort couponUsageRepository;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
@@ -34,7 +36,8 @@ public class ValidateCouponUsageService implements ValidateCouponUsageUseCase {
             return CouponValidationResultDTO.invalid("Cupom inativo");
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        // Coupon dates are typed in business local time: compare them with the business clock.
+        LocalDateTime now = LocalDateTime.now(clock);
         if (coupon.getStartsAt() != null && now.isBefore(coupon.getStartsAt())) {
             return CouponValidationResultDTO.invalid("Cupom ainda não está ativo");
         }

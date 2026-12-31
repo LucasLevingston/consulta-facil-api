@@ -7,14 +7,17 @@ import com.saudefacil.domain.enums.CouponStatus;
 import com.saudefacil.domain.enums.CouponType;
 import com.saudefacil.domain.port.out.coupon.CouponRepositoryPort;
 import com.saudefacil.domain.port.out.coupon.CouponUsageRepositoryPort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +30,16 @@ class ValidateCouponUsageServiceTest {
     @Mock CouponRepositoryPort couponRepository;
     @Mock CouponUsageRepositoryPort couponUsageRepository;
 
-    @InjectMocks ValidateCouponUsageService service;
+    /** Business wall clock: 2026-12-30 09:00 in Fortaleza (12:00 UTC). */
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-30T12:00:00Z"), ZoneId.of("America/Fortaleza"));
+    private final LocalDateTime businessNow = LocalDateTime.now(clock);
+
+    ValidateCouponUsageService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new ValidateCouponUsageService(couponRepository, couponUsageRepository, clock);
+    }
 
     private Coupon activeCoupon() {
         return Coupon.builder()
@@ -63,7 +75,7 @@ class ValidateCouponUsageServiceTest {
     @Test
     void execute_couponNotYetActive_returnsInvalidResult() {
         Coupon coupon = activeCoupon();
-        coupon.setStartsAt(LocalDateTime.now().plusDays(1));
+        coupon.setStartsAt(LocalDateTime.now(clock).plusDays(1));
         when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(coupon));
 
         CouponValidationResultDTO result = service.execute("SAVE10", "u-1", new BigDecimal("100.00"));
@@ -75,7 +87,7 @@ class ValidateCouponUsageServiceTest {
     @Test
     void execute_expiredCoupon_returnsInvalidResult() {
         Coupon coupon = activeCoupon();
-        coupon.setExpiresAt(LocalDateTime.now().minusDays(1));
+        coupon.setExpiresAt(LocalDateTime.now(clock).minusDays(1));
         when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(coupon));
 
         CouponValidationResultDTO result = service.execute("SAVE10", "u-1", new BigDecimal("100.00"));
@@ -140,7 +152,7 @@ class ValidateCouponUsageServiceTest {
     @Test
     void execute_couponWithFutureStartsAt_returnsInvalidResult() {
         Coupon coupon = activeCoupon();
-        coupon.setStartsAt(LocalDateTime.now().plusHours(1));
+        coupon.setStartsAt(LocalDateTime.now(clock).plusHours(1));
         when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(coupon));
 
         CouponValidationResultDTO result = service.execute("SAVE10", "u-1", new BigDecimal("100.00"));
@@ -178,6 +190,30 @@ class ValidateCouponUsageServiceTest {
         coupon.setMaxUsesPerUser(2);
         when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(coupon));
         when(couponUsageRepository.countByUserIdAndCouponId("u-1", "c-1")).thenReturn(1L);
+
+        CouponValidationResultDTO result = service.execute("SAVE10", "u-1", new BigDecimal("100.00"));
+
+        assertThat(result.isValid()).isTrue();
+    }
+
+    @Test
+    void execute_couponStartingLaterTodayInBusinessTime_returnsInvalidResult() {
+        Coupon coupon = activeCoupon();
+        coupon.setStartsAt(businessNow.plusMinutes(1));
+        when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(coupon));
+
+        CouponValidationResultDTO result = service.execute("SAVE10", "u-1", new BigDecimal("100.00"));
+
+        assertThat(result.isValid()).isFalse();
+        assertThat(result.getMessage()).contains("não está ativo");
+    }
+
+    @Test
+    void execute_couponEndingAtBusinessTimeNotYetPassed_returnsValidResult() {
+        Coupon coupon = activeCoupon();
+        coupon.setStartsAt(businessNow.minusDays(1));
+        coupon.setExpiresAt(businessNow.plusMinutes(1));
+        when(couponRepository.findByCodeIgnoreCase("SAVE10")).thenReturn(Optional.of(coupon));
 
         CouponValidationResultDTO result = service.execute("SAVE10", "u-1", new BigDecimal("100.00"));
 
