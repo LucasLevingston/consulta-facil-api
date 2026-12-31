@@ -2,6 +2,7 @@ package com.saudefacil.application.service.subscription;
 
 import com.saudefacil.application.port.in.subscription.HandlePreapprovalWebhookUseCase;
 import com.saudefacil.application.port.in.coupon.RecordCouponUseUseCase;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.domain.entity.PaidPeriod;
 import com.saudefacil.domain.entity.PendingCheckout;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -89,6 +91,11 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
                 discardExhaustedCoupon(sub, preapprovalId);
                 return;
             }
+            if (!reserveCoupon(sub.getPendingCheckout().getCouponId(), sub,
+                    sub.getPendingCheckout().getDiscountApplied())) {
+                discardExhaustedCoupon(sub, preapprovalId);
+                return;
+            }
             // Cancel the replaced plan first: if it fails nothing is saved and MercadoPago retries.
             if (!preapprovalId.equals(sub.getMpPreapprovalId())) {
                 preapprovalCanceller.cancel(sub.getMpPreapprovalId());
@@ -105,6 +112,10 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
             }
         } else if (sub.getStatus() == SubscriptionStatus.PENDING && sub.getPendingCheckout() == null) {
             if (couponExhausted(sub.getCouponId(), sub.getUser().getId())) {
+                discardExhaustedCoupon(sub, preapprovalId);
+                return;
+            }
+            if (!reserveCoupon(sub.getCouponId(), sub, sub.getDiscountApplied())) {
                 discardExhaustedCoupon(sub, preapprovalId);
                 return;
             }
@@ -133,6 +144,21 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
                         || couponUsageRepository.countByUserIdAndCouponId(userId, coupon.getId())
                                 >= coupon.getMaxUsesPerUser())
                 .orElse(false);
+    }
+
+    /**
+     * Takes the coupon use before anything is changed. The coupon row is locked while it is taken, so two
+     * authorizations cannot both take the last use. Returns false when it is gone; a retry for the same
+     * subscription finds its own use and takes nothing again.
+     */
+    private boolean reserveCoupon(String couponId, Subscription sub, BigDecimal discountApplied) {
+        if (couponId == null) return true;
+        try {
+            recordCouponUseUseCase.execute(couponId, sub.getUser().getId(), sub.getId(), discountApplied);
+            return true;
+        } catch (BadRequestException e) {
+            return false;
+        }
     }
 
     private void discardExhaustedCoupon(Subscription sub, String preapprovalId) {
@@ -195,8 +221,5 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
         subscriptionRepository.save(sub);
         log.info("[Subscription] Preapproval {} authorized for userId={}", preapprovalId, sub.getUser().getId());
         sellerSaleLinker.createSellerSaleIfPresent(sub);
-        if (sub.getCouponId() != null) {
-            recordCouponUseUseCase.execute(sub.getCouponId(), sub.getUser().getId(), sub.getId(), sub.getDiscountApplied());
-        }
     }
 }

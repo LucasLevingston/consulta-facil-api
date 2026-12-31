@@ -36,6 +36,11 @@ public class CouponRepositoryAdapter implements CouponRepositoryPort {
     }
 
     @Override
+    public Optional<Coupon> findByIdForUpdate(String id) {
+        return couponRepository.findByIdForUpdate(id);
+    }
+
+    @Override
     public List<Coupon> findAll() {
         return couponRepository.findAll();
     }

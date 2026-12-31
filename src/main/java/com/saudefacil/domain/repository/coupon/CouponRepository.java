@@ -18,6 +18,10 @@ public interface CouponRepository extends JpaRepository<Coupon, String> {
     @Query("SELECT c FROM Coupon c WHERE UPPER(c.code) = UPPER(:code)")
     Optional<Coupon> findByCodeIgnoreCaseForUpdate(@Param("code") String code);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Coupon c WHERE c.id = :id")
+    Optional<Coupon> findByIdForUpdate(@Param("id") String id);
+
     @Modifying
     @Query("UPDATE Coupon c SET c.currentUses = c.currentUses + 1 WHERE c.id = :id AND (c.maxUses IS NULL OR c.currentUses < c.maxUses)")
     int incrementCurrentUses(@Param("id") String id);
