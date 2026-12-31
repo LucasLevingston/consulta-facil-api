@@ -38,7 +38,7 @@ class ProfessionalControllerApplicationIntegrationTest extends ProfessionalContr
     @Test
     void testGetPendingApplications() throws Exception {
         String applicantToken = registerAndLogin("Pending Applicant", "pending.applicant@example.com",
-                "33344455500", "11933334444", LocalDate.of(1990, 1, 1), Gender.FEMALE);
+                "33344455508", "11933334444", LocalDate.of(1990, 1, 1), Gender.FEMALE);
 
         CreateProfessionalDTO dto = CreateProfessionalDTO.builder()
                 .profession(ProfessionalType.MEDICO).specialty(Specialty.REUMATOLOGIA).licenseNumber("CRM-SP-88888").build();
@@ -59,7 +59,7 @@ class ProfessionalControllerApplicationIntegrationTest extends ProfessionalContr
     @Test
     void testGetApplicationStatus() throws Exception {
         String applicantToken = registerAndLogin("Status Applicant", "status.applicant@example.com",
-                "44455566600", "11944445555", LocalDate.of(1992, 3, 10), Gender.MALE);
+                "44455566619", "11944445555", LocalDate.of(1992, 3, 10), Gender.MALE);
 
         CreateProfessionalDTO dto = CreateProfessionalDTO.builder()
                 .profession(ProfessionalType.MEDICO).specialty(Specialty.PSIQUIATRIA).licenseNumber("CRM-SP-77777").build();

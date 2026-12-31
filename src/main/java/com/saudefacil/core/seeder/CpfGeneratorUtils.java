@@ -23,7 +23,8 @@ public final class CpfGeneratorUtils {
         return base.toString();
     }
 
-    private static String withCheckDigits(String base) {
+    /** Appends the two check digits to a 9-digit base, e.g. "100000001" -> "10000000108". */
+    public static String withCheckDigits(String base) {
         int first = checkDigit(base, 9);
         return base + first + checkDigit(base + first, 10);
     }

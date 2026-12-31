@@ -60,7 +60,7 @@ abstract class PatientInsuranceControllerTestBase {
         // Register an admin user (not a patient — no patient profile)
         String adminUserId = registerUser(
                 "Admin Ins", "admin-ins@example.com", "adminins001",
-                "66677788899", "11999994444");
+                "66677788830", "11999994444");
         promoteTo(adminUserId, UserRole.ADMIN);
         adminToken = loginAndGetToken("admin-ins@example.com", "adminins001");
 

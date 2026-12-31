@@ -29,7 +29,7 @@ class ProfessionalControllerMyProfileIntegrationTest extends ProfessionalControl
     @Test
     void testGetMyProfileForbiddenForPatient() throws Exception {
         registerUser("Patient", "patient@example.com", "password123",
-                "11122233300", "11777776666", LocalDate.of(2000, 1, 1), Gender.MALE);
+                "11122233396", "11777776666", LocalDate.of(2000, 1, 1), Gender.MALE);
         String patientToken = loginAndGetToken("patient@example.com", "password123");
 
         mockMvc.perform(get("/professionals/me")

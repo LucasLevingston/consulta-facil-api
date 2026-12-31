@@ -94,12 +94,12 @@ abstract class BillingPaymentControllerTestBase {
 
         patientUserId = registerUser(
                 "Billing Patient", "billing-patient@example.com", "billingpass1",
-                "41122233344", "11999991111");
+                "41122233582", "11999991111");
         patientToken = loginAndGetToken("billing-patient@example.com", "billingpass1");
 
         String adminUserId = registerUser(
                 "Billing Admin", "billing-admin@example.com", "billingadmin1",
-                "88877766644", "11999992222");
+                "88877766603", "11999992222");
         promoteTo(adminUserId, UserRole.ADMIN);
         adminToken = loginAndGetToken("billing-admin@example.com", "billingadmin1");
     }

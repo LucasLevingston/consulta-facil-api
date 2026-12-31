@@ -51,7 +51,7 @@ class WalkInPatientAccessIntegrationTest {
     void walkInByCpf_doesNotGrantAccessToPatientData() throws Exception {
         String patientUserId = register("walkin.patient@test.com", "30000000116");
 
-        String professionalUserId = register("walkin.doctor@test.com", "30000000002");
+        String professionalUserId = register("walkin.doctor@test.com", "30000000035");
         User doctor = userRepository.findById(professionalUserId).orElseThrow();
         doctor.setRole(UserRole.PROFESSIONAL);
         userRepository.saveAndFlush(doctor);

@@ -48,12 +48,12 @@ abstract class CouponControllerTestBase {
     void setUp() throws Exception {
         patientUserId = registerUser(
                 "Coupon Patient", "coupon-patient@example.com", "couponpass1",
-                "31122233344", "11999991111");
+                "31122233302", "11999991111");
         patientToken = loginAndGetToken("coupon-patient@example.com", "couponpass1");
 
         adminUserId = registerUser(
                 "Coupon Admin", "coupon-admin@example.com", "couponadmin1",
-                "88877766655", "11999992222");
+                "88877766794", "11999992222");
         promoteTo(adminUserId, UserRole.ADMIN);
         adminToken = loginAndGetToken("coupon-admin@example.com", "couponadmin1");
     }

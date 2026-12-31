@@ -51,10 +51,10 @@ abstract class SecurityIntegrationTestBase {
 
     @BeforeEach
     void setUp() throws Exception {
-        patientUserId = registerAndGetId("security-patient@example.com", "secpassword1", "11122233301");
+        patientUserId = registerAndGetId("security-patient@example.com", "secpassword1", "11122233477");
         patientToken = loginAndGetToken("security-patient@example.com", "secpassword1");
 
-        String adminUserId = registerAndGetId("security-admin@example.com", "adminpassword1", "99988877701");
+        String adminUserId = registerAndGetId("security-admin@example.com", "adminpassword1", "99988877714");
         promoteToAdmin(adminUserId);
         adminToken = loginAndGetToken("security-admin@example.com", "adminpassword1");
     }

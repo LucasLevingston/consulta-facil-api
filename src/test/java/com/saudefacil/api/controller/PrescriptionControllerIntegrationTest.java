@@ -205,7 +205,7 @@ class PrescriptionControllerIntegrationTest extends PrescriptionControllerTestBa
 
     private String otherPatientToken() throws Exception {
         registerUser("Other Patient", "presc-other@example.com", "prescoth1",
-                "52233344455", "11999993333");
+                "52233344421", "11999993333");
         return loginAndGetToken("presc-other@example.com", "prescoth1");
     }
 }

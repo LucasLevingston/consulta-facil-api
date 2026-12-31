@@ -76,7 +76,7 @@ abstract class PrescriptionControllerTestBase {
         // Register professional user
         professionalUserId = registerUser(
                 "Prescription Prof", "presc-prof@example.com", "prescprof1",
-                "51122233344", "11999991111");
+                "51122233329", "11999991111");
         promoteTo(professionalUserId, UserRole.PROFESSIONAL);
         ProfessionalProfile profProfile = createProfessionalProfile(professionalUserId);
         professionalToken = loginAndGetToken("presc-prof@example.com", "prescprof1");
@@ -84,7 +84,7 @@ abstract class PrescriptionControllerTestBase {
         // Register patient user
         patientUserId = registerUser(
                 "Prescription Patient", "presc-patient@example.com", "prescpat1",
-                "55566677711", "11999992222");
+                "55566677800", "11999992222");
         User patientUser = userRepository.findById(patientUserId).orElseThrow();
         PatientProfile patientProfile = patientProfileRepository.findByUserId(patientUserId)
                 .orElseGet(() -> patientProfileRepository.saveAndFlush(

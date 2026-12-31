@@ -47,16 +47,16 @@ class ClinicOwnerAppointmentAccessIntegrationTest extends AppointmentControllerI
     @BeforeEach
     void setUpClinics() throws Exception {
         clinic1Id = createClinic("Clínica Centro", professionalProfileId).getId();
-        memberBProfileId = registerProfessional("member.b@example.com", "40000000002", "11900000002");
+        memberBProfileId = registerProfessional("member.b@example.com", "40000000043", "11900000002");
         memberBToken = login("member.b@example.com", PASSWORD);
         inviteAndAccept(clinic1Id, memberBProfileId, adminToken, memberBToken);
 
-        pendingCProfileId = registerProfessional("pending.c@example.com", "40000000003", "11900000003");
+        pendingCProfileId = registerProfessional("pending.c@example.com", "40000000205", "11900000003");
         pendingCToken = login("pending.c@example.com", PASSWORD);
         invite(clinic1Id, pendingCProfileId, adminToken);
 
         clinic2Id = createClinic("Clínica Norte", memberBProfileId).getId();
-        memberEProfileId = registerProfessional("member.e@example.com", "40000000005", "11900000005");
+        memberEProfileId = registerProfessional("member.e@example.com", "40000000396", "11900000005");
         memberEToken = login("member.e@example.com", PASSWORD);
         inviteAndAccept(clinic2Id, memberEProfileId, memberBToken, memberEToken);
     }
