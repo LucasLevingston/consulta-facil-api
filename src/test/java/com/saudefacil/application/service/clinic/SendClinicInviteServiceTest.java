@@ -6,6 +6,7 @@ import com.saudefacil.domain.entity.Clinic;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.NotificationStatus;
+import com.saudefacil.domain.enums.ProfessionalProfileStatus;
 import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
 import com.saudefacil.domain.port.out.clinic.ClinicRepositoryPort;
@@ -161,6 +162,42 @@ class SendClinicInviteServiceTest {
         verify(professionalProfileRepository).findById("prof-1");
         verify(clinicMemberRepository).existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1");
         verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_rejectedApplication_throwsBadRequestAndSendsNoInvite() {
+        ProfessionalProfile rejected = ProfessionalProfile.builder()
+                .id("prof-rejected")
+                .user(professional)
+                .status(ProfessionalProfileStatus.REJECTED)
+                .build();
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
+        when(professionalProfileRepository.findById("prof-rejected")).thenReturn(Optional.of(rejected));
+
+        assertThatThrownBy(() -> service.execute("clinic-1", "prof-rejected", "user-owner"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Profissional com candidatura recusada não pode ser convidado para uma clínica");
+
+        verify(clinicMemberRepository, never()).existsByClinicIdAndProfessionalProfileId(any(), any());
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_pendingReviewApplication_isNotBlockedByRejectionRule() {
+        ProfessionalProfile pending = ProfessionalProfile.builder()
+                .id("prof-pending")
+                .user(professional)
+                .status(ProfessionalProfileStatus.PENDING_REVIEW)
+                .build();
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
+        when(professionalProfileRepository.findById("prof-pending")).thenReturn(Optional.of(pending));
+        when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-pending")).thenReturn(false);
+        when(notificationRepository.existsByClinicIdAndProfessionalProfileIdAndStatus(
+                "clinic-1", "prof-pending", NotificationStatus.PENDING)).thenReturn(false);
+
+        service.execute("clinic-1", "prof-pending", "user-owner");
+
+        verify(notificationRepository).save(any());
     }
 
     @Test
