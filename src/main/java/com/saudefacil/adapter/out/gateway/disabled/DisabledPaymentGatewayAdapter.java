@@ -43,6 +43,6 @@ public class DisabledPaymentGatewayAdapter implements PaymentGatewayPort {
     }
 
     private BadRequestException unavailable() {
-        return new BadRequestException("Billing payments are not available: no payment gateway is configured");
+        return new BadRequestException("Pagamentos de cobrança indisponíveis: nenhum gateway de pagamento configurado");
     }
 }

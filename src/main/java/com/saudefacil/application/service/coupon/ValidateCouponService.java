@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -26,6 +27,7 @@ public class ValidateCouponService implements ValidateCouponUseCase {
 
     private final CouponRepositoryPort couponRepository;
     private final CouponUseRepositoryPort couponUseRepository;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
@@ -56,7 +58,8 @@ public class ValidateCouponService implements ValidateCouponUseCase {
             throw new BadRequestException("Cupom inativo ou expirado");
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        // Coupon dates are typed by the admin in business local time: compare with the business clock.
+        LocalDateTime now = LocalDateTime.now(clock);
 
         if (coupon.getStartsAt() != null && now.isBefore(coupon.getStartsAt())) {
             throw new BadRequestException("Cupom ainda não está disponível");

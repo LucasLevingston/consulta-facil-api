@@ -9,6 +9,7 @@ import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,12 +22,16 @@ public class ApproveApplicationService implements ApproveApplicationUseCase {
     private final ProfessionalProfileMapper mapper;
 
     @Override
+    @CacheEvict(value = "professional-profile", allEntries = true)
     @Transactional
     public ProfessionalResponseDTO execute(String professionalId) {
         ProfessionalProfile profile = findById(professionalId);
         profile.approve();
         User user = profile.getUser();
-        user.promote(UserRole.PROFESSIONAL);
+        // An administrator keeps the role: approving an application must never demote an ADMIN.
+        if (user.getRole() != UserRole.ADMIN) {
+            user.promote(UserRole.PROFESSIONAL);
+        }
         userRepository.save(user);
         return mapper.toResponseDTO(professionalProfileRepository.save(profile));
     }

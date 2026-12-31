@@ -60,7 +60,7 @@ abstract class QueueAndCheckInTestBase {
     void setUp() throws Exception {
         String patientResp = mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(CreateUserDTO.builder().name("Queue Patient")
-                                .email("queue.patient@test.com").password("password1").cpf("11122233344")
+                                .email("queue.patient@test.com").password("password1").cpf("31000000303")
                                 .phone("11911111111").birthDate(LocalDate.of(1990, 1, 1)).gender(Gender.FEMALE).build())))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         patientUserId = objectMapper.readTree(patientResp).get("id").asText();
@@ -68,7 +68,7 @@ abstract class QueueAndCheckInTestBase {
         patientProfileId = patientProfileRepository.findByUserId(patientUserId).orElseThrow().getId();
         String profResp = mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(CreateUserDTO.builder().name("Queue Doctor")
-                                .email("queue.doctor@test.com").password("password1").cpf("55566677788")
+                                .email("queue.doctor@test.com").password("password1").cpf("31000001539")
                                 .phone("11922222222").birthDate(LocalDate.of(1975, 6, 15)).gender(Gender.MALE).build())))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         professionalUserId = objectMapper.readTree(profResp).get("id").asText();

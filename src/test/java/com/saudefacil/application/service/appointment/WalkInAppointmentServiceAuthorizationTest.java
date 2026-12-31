@@ -27,7 +27,7 @@ class WalkInAppointmentServiceAuthorizationTest extends WalkInAppointmentService
         when(professionalProfileRepository.findByUserId("pro-1")).thenReturn(Optional.of(professional));
         when(patientProfileRepository.findById("patprof-1")).thenReturn(Optional.of(patient));
 
-        service.create("pro-1", buildDTO("patprof-1", null, null));
+        service.create("pro-1", buildDTO("patprof-1", null, "529.982.247-25"));
 
         verify(appointmentRepository).save(any());
     }
@@ -43,7 +43,7 @@ class WalkInAppointmentServiceAuthorizationTest extends WalkInAppointmentService
         when(professionalProfileRepository.findById("other-prof")).thenReturn(Optional.of(otherProfessional));
         when(professionalProfileRepository.findByUserId("pro-1")).thenReturn(Optional.of(ownProfile));
 
-        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, null);
+        CreateWalkInAppointmentDTO dto = buildDTO("patprof-1", null, "529.982.247-25");
         dto.setProfessionalId("other-prof");
 
         assertThatThrownBy(() -> service.create("pro-1", dto))
@@ -62,7 +62,7 @@ class WalkInAppointmentServiceAuthorizationTest extends WalkInAppointmentService
         when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1"))
                 .thenReturn(true);
 
-        service.create("rec-1", buildDTO("patprof-1", null, null));
+        service.create("rec-1", buildDTO("patprof-1", null, "529.982.247-25"));
 
         verify(appointmentRepository).save(any());
     }
@@ -75,7 +75,7 @@ class WalkInAppointmentServiceAuthorizationTest extends WalkInAppointmentService
         when(clinicReceptionistRepository.findByUserId("rec-1")).thenReturn(List.of(
                 ClinicReceptionist.builder().clinic(Clinic.builder().id("clinic-2").build()).build()));
 
-        assertThatThrownBy(() -> service.create("rec-1", buildDTO("patprof-1", null, null)))
+        assertThatThrownBy(() -> service.create("rec-1", buildDTO("patprof-1", null, "529.982.247-25")))
                 .isInstanceOf(AccessDeniedException.class);
     }
 }

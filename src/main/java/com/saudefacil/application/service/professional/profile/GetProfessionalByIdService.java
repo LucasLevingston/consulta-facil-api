@@ -16,18 +16,19 @@ import org.springframework.stereotype.Service;
 public class GetProfessionalByIdService implements GetProfessionalByIdUseCase {
 
     private final ProfessionalProfileWithCollectionsFinder finder;
-    private final ProfessionalProfileMapper mapper;
+    private final ProfessionalPublicResponseMapper mapper;
 
     @Override
     @Cacheable(value = "professional-profile", key = "#professionalId")
     public ProfessionalResponseDTO execute(String professionalId) {
         log.debug("Fetching professional by ID: {}", professionalId);
         ProfessionalProfile profile = finder.findWithAllCollections(professionalId);
-        // Removed or rejected profiles and closed accounts keep their records, without a public page.
-        if (profile.getStatus() == ProfessionalProfileStatus.REJECTED
+        // Only an active profile has a public page. Pending, rejected, removed and closed-account
+        // profiles keep their records, but are not visible here (owners and admins use other endpoints).
+        if (profile.getStatus() != ProfessionalProfileStatus.ACTIVE
                 || (profile.getUser() != null && profile.getUser().getDeletedAt() != null)) {
             throw new ResourceNotFoundException("Professional", professionalId);
         }
-        return mapper.toResponseDTO(profile);
+        return mapper.toPublicResponseDTO(profile);
     }
 }

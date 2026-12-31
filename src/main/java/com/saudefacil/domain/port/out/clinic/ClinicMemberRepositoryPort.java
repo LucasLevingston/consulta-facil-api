@@ -4,6 +4,7 @@ import com.saudefacil.domain.entity.ClinicMember;
 import com.saudefacil.domain.entity.ClinicMemberId;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ClinicMemberRepositoryPort {
 
@@ -20,6 +21,8 @@ public interface ClinicMemberRepositoryPort {
      * (owner user id). Pending invitations do not count.
      */
     boolean isMemberOfClinicOwnedBy(String professionalProfileId, String ownerUserId);
+
+    Optional<ClinicMember> findById(ClinicMemberId id);
 
     void deleteById(ClinicMemberId id);
 }

@@ -1,6 +1,7 @@
 package com.saudefacil.application.service.patient;
 
 import com.saudefacil.core.exception.BadRequestException;
+import com.saudefacil.core.util.CpfValidator;
 import com.saudefacil.domain.entity.Address;
 import com.saudefacil.domain.entity.EmergencyContact;
 import com.saudefacil.domain.entity.MedicalRecord;
@@ -50,7 +51,7 @@ public class PatientProfileDetails {
         if (cpf.equals(user.getCpf())) {
             return;
         }
-        if (cpf.length() != 11 || userRepository.existsByCpf(cpf)) {
+        if (!CpfValidator.isValid(cpf) || userRepository.existsByCpf(cpf)) {
             throw new BadRequestException("CPF is invalid or already in use");
         }
         user.setCpf(cpf);

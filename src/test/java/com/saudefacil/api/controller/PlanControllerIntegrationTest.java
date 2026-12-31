@@ -22,7 +22,7 @@ class PlanControllerIntegrationTest extends ProfessionalControllerTestBase {
         CreatePlanDTO dto = new CreatePlanDTO();
         dto.setSlug("test-monthly");
         dto.setName("Test Monthly Plan");
-        dto.setTier("basic");
+        dto.setTier("STARTER");
         dto.setBillingPeriod(BillingPeriod.MONTHLY);
         dto.setPrice(new BigDecimal("99.90"));
 
@@ -97,7 +97,7 @@ class PlanControllerIntegrationTest extends ProfessionalControllerTestBase {
         CreatePlanDTO dto = new CreatePlanDTO();
         dto.setSlug("test-annual-new");
         dto.setName("Annual Plan New");
-        dto.setTier("premium");
+        dto.setTier("PRO");
         dto.setBillingPeriod(BillingPeriod.ANNUAL);
         dto.setPrice(new BigDecimal("799.00"));
 
@@ -126,7 +126,7 @@ class PlanControllerIntegrationTest extends ProfessionalControllerTestBase {
         CreatePlanDTO dto = new CreatePlanDTO();
         dto.setSlug("no-auth");
         dto.setName("No Auth Plan");
-        dto.setTier("basic");
+        dto.setTier("STARTER");
         dto.setBillingPeriod(BillingPeriod.MONTHLY);
         dto.setPrice(BigDecimal.TEN);
 
@@ -134,6 +134,23 @@ class PlanControllerIntegrationTest extends ProfessionalControllerTestBase {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminCreatePlan_returns400WithPtBrMessageWhenTierIsUnknown() throws Exception {
+        CreatePlanDTO dto = new CreatePlanDTO();
+        dto.setSlug("test-unknown-tier");
+        dto.setName("Unknown Tier Plan");
+        dto.setTier("PROFESSIONAL");
+        dto.setBillingPeriod(BillingPeriod.MONTHLY);
+        dto.setPrice(BigDecimal.TEN);
+
+        mockMvc.perform(post("/admin/plans")
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("Tier inválido")));
     }
 
     @Test

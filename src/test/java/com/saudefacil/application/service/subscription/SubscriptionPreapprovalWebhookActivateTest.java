@@ -8,6 +8,8 @@ import com.saudefacil.domain.enums.BillingPeriod;
 import com.saudefacil.domain.enums.PlanStatus;
 import com.saudefacil.domain.enums.SubscriptionStatus;
 import com.saudefacil.domain.enums.UserRole;
+import com.saudefacil.domain.port.out.coupon.CouponRepositoryPort;
+import com.saudefacil.domain.port.out.coupon.CouponUsageRepositoryPort;
 import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
 import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
 import com.mercadopago.client.preapproval.PreapprovalClient;
@@ -45,6 +47,8 @@ class SubscriptionPreapprovalWebhookActivateTest {
     @Mock SubscriptionSellerSaleLinker sellerSaleLinker;
 
     @Mock SubscriptionPreapprovalCanceller preapprovalCanceller;
+    @Mock CouponRepositoryPort couponRepository;
+    @Mock CouponUsageRepositoryPort couponUsageRepository;
 
     @InjectMocks SubscriptionPreapprovalWebhookHandler handler;
 

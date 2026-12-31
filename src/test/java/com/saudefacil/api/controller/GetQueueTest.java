@@ -87,7 +87,7 @@ class GetQueueTest extends QueueAndCheckInTestBase {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(CreateUserDTO.builder()
                         .name("Queue Recep").email("queue.recep@test.com").password("password1")
-                        .cpf("77788899911").phone("11944444444")
+                        .cpf("31000002691").phone("11944444444")
                         .birthDate(LocalDate.of(1992, 2, 2)).gender(Gender.FEMALE).build())))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
@@ -101,7 +101,7 @@ class GetQueueTest extends QueueAndCheckInTestBase {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(CreateUserDTO.builder()
                         .name("Other Doctor").email("queue.other@test.com").password("password1")
-                        .cpf("77788899922").phone("11955555555")
+                        .cpf("31000002772").phone("11955555555")
                         .birthDate(LocalDate.of(1970, 4, 4)).gender(Gender.MALE).build())))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

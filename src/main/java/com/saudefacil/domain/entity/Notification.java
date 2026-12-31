@@ -46,6 +46,11 @@ public class Notification {
     @ToString.Exclude
     private ProfessionalProfile professionalProfile;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conversation_id")
+    @ToString.Exclude
+    private Conversation conversation;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

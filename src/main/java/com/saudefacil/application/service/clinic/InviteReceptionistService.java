@@ -6,6 +6,7 @@ import com.saudefacil.application.port.in.clinic.InviteReceptionistUseCase;
 import com.saudefacil.application.service.notification.NotificationMapper;
 import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.core.util.EmailNormalizer;
 import com.saudefacil.domain.entity.Clinic;
 import com.saudefacil.domain.entity.Notification;
 import com.saudefacil.domain.entity.User;
@@ -36,14 +37,14 @@ public class InviteReceptionistService implements InviteReceptionistUseCase {
 
     @Transactional
     public NotificationResponseDTO execute(String clinicId, String ownerUserId, InviteReceptionistDTO dto) {
-        Clinic clinic = clinicRepository.findById(clinicId)
+        Clinic clinic = clinicRepository.findByIdForUpdate(clinicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Clinic", clinicId));
 
         if (!clinic.getOwner().getId().equals(ownerUserId)) {
             throw new BadRequestException("Only clinic owner can invite receptionists");
         }
 
-        User invitee = userRepository.findByEmail(dto.getEmail())
+        User invitee = EmailNormalizer.find(dto.getEmail(), userRepository::findByEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User with email " + dto.getEmail(), dto.getEmail()));
 
         if (invitee.getRole() == UserRole.PROFESSIONAL || invitee.getRole() == UserRole.ADMIN) {

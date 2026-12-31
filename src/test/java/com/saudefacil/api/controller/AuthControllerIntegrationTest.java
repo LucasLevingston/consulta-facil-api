@@ -43,7 +43,7 @@ class AuthControllerIntegrationTest {
                 .name("Test User")
                 .email("test@example.com")
                 .password("password123")
-                .cpf("12345678901")
+                .cpf("31000000567")
                 .phone("11999999999")
                 .birthDate(LocalDate.of(1990, 1, 1))
                 .gender(Gender.MALE)

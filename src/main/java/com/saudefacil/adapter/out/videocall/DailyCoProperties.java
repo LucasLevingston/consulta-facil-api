@@ -12,4 +12,6 @@ public class DailyCoProperties {
     private String apiKey;
     private String apiUrl = "https://api.daily.co/v1";
     private int roomExpiryMinutes = 90;
+    private int connectTimeoutMs = 5_000;
+    private int readTimeoutMs = 15_000;
 }

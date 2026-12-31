@@ -10,6 +10,7 @@ import com.saudefacil.domain.enums.AppointmentModality;
 import com.saudefacil.domain.event.AppointmentCanceledEvent;
 import com.saudefacil.domain.event.AppointmentConfirmedEvent;
 import com.saudefacil.domain.event.AppointmentCreatedEvent;
+import com.saudefacil.domain.event.AppointmentRescheduledEvent;
 import com.saudefacil.domain.port.out.notification.NotificationRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,9 +100,42 @@ class AppointmentNotificationAdapterTest {
     }
 
     @Test
+    void manualRefund_noticeGoesToTheClinicWithThePaymentAndTheReason() {
+        adapter.notifyManualRefundNeeded(appointment, "77777", "valor pago abaixo do preço");
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(saved.capture());
+        assertThat(saved.getValue().getTargetUser()).isSameAs(professionalUser);
+        assertThat(saved.getValue().getMessage()).contains("(pagamento 77777)", "valor pago abaixo do preço", "Estorne manualmente");
+    }
+
+    @Test
+    void manualRefund_withoutPaymentId_omitsThePaymentReference() {
+        adapter.notifyManualRefundNeeded(appointment, null, "consulta cancelada após o pagamento");
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(saved.capture());
+        assertThat(saved.getValue().getMessage()).doesNotContain("(pagamento").contains("consulta cancelada após o pagamento");
+    }
+
+    @Test
     void rescheduled_savesAnInAppNoticeForPatientAndProfessional() {
         adapter.notifyRescheduled(appointment);
 
         verify(notificationRepository, times(2)).save(any(Notification.class));
+    }
+
+    @Test
+    void rescheduled_publishesTheEmailEventLikeCreateAndCancel() {
+        patientUser.setEmailNotificationsEnabled(false);
+
+        adapter.notifyRescheduled(appointment);
+
+        ArgumentCaptor<AppointmentRescheduledEvent> event = ArgumentCaptor.forClass(AppointmentRescheduledEvent.class);
+        verify(eventPublisher).publishAppointmentRescheduled(event.capture());
+        assertThat(event.getValue().appointmentId()).isEqualTo("a1");
+        assertThat(event.getValue().patientEmail()).isEqualTo("joao@example.com");
+        assertThat(event.getValue().scheduledAt()).isEqualTo(LocalDateTime.of(2026, 12, 1, 14, 30));
+        assertThat(event.getValue().emailNotificationsEnabled()).isFalse();
     }
 }

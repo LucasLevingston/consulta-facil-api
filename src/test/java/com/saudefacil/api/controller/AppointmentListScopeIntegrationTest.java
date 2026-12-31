@@ -38,7 +38,7 @@ class AppointmentListScopeIntegrationTest extends AppointmentControllerIntegrati
     void setUpSecondProfessionalAndAdmin() throws Exception {
         CreateUserDTO otherDoctor = CreateUserDTO.builder()
                 .name("Other Doctor").email("other.doctor@example.com").password("other123")
-                .cpf("33344455566").phone("11777777777")
+                .cpf("31000000990").phone("11777777777")
                 .birthDate(LocalDate.of(1980, 2, 2)).gender(Gender.FEMALE).build();
         String otherDoctorUserId = register(otherDoctor);
         User otherDoctorUser = userRepository.findById(otherDoctorUserId).orElseThrow();
@@ -50,7 +50,7 @@ class AppointmentListScopeIntegrationTest extends AppointmentControllerIntegrati
 
         CreateUserDTO admin = CreateUserDTO.builder()
                 .name("Platform Admin").email("platform.admin@example.com").password("admin123")
-                .cpf("22233344455").phone("11666666666")
+                .cpf("31000000800").phone("11666666666")
                 .birthDate(LocalDate.of(1985, 7, 7)).gender(Gender.MALE).build();
         String adminUserId = register(admin);
         User adminUser = userRepository.findById(adminUserId).orElseThrow();

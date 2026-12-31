@@ -82,7 +82,7 @@ class ClinicPublicAndMyClinicIntegrationTest extends ClinicControllerTestBase {
     @Test
     void testGetMyClinic_patientCannotAccess() throws Exception {
         registerUser("Patient", "patient@example.com", "pass1234",
-                "33344455566", "11900000003", LocalDate.of(1995, 3, 20), Gender.MALE);
+                "31000000990", "11900000003", LocalDate.of(1995, 3, 20), Gender.MALE);
         String patientToken = loginAndGetToken("patient@example.com", "pass1234");
 
         mockMvc.perform(get("/clinics/my")

@@ -15,9 +15,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 public class CreateProfessionalProfileService implements CreateProfessionalProfileUseCase {
+
+    static final String LICENSE_TAKEN = "Já existe um cadastro com este número de registro profissional.";
+    static final String PENDING = "Já existe uma candidatura em análise para este usuário. Aguarde a decisão da equipe.";
+    static final String ALREADY_ACTIVE = "Este usuário já é um profissional aprovado.";
 
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
     private final UserRepositoryPort userRepository;
@@ -30,8 +36,13 @@ public class CreateProfessionalProfileService implements CreateProfessionalProfi
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
 
+        Optional<ProfessionalProfile> existing = professionalProfileRepository.findByUserId(userId);
+        if (existing.isPresent()) {
+            return submitAgain(existing.get(), dto, userId);
+        }
+
         if (professionalProfileRepository.existsByLicenseNumber(dto.getLicenseNumber())) {
-            throw new DuplicateResourceException("Professional", "license number", dto.getLicenseNumber());
+            throw new DuplicateResourceException(LICENSE_TAKEN);
         }
 
         ProfessionalProfile profile = ProfessionalProfile.builder()
@@ -43,6 +54,25 @@ public class CreateProfessionalProfileService implements CreateProfessionalProfi
                 .build();
 
         ProfessionalResponseDTO response = mapper.toResponseDTO(professionalProfileRepository.save(profile));
+        initiateProfessionalTrial.execute(userId);
+        return response;
+    }
+
+    /** Only a rejected application can be sent again; it goes back to review with the new data. */
+    private ProfessionalResponseDTO submitAgain(ProfessionalProfile profile, CreateProfessionalDTO dto, String userId) {
+        if (profile.getStatus() == ProfessionalProfileStatus.PENDING_REVIEW) {
+            throw new DuplicateResourceException(PENDING);
+        }
+        if (profile.getStatus() == ProfessionalProfileStatus.ACTIVE) {
+            throw new DuplicateResourceException(ALREADY_ACTIVE);
+        }
+        if (professionalProfileRepository.existsByLicenseNumberAndIdNot(dto.getLicenseNumber(), profile.getId())) {
+            throw new DuplicateResourceException(LICENSE_TAKEN);
+        }
+
+        profile.resubmit(dto.getProfession(), dto.getSpecialty(), dto.getLicenseNumber());
+        ProfessionalResponseDTO response = mapper.toResponseDTO(professionalProfileRepository.save(profile));
+        // Idempotent: the trial from the first application is kept.
         initiateProfessionalTrial.execute(userId);
         return response;
     }

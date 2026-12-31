@@ -19,7 +19,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
@@ -43,9 +46,29 @@ class GetProfessionalAnalyticsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GetProfessionalAnalyticsService(professionalProfileRepository, appointmentRepository,
+        service = buildService(Clock.system(ZoneId.of("America/Fortaleza")));
+    }
+
+    private GetProfessionalAnalyticsService buildService(Clock clock) {
+        return new GetProfessionalAnalyticsService(professionalProfileRepository, appointmentRepository,
                 new ProfessionalRevenueCalculator(), new ProfessionalAppointmentStatsCalculator(),
-                new ProfessionalRatingStatsCalculator(), new ProfessionalTopServicesCalculator());
+                new ProfessionalRatingStatsCalculator(), new ProfessionalTopServicesCalculator(), clock);
+    }
+
+    @Test
+    void execute_windowEndsAtBusinessNow() {
+        // 13:00Z is 10:00 in Fortaleza: appointments later that business morning must not count as past.
+        Clock fixed = Clock.fixed(Instant.parse("2026-06-15T13:00:00Z"), ZoneId.of("America/Fortaleza"));
+        when(professionalProfileRepository.findByUserId("user-1"))
+                .thenReturn(Optional.of(ProfessionalProfile.builder().id("prof-1").build()));
+        when(appointmentRepository.findByProfessionalIdAndScheduledAtBetween(eq("prof-1"), any(), any()))
+                .thenReturn(List.of());
+
+        buildService(fixed).execute("user-1", "30d");
+
+        ArgumentCaptor<LocalDateTime> to = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(appointmentRepository).findByProfessionalIdAndScheduledAtBetween(eq("prof-1"), any(), to.capture());
+        assertThat(to.getValue()).isEqualTo(LocalDateTime.of(2026, 6, 15, 10, 0));
     }
 
     @ParameterizedTest

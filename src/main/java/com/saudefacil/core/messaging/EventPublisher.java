@@ -3,6 +3,7 @@ package com.saudefacil.core.messaging;
 import com.saudefacil.domain.event.AppointmentCanceledEvent;
 import com.saudefacil.domain.event.AppointmentConfirmedEvent;
 import com.saudefacil.domain.event.AppointmentCreatedEvent;
+import com.saudefacil.domain.event.AppointmentRescheduledEvent;
 import com.saudefacil.domain.event.PaymentFailedEvent;
 import com.saudefacil.domain.event.PaymentSucceededEvent;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,10 @@ public class EventPublisher {
 
     public void publishAppointmentCanceled(AppointmentCanceledEvent event) {
         publish(RabbitMQConstants.RK_APPOINTMENTS_CANCELED, event);
+    }
+
+    public void publishAppointmentRescheduled(AppointmentRescheduledEvent event) {
+        publish(RabbitMQConstants.RK_APPOINTMENTS_RESCHEDULED, event);
     }
 
     public void publishAppointmentConfirmed(AppointmentConfirmedEvent event) {

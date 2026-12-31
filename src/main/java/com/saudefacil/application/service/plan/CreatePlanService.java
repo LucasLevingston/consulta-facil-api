@@ -3,6 +3,7 @@ package com.saudefacil.application.service.plan;
 import com.saudefacil.api.dto.plan.CreatePlanDTO;
 import com.saudefacil.api.dto.plan.PlanResponseDTO;
 import com.saudefacil.application.port.in.plan.CreatePlanUseCase;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.domain.entity.Plan;
 import com.saudefacil.domain.enums.PlanStatus;
 import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
@@ -20,6 +21,10 @@ public class CreatePlanService implements CreatePlanUseCase {
     @Override
     @Transactional
     public PlanResponseDTO execute(CreatePlanDTO dto) {
+        if (!Plan.isKnownTier(dto.getTier())) {
+            throw new BadRequestException("Tier inválido: '" + dto.getTier()
+                    + "'. Use FREE, STARTER, PRO ou CLINIC.");
+        }
         String featuresStr = dto.getFeatures() != null
                 ? String.join(",", dto.getFeatures())
                 : null;
@@ -28,7 +33,7 @@ public class CreatePlanService implements CreatePlanUseCase {
                 .slug(dto.getSlug().trim().toLowerCase())
                 .name(dto.getName())
                 .description(dto.getDescription())
-                .tier(dto.getTier().toUpperCase())
+                .tier(dto.getTier().trim().toUpperCase())
                 .billingPeriod(dto.getBillingPeriod())
                 .price(dto.getPrice())
                 .frequency(dto.getFrequency() > 0 ? dto.getFrequency() : 1)

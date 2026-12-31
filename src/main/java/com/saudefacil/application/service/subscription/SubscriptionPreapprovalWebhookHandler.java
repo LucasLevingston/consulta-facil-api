@@ -2,6 +2,7 @@ package com.saudefacil.application.service.subscription;
 
 import com.saudefacil.application.port.in.subscription.HandlePreapprovalWebhookUseCase;
 import com.saudefacil.application.port.in.coupon.RecordCouponUseUseCase;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.MercadoPagoLookupException;
 import com.saudefacil.domain.entity.PaidPeriod;
 import com.saudefacil.domain.entity.PendingCheckout;
@@ -9,6 +10,8 @@ import com.saudefacil.domain.entity.Plan;
 import com.saudefacil.domain.entity.PlanCredit;
 import com.saudefacil.domain.entity.Subscription;
 import com.saudefacil.domain.enums.SubscriptionStatus;
+import com.saudefacil.domain.port.out.coupon.CouponRepositoryPort;
+import com.saudefacil.domain.port.out.coupon.CouponUsageRepositoryPort;
 import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
 import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
 import com.mercadopago.client.preapproval.PreapprovalClient;
@@ -16,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -28,6 +32,8 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
     private final RecordCouponUseUseCase recordCouponUseUseCase;
     private final SubscriptionSellerSaleLinker sellerSaleLinker;
     private final SubscriptionPreapprovalCanceller preapprovalCanceller;
+    private final CouponRepositoryPort couponRepository;
+    private final CouponUsageRepositoryPort couponUsageRepository;
 
     @Override
     public void execute(String preapprovalId) {
@@ -81,6 +87,15 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
                 discardStaleCheckout(sub, preapprovalId);
                 return;
             }
+            if (couponExhausted(sub.getPendingCheckout().getCouponId(), sub.getUser().getId())) {
+                discardExhaustedCoupon(sub, preapprovalId);
+                return;
+            }
+            if (!reserveCoupon(sub.getPendingCheckout().getCouponId(), sub,
+                    sub.getPendingCheckout().getDiscountApplied())) {
+                discardExhaustedCoupon(sub, preapprovalId);
+                return;
+            }
             // Cancel the replaced plan first: if it fails nothing is saved and MercadoPago retries.
             if (!preapprovalId.equals(sub.getMpPreapprovalId())) {
                 preapprovalCanceller.cancel(sub.getMpPreapprovalId());
@@ -96,6 +111,14 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
                 activate(sub, preapprovalId, true);
             }
         } else if (sub.getStatus() == SubscriptionStatus.PENDING && sub.getPendingCheckout() == null) {
+            if (couponExhausted(sub.getCouponId(), sub.getUser().getId())) {
+                discardExhaustedCoupon(sub, preapprovalId);
+                return;
+            }
+            if (!reserveCoupon(sub.getCouponId(), sub, sub.getDiscountApplied())) {
+                discardExhaustedCoupon(sub, preapprovalId);
+                return;
+            }
             activate(sub, preapprovalId, false);
         } else if (sub.getStatus() == SubscriptionStatus.ACTIVE && sub.isCancelAtPeriodEnd()) {
             sub.setCancelAtPeriodEnd(false);
@@ -110,6 +133,45 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
         log.warn("[Subscription] Preapproval {} discarded: authorized after its credit expired", preapprovalId);
     }
 
+    /**
+     * The coupon limits are checked again when the payment is authorized: uses taken since the checkout
+     * count, and a coupon that is spent is not applied. The authorization is cancelled, as for a stale checkout.
+     */
+    private boolean couponExhausted(String couponId, String userId) {
+        if (couponId == null) return false;
+        return couponRepository.findById(couponId)
+                .map(coupon -> (coupon.getMaxUses() != null && coupon.getCurrentUses() >= coupon.getMaxUses())
+                        || couponUsageRepository.countByUserIdAndCouponId(userId, coupon.getId())
+                                >= coupon.getMaxUsesPerUser())
+                .orElse(false);
+    }
+
+    /**
+     * Takes the coupon use before anything is changed. The coupon row is locked while it is taken, so two
+     * authorizations cannot both take the last use. Returns false when it is gone; a retry for the same
+     * subscription finds its own use and takes nothing again.
+     */
+    private boolean reserveCoupon(String couponId, Subscription sub, BigDecimal discountApplied) {
+        if (couponId == null) return true;
+        try {
+            recordCouponUseUseCase.execute(couponId, sub.getUser().getId(), sub.getId(), discountApplied);
+            return true;
+        } catch (BadRequestException e) {
+            return false;
+        }
+    }
+
+    private void discardExhaustedCoupon(Subscription sub, String preapprovalId) {
+        preapprovalCanceller.cancel(preapprovalId);
+        sub.setPendingCheckout(null);
+        if (sub.getStatus() == SubscriptionStatus.PENDING) {
+            sub.setStatus(SubscriptionStatus.CANCELLED);
+        }
+        subscriptionRepository.save(sub);
+        log.warn("[Subscription] Preapproval {} discarded: coupon limit reached at authorization for userId={}",
+                preapprovalId, sub.getUser().getId());
+    }
+
     private PlanCredit creditForPendingPlan(Subscription sub, LocalDateTime now) {
         PendingCheckout checkout = sub.getPendingCheckout();
         return planRepository.findBySlug(checkout.getPlanId())
@@ -118,10 +180,12 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
                 .orElse(null);
     }
 
-    /** The first charge is not marked as covering this time: it adds a period on top of the credit. */
+    /**
+     * The first charge is not marked as covering this time: it adds a period on top of the credit.
+     * Access ends when that charge starts, so the stored charge date wins over a recomputed one.
+     */
     private void applyCredit(Subscription sub, PlanCredit credit, LocalDateTime firstChargeAt, LocalDateTime now) {
-        boolean chargeIsLater = firstChargeAt != null && firstChargeAt.isAfter(credit.accessUntil());
-        sub.setExpiresAt(chargeIsLater ? firstChargeAt : credit.accessUntil());
+        sub.setExpiresAt(firstChargeAt != null ? firstChargeAt : credit.accessUntil());
         sub.setPaidPeriod(new PaidPeriod(credit.value(), now, credit.paidUntil()));
     }
 
@@ -157,8 +221,5 @@ public class SubscriptionPreapprovalWebhookHandler implements HandlePreapprovalW
         subscriptionRepository.save(sub);
         log.info("[Subscription] Preapproval {} authorized for userId={}", preapprovalId, sub.getUser().getId());
         sellerSaleLinker.createSellerSaleIfPresent(sub);
-        if (sub.getCouponId() != null) {
-            recordCouponUseUseCase.execute(sub.getCouponId(), sub.getUser().getId(), sub.getId(), sub.getDiscountApplied());
-        }
     }
 }

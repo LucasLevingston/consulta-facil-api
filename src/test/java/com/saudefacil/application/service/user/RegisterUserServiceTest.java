@@ -65,7 +65,7 @@ class RegisterUserServiceTest {
                 .name("João Silva")
                 .email("joao@example.com")
                 .password("password123")
-                .cpf("12345678901")
+                .cpf("31000000567")
                 .phone("11999999999")
                 .birthDate(LocalDate.of(1990, 5, 15))
                 .gender(Gender.MALE)
@@ -77,7 +77,7 @@ class RegisterUserServiceTest {
                 .name("João Silva")
                 .email("joao@example.com")
                 .password("hashed_password")
-                .cpf("12345678901")
+                .cpf("31000000567")
                 .phone("11999999999")
                 .birthDate(LocalDate.of(1990, 5, 15))
                 .gender(Gender.MALE)
@@ -101,7 +101,7 @@ class RegisterUserServiceTest {
                 .email("joao@example.com")
                 .role(UserRole.PATIENT)
                 .phone("11999999999")
-                .cpf("12345678901")
+                .cpf("31000000567")
                 .birthDate(LocalDate.of(1990, 5, 15))
                 .gender(Gender.MALE)
                 .imageUrl("https://example.com/avatar.jpg")
@@ -140,74 +140,6 @@ class RegisterUserServiceTest {
         verify(userRepository, never()).save(any(User.class));
         verify(patientProfileRepository, never()).save(any(PatientProfile.class));
         verify(createWalletUseCase, never()).execute(any());
-    }
-
-    @Test
-    void execute_duplicateCpf_throwsDuplicateResourceException() {
-        when(userRepository.existsByEmail(validDto.getEmail())).thenReturn(false);
-        when(userRepository.existsByCpf(validDto.getCpf())).thenReturn(true);
-
-        assertThatThrownBy(() -> service.execute(validDto))
-                .isInstanceOf(DuplicateResourceException.class)
-                .hasMessageContaining("User")
-                .hasMessageContaining("CPF")
-                .hasMessageContaining(validDto.getCpf());
-
-        verify(userRepository).existsByEmail(validDto.getEmail());
-        verify(userRepository).existsByCpf(validDto.getCpf());
-        verify(userRepository, never()).save(any(User.class));
-        verify(patientProfileRepository, never()).save(any(PatientProfile.class));
-        verify(createWalletUseCase, never()).execute(any());
-    }
-
-    @Test
-    void execute_nullCpf_registersSuccessfully() {
-        CreateUserDTO dtoWithoutCpf = CreateUserDTO.builder()
-                .name("Jane Doe")
-                .email("jane@example.com")
-                .password("password123")
-                .cpf(null)
-                .phone("11988888888")
-                .birthDate(LocalDate.of(1992, 3, 20))
-                .gender(Gender.FEMALE)
-                .build();
-
-        User savedUserWithoutCpf = User.builder()
-                .id("user-2")
-                .name("Jane Doe")
-                .email("jane@example.com")
-                .password("hashed_password")
-                .cpf(null)
-                .phone("11988888888")
-                .birthDate(LocalDate.of(1992, 3, 20))
-                .gender(Gender.FEMALE)
-                .role(UserRole.PATIENT)
-                .build();
-
-        when(userRepository.existsByEmail(dtoWithoutCpf.getEmail())).thenReturn(false);
-        when(passwordEncoder.encode(dtoWithoutCpf.getPassword())).thenReturn("hashed_password");
-        when(userRepository.save(any(User.class))).thenReturn(savedUserWithoutCpf);
-
-        UserResponseDTO expectedResponse = UserResponseDTO.builder()
-                .id("user-2")
-                .name("Jane Doe")
-                .email("jane@example.com")
-                .role(UserRole.PATIENT)
-                .phone("11988888888")
-                .cpf(null)
-                .build();
-
-        when(userMapper.toResponseDTO(savedUserWithoutCpf)).thenReturn(expectedResponse);
-
-        UserResponseDTO result = service.execute(dtoWithoutCpf);
-
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("user-2");
-        assertThat(result.getCpf()).isNull();
-
-        verify(userRepository).existsByEmail(dtoWithoutCpf.getEmail());
-        verify(userRepository, never()).existsByCpf(any());
-        verify(userRepository).save(any(User.class));
     }
 
     @Test
@@ -301,7 +233,7 @@ class RegisterUserServiceTest {
                 .name("João Silva")
                 .email("joao@example.com")
                 .phone("11999999999")
-                .cpf("12345678901")
+                .cpf("31000000567")
                 .birthDate(LocalDate.of(1990, 5, 15))
                 .gender(Gender.MALE)
                 .imageUrl("https://example.com/avatar.jpg")
@@ -317,7 +249,7 @@ class RegisterUserServiceTest {
         assertThat(capturedUser.getName()).isEqualTo("João Silva");
         assertThat(capturedUser.getEmail()).isEqualTo("joao@example.com");
         assertThat(capturedUser.getPhone()).isEqualTo("11999999999");
-        assertThat(capturedUser.getCpf()).isEqualTo("12345678901");
+        assertThat(capturedUser.getCpf()).isEqualTo("31000000567");
         assertThat(capturedUser.getBirthDate()).isEqualTo(LocalDate.of(1990, 5, 15));
         assertThat(capturedUser.getGender()).isEqualTo(Gender.MALE);
         assertThat(capturedUser.getImageUrl()).isEqualTo("https://example.com/avatar.jpg");

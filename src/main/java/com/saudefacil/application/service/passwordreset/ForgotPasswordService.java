@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.passwordreset;
 
+import com.saudefacil.core.util.EmailNormalizer;
 import com.saudefacil.domain.port.out.EmailPort;
 import com.saudefacil.domain.entity.PasswordResetToken;
 import com.saudefacil.domain.entity.User;
@@ -32,7 +33,7 @@ public class ForgotPasswordService implements ForgotPasswordUseCase {
     @Override
     @Transactional
     public void execute(String email) {
-        Optional<User> userOpt = userRepository.findByEmail(email)
+        Optional<User> userOpt = EmailNormalizer.find(email, userRepository::findByEmail)
                 .filter(u -> u.getDeletedAt() == null);
         if (userOpt.isEmpty()) {
             // Don't reveal whether email exists

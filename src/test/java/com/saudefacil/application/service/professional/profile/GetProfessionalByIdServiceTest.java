@@ -45,7 +45,8 @@ class GetProfessionalByIdServiceTest {
         ProfessionalRatingCalculator ratingCalculator = new ProfessionalRatingCalculator();
         ProfessionalConsultationCountCalculator consultationCountCalculator = new ProfessionalConsultationCountCalculator();
         service = new GetProfessionalByIdService(finder,
-                new ProfessionalProfileMapper(ratingCalculator, consultationCountCalculator));
+                new ProfessionalPublicResponseMapper(
+                        new ProfessionalProfileMapper(ratingCalculator, consultationCountCalculator)));
     }
 
     @Test
@@ -56,6 +57,16 @@ class GetProfessionalByIdServiceTest {
 
         assertThat(result.getId()).isEqualTo("prof-1");
         assertThat(result.getName()).isEqualTo("Dra. Ana");
+    }
+
+    @Test
+    void execute_found_omitsPersonalContact() {
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
+
+        var result = service.execute("prof-1");
+
+        assertThat(result.getEmail()).isNull();
+        assertThat(result.getPhone()).isNull();
     }
 
     @Test
@@ -79,6 +90,24 @@ class GetProfessionalByIdServiceTest {
     @Test
     void execute_closedAccount_throwsNotFound() {
         profile.getUser().setDeletedAt(java.time.LocalDateTime.now());
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
+
+        assertThatThrownBy(() -> service.execute("prof-1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void execute_pendingReview_throwsNotFound() {
+        profile.setStatus(ProfessionalProfileStatus.PENDING_REVIEW);
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
+
+        assertThatThrownBy(() -> service.execute("prof-1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void execute_rejected_throwsNotFound() {
+        profile.setStatus(ProfessionalProfileStatus.REJECTED);
         when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
 
         assertThatThrownBy(() -> service.execute("prof-1"))

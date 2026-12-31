@@ -46,8 +46,9 @@ public class UserController {
     public ResponseEntity<Page<UserResponseDTO>> getAllUsers(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) UserRole role) {
-        return ResponseEntity.ok(getAllUsers.execute(page, size, role));
+            @RequestParam(required = false) UserRole role,
+            @RequestParam(required = false) String q) {
+        return ResponseEntity.ok(getAllUsers.execute(page, size, role, q));
     }
 
     @GetMapping("/me")
@@ -90,8 +91,10 @@ public class UserController {
     @PreAuthorize("@adminPolicy.canAdminUpdateUser(authentication)")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Delete user")
-    public ResponseEntity<Void> deleteUser(@PathVariable String userId) {
-        deleteUser.execute(userId);
+    public ResponseEntity<Void> deleteUser(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String userId) {
+        deleteUser.execute(userId, userDetails.getUserId());
         return ResponseEntity.noContent().build();
     }
 

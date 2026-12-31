@@ -76,16 +76,17 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> service.execute(req("j@e.com", "wrong")))
                 .isInstanceOf(UnauthorizedException.class)
-                .hasMessageContaining("Invalid email or password");
+                .hasMessage(AuthService.GENERIC_LOGIN_FAILURE);
     }
 
     @Test
-    void login_unknownEmail_throwsUnauthorized() {
+    void login_unknownEmail_throwsGenericFailure() {
         when(userRepository.findByEmail("unknown@e.com")).thenReturn(Optional.empty());
         when(passwordEncoder.matches(any(), any())).thenReturn(false);
 
         assertThatThrownBy(() -> service.execute(req("unknown@e.com", "pass")))
-                .isInstanceOf(UnauthorizedException.class);
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage(AuthService.GENERIC_LOGIN_FAILURE);
     }
 
     @Test
@@ -95,18 +96,18 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> service.execute(req("j@e.com", "pass")))
                 .isInstanceOf(UnauthorizedException.class)
-                .hasMessageContaining("locked");
+                .hasMessage(AuthService.GENERIC_LOGIN_FAILURE);
     }
 
     @Test
-    void login_googleOnlyAccount_throwsUnauthorized() {
+    void login_googleOnlyAccount_throwsGenericFailure() {
         user.setPassword(null);
         when(userRepository.findByEmail("j@e.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(any(), any())).thenReturn(false);
 
         assertThatThrownBy(() -> service.execute(req("j@e.com", "pass")))
                 .isInstanceOf(UnauthorizedException.class)
-                .hasMessageContaining("Google");
+                .hasMessage(AuthService.GENERIC_LOGIN_FAILURE);
     }
 
     @Test

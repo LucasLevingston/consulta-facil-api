@@ -7,6 +7,7 @@ import com.saudefacil.domain.entity.ExamRequest;
 import com.saudefacil.domain.entity.ExamScheduling;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.ExamRequestStatus;
+import com.saudefacil.domain.enums.ExamSchedulingStatus;
 import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.examrequest.ExamRequestRepositoryPort;
 import com.saudefacil.domain.port.out.user.UserRepositoryPort;
@@ -66,7 +67,8 @@ public class GetMyExamsService implements GetMyExamsUseCase {
                 .updatedAt(e.getUpdatedAt());
 
         ExamScheduling scheduling = e.getScheduling();
-        if (scheduling != null) {
+        // A cancelled booking stays on the row (the request goes back to PENDING): do not expose its lab/time.
+        if (scheduling != null && scheduling.getStatus() != ExamSchedulingStatus.CANCELLED) {
             builder.schedulingId(scheduling.getId())
                     .scheduledAt(LocalDateTime.of(scheduling.getScheduledDate(), scheduling.getScheduledTime()))
                     .labName(scheduling.getExamLab().getName())

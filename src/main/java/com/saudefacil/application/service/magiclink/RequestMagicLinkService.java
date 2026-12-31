@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.magiclink;
 
+import com.saudefacil.core.util.EmailNormalizer;
 import com.saudefacil.application.port.in.auth.RequestMagicLinkUseCase;
 import com.saudefacil.core.util.PiiMask;
 import com.saudefacil.domain.entity.MagicLinkToken;
@@ -35,7 +36,7 @@ public class RequestMagicLinkService implements RequestMagicLinkUseCase {
     @Override
     @Transactional
     public void execute(String email) {
-        Optional<User> userOpt = userRepository.findByEmail(email)
+        Optional<User> userOpt = EmailNormalizer.find(email, userRepository::findByEmail)
                 .filter(u -> u.getDeletedAt() == null);
         if (userOpt.isEmpty()) {
             // don't reveal whether email exists

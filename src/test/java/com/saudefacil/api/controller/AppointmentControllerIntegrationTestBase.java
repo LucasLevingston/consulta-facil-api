@@ -65,7 +65,7 @@ abstract class AppointmentControllerIntegrationTestBase {
     void setUp() throws Exception {
         CreateUserDTO patientDTO = CreateUserDTO.builder()
                 .name("Patient User").email("patient@example.com").password("patient123")
-                .cpf("12345678901").phone("11999999999")
+                .cpf("52998224725").phone("11999999999")
                 .birthDate(LocalDate.of(1990, 1, 1)).gender(Gender.MALE).build();
         patientUserId = register(patientDTO);
         patientToken = login("patient@example.com", "patient123");

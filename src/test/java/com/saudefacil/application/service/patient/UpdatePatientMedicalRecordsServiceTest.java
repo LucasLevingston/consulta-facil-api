@@ -135,7 +135,7 @@ class UpdatePatientMedicalRecordsServiceTest {
     }
 
     @Test
-    void execute_nullBloodType_keepsBloodType() {
+    void execute_explicitNullBloodType_clearsBloodType() {
         MedicalRecord existing = MedicalRecord.builder()
                 .id("rec-1").patientProfile(profile).bloodType(BloodType.A_POSITIVE).build();
         profile.setMedicalRecord(existing);
@@ -146,7 +146,23 @@ class UpdatePatientMedicalRecordsServiceTest {
 
         Map<String, Object> result = service.execute("user-1", updates);
 
+        assertThat(result.get("bloodType")).isNull();
+    }
+
+    @Test
+    void execute_absentBloodTypeHeightWeight_keepsThem() {
+        MedicalRecord existing = MedicalRecord.builder()
+                .id("rec-1").patientProfile(profile).bloodType(BloodType.A_POSITIVE)
+                .height(new BigDecimal("1.80")).weight(new BigDecimal("80.0"))
+                .build();
+        profile.setMedicalRecord(existing);
+        when(patientProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(profile));
+
+        Map<String, Object> result = service.execute("user-1", Map.of("allergies", "dust"));
+
         assertThat(result.get("bloodType")).isEqualTo("A_POSITIVE");
+        assertThat(result.get("height")).isEqualTo(new BigDecimal("1.80"));
+        assertThat(result.get("weight")).isEqualTo(new BigDecimal("80.0"));
     }
 
     @Test
@@ -166,7 +182,7 @@ class UpdatePatientMedicalRecordsServiceTest {
     }
 
     @Test
-    void execute_nullHeightAndWeight_keepsThem() {
+    void execute_explicitNullHeightAndWeight_clearsThem() {
         MedicalRecord existing = MedicalRecord.builder()
                 .id("rec-1").patientProfile(profile)
                 .height(new BigDecimal("1.80"))
@@ -181,8 +197,8 @@ class UpdatePatientMedicalRecordsServiceTest {
 
         Map<String, Object> result = service.execute("user-1", updates);
 
-        assertThat(result.get("height")).isEqualTo(new BigDecimal("1.80"));
-        assertThat(result.get("weight")).isEqualTo(new BigDecimal("80.0"));
+        assertThat(result.get("height")).isNull();
+        assertThat(result.get("weight")).isNull();
     }
 
     @Test

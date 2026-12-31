@@ -41,6 +41,12 @@ public class NoOpEmailAdapter implements EmailPort {
     }
 
     @Override
+    public void sendAppointmentRescheduled(String to, String patientName, String professionalName,
+                                           String dateStr) {
+        log.warn("[Email] NÃO ENVIADO (nenhum provedor de e-mail configurado; defina SMTP_HOST) — remarcação de consulta não enviada para {}", PiiMask.maskEmail(to));
+    }
+
+    @Override
     public void sendAppointmentReminder(String to, String patientName, String professionalName,
                                         String dateStr, String modality) {
         log.warn("[Email] NÃO ENVIADO (nenhum provedor de e-mail configurado; defina SMTP_HOST) — lembrete de consulta não enviado para {}", PiiMask.maskEmail(to));

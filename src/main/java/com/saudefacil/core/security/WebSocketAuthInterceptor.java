@@ -17,6 +17,7 @@ import org.springframework.util.StringUtils;
 
 import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Component
@@ -38,8 +39,10 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         if (command == StompCommand.CONNECT) {
             authenticate(accessor);
         } else if (command == StompCommand.SUBSCRIBE) {
+            revalidateSession(accessor);
             authorizeSubscribe(accessor);
         } else if (command == StompCommand.SEND) {
+            revalidateSession(accessor);
             authorizeSend(accessor);
         }
         return message;
@@ -53,8 +56,30 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         }
         String userId = jwtTokenProvider.getUserIdFromToken(token);
         CustomUserDetails userDetails = userDetailsService.loadUserById(userId);
+        if (userDetails.revokesTokenIssuedAt(jwtTokenProvider.getIssuedAt(token))) {
+            throw new AccessDeniedException("WebSocket CONNECT requires a valid JWT");
+        }
         accessor.setUser(new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities()));
+        storeSessionToken(accessor, token);
         log.debug("WebSocket autenticado: {}", userId);
+    }
+
+    // Expiry and blacklist can change after CONNECT, so SEND and SUBSCRIBE check the stored token again.
+    // A session without a stored token is refused.
+    private void revalidateSession(StompHeaderAccessor accessor) {
+        Map<String, Object> attributes = accessor.getSessionAttributes();
+        Object token = attributes == null ? null : attributes.get(WebSocketConstants.SESSION_TOKEN_ATTRIBUTE);
+        if (!(token instanceof String jwt) || !jwtTokenProvider.validateToken(jwt)
+                || jwtBlacklistPort.isBlacklisted(jwt)) {
+            throw new AccessDeniedException("WebSocket session expired or revoked");
+        }
+    }
+
+    private void storeSessionToken(StompHeaderAccessor accessor, String token) {
+        Map<String, Object> attributes = accessor.getSessionAttributes();
+        if (attributes != null) {
+            attributes.put(WebSocketConstants.SESSION_TOKEN_ATTRIBUTE, token);
+        }
     }
 
     private void authorizeSubscribe(StompHeaderAccessor accessor) {

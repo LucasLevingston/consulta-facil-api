@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,8 +26,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** A walk-in reaches an account the person created only after the identity document is confirmed. */
 class WalkInIdentityConfirmationIntegrationTest extends PatientProfileControllerTestBase {
 
-    private static final String CPF = "40000000001";
+    private static final String CPF = "40000000124";
     private static final String TYPED_NAME = "Nome Digitado";
+    private static final String BASE_CPF = "52998224725";
+    private static final String BIRTH_DATE = "1990-01-01";
 
     @Autowired private PatientProfileRepository patientProfileRepository;
 
@@ -59,7 +62,7 @@ class WalkInIdentityConfirmationIntegrationTest extends PatientProfileController
     void confirmed_linksToTheAccount() throws Exception {
         String accountId = register("joao.teste@example.com", CPF);
 
-        walkIn(Map.of("patientName", TYPED_NAME, "patientCpf", CPF, "identityVerified", true))
+        walkIn(Map.of("patientName", TYPED_NAME, "patientCpf", CPF, "patientBirthDate", BIRTH_DATE))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.patientName", equalTo("Pessoa Teste")));
 
@@ -76,10 +79,31 @@ class WalkInIdentityConfirmationIntegrationTest extends PatientProfileController
     }
 
     @Test
-    void patientIdOfAnAccount_requiresConfirmation() throws Exception {
+    void patientIdOfAnAccount_requiresMatchingIdentifiers() throws Exception {
         walkIn(Map.of("patientId", accountProfileId)).andExpect(status().isBadRequest());
-        walkIn(Map.of("patientId", accountProfileId, "identityVerified", true))
+        walkIn(Map.of("patientId", accountProfileId, "patientCpf", BASE_CPF, "patientBirthDate", BIRTH_DATE))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void wrongBirthDate_fallsBackToWalkInRecordWithoutRevealingTheAccount() throws Exception {
+        String accountId = register("carla.teste@example.com", CPF);
+
+        JsonNode created = created(walkIn(Map.of("patientName", TYPED_NAME, "patientCpf", CPF,
+                "patientBirthDate", "1991-02-02")));
+
+        assertThat(created.get("patientName").asText()).isEqualTo(TYPED_NAME);
+        assertAppointmentsOf(accountId, "carla.teste@example.com", 0);
+    }
+
+    @Test
+    void patientIdWithWrongBirthDate_isRejectedWithoutEchoingPatientData() throws Exception {
+        String body = walkIn(Map.of("patientId", accountProfileId, "patientCpf", BASE_CPF,
+                "patientBirthDate", "1991-02-02"))
+                .andExpect(status().isBadRequest())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).doesNotContain(BASE_CPF, accountProfileId);
     }
 
     private ResultActions walkIn(Map<String, Object> patient) throws Exception {
@@ -100,7 +124,8 @@ class WalkInIdentityConfirmationIntegrationTest extends PatientProfileController
 
     private String register(String email, String cpf) throws Exception {
         CreateUserDTO dto = CreateUserDTO.builder()
-                .name("Pessoa Teste").email(email).password("pass1234").cpf(cpf).build();
+                .name("Pessoa Teste").email(email).password("pass1234").cpf(cpf)
+                .birthDate(LocalDate.of(1990, 1, 1)).build();
         String response = mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))

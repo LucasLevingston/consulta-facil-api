@@ -25,11 +25,11 @@ class BillingPaymentAuthorizationIntegrationTest extends BillingPaymentControlle
     @BeforeEach
     void setUpActors() throws Exception {
         registerUser("Other Patient", "other-patient@example.com", "otherpass1",
-                "41122233355", "11999993333");
+                "41122233310", "11999993333");
         otherToken = loginAndGetToken("other-patient@example.com", "otherpass1");
 
         doctorUserId = registerUser("Billing Doctor", "billing-doctor@example.com", "doctorpass1",
-                "41122233366", "11999994444");
+                "41122233400", "11999994444");
         promoteTo(doctorUserId, UserRole.PROFESSIONAL);
         doctorToken = loginAndGetToken("billing-doctor@example.com", "doctorpass1");
     }

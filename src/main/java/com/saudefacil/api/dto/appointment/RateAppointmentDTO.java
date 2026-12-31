@@ -13,9 +13,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class RateAppointmentDTO {
-    @NotNull(message = "Stars are required")
-    @Min(value = 1, message = "Rating must be at least 1")
-    @Max(value = 5, message = "Rating must be at most 5")
+    @NotNull(message = "A nota em estrelas é obrigatória")
+    @Min(value = 1, message = "A nota deve ser de no mínimo 1")
+    @Max(value = 5, message = "A nota deve ser de no máximo 5")
     private Integer stars;
 
     private String comment;

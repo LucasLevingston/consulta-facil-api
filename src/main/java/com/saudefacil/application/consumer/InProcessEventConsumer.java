@@ -3,6 +3,7 @@ package com.saudefacil.application.consumer;
 import com.saudefacil.domain.event.AppointmentCanceledEvent;
 import com.saudefacil.domain.event.AppointmentConfirmedEvent;
 import com.saudefacil.domain.event.AppointmentCreatedEvent;
+import com.saudefacil.domain.event.AppointmentRescheduledEvent;
 import com.saudefacil.domain.event.PaymentFailedEvent;
 import com.saudefacil.domain.event.PaymentSucceededEvent;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,12 @@ public class InProcessEventConsumer {
     @TransactionalEventListener(fallbackExecution = true)
     public void whatsApp(AppointmentCanceledEvent event) {
         appointmentWhatsAppConsumer.onAppointmentCanceled(event);
+    }
+
+    @Async
+    @TransactionalEventListener(fallbackExecution = true)
+    public void email(AppointmentRescheduledEvent event) {
+        appointmentEmailConsumer.onAppointmentRescheduled(event);
     }
 
     @Async

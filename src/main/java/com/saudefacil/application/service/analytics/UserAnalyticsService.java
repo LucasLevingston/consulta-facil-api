@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -21,12 +22,15 @@ import java.util.List;
 public class UserAnalyticsService implements UserAnalyticsUseCase {
 
     private final UserAnalyticsPort repo;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
     public UserAnalyticsDTO getUserAnalytics(AnalyticsPeriod period) {
-        LocalDateTime since = period.startFrom(LocalDateTime.now());
-        LocalDateTime startOfMonth = LocalDateTime.now().withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0);
+        // Business clock: the month boundary must follow the business calendar, not the server's.
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime since = period.startFrom(now);
+        LocalDateTime startOfMonth = now.toLocalDate().withDayOfMonth(1).atStartOfDay();
 
         long total = repo.count();
         long patients = repo.countByRole(UserRole.PATIENT);

@@ -156,4 +156,20 @@ class GetClinicReceptionistsServiceTest {
         verify(clinicRepository).findById("clinic-1");
         verify(clinicReceptionistRepository).findByClinicId("clinic-1");
     }
+
+    @Test
+    void execute_softDeletedReceptionist_isNotListed() {
+        User closed = User.builder()
+                .id("receptionist-3").name("Ex Reception").email("ex@example.com")
+                .role(UserRole.RECEPTIONIST).deletedAt(LocalDateTime.now()).build();
+        ClinicReceptionist closedReceptionist = ClinicReceptionist.builder()
+                .id("clin-rec-3").clinic(clinic).user(closed).createdAt(LocalDateTime.now()).build();
+        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicReceptionistRepository.findByClinicId("clinic-1"))
+                .thenReturn(List.of(clinicReceptionist1, closedReceptionist));
+
+        List<ReceptionistResponseDTO> result = service.execute("clinic-1", "owner-1");
+
+        assertThat(result).extracting(ReceptionistResponseDTO::getId).containsExactly("clin-rec-1");
+    }
 }

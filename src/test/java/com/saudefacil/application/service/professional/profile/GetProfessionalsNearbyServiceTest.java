@@ -56,7 +56,8 @@ class GetProfessionalsNearbyServiceTest {
         ProfessionalConsultationCountCalculator consultationCountCalculator = new ProfessionalConsultationCountCalculator();
         service = new GetProfessionalsNearbyService(
                 professionalProfileRepository,
-                new ProfessionalProfileMapper(ratingCalculator, consultationCountCalculator));
+                new ProfessionalPublicResponseMapper(
+                        new ProfessionalProfileMapper(ratingCalculator, consultationCountCalculator)));
     }
 
     @Test
@@ -69,6 +70,8 @@ class GetProfessionalsNearbyServiceTest {
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getId()).isEqualTo("prof-3");
         assertThat(result.get(0).getName()).isEqualTo("Dra. Helena");
+        assertThat(result.get(0).getEmail()).isNull();
+        assertThat(result.get(0).getPhone()).isNull();
     }
 
     @Test

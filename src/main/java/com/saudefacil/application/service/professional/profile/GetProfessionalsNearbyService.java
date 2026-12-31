@@ -15,7 +15,7 @@ import java.util.List;
 public class GetProfessionalsNearbyService implements GetProfessionalsNearbyUseCase {
 
     private final ProfessionalProfileRepositoryPort professionalProfileRepository;
-    private final ProfessionalProfileMapper mapper;
+    private final ProfessionalPublicResponseMapper mapper;
 
     @Override
     public List<ProfessionalResponseDTO> execute(double lat, double lng, double radiusKm,
@@ -23,7 +23,7 @@ public class GetProfessionalsNearbyService implements GetProfessionalsNearbyUseC
         String specParam = resolveEnumName(Specialty.class, specialty);
         String profParam = resolveEnumName(ProfessionalType.class, profession);
         return professionalProfileRepository.findNearby(lat, lng, radiusKm, specParam, profParam)
-                .stream().map(mapper::toResponseDTO).toList();
+                .stream().map(mapper::toPublicResponseDTO).toList();
     }
 
     private <T extends Enum<T>> String resolveEnumName(Class<T> enumClass, String value) {

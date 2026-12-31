@@ -9,6 +9,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -63,5 +65,19 @@ class ReferralCodeGeneratorTest {
                 .isInstanceOf(IllegalStateException.class);
         verify(referralCodeRepository, times(10)).existsByCode(anyString());
         verify(referralCodeRepository, never()).save(any());
+    }
+
+    @Test
+    void generateAndSave_reusesTheUsersExistingRow() {
+        ReferralCode current = ReferralCode.builder()
+                .id("rc-1").userId("user-1").code("OLD123").active(false).build();
+        when(referralCodeRepository.findByUserId("user-1")).thenReturn(Optional.of(current));
+        when(referralCodeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ReferralCode result = generator.generateAndSave("user-1");
+
+        assertThat(result).isSameAs(current);
+        assertThat(result.getCode()).isNotEqualTo("OLD123");
+        assertThat(result.isActive()).isTrue();
     }
 }

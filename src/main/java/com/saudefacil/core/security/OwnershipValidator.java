@@ -1,6 +1,8 @@
 package com.saudefacil.core.security;
 
 import com.saudefacil.domain.entity.Appointment;
+import com.saudefacil.domain.enums.AppointmentModality;
+import com.saudefacil.domain.enums.AppointmentStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
@@ -11,6 +13,13 @@ public class OwnershipValidator {
         if (!isParticipant(appointment, userId)) {
             throw new AccessDeniedException("Access denied to appointment " + appointment.getId());
         }
+    }
+
+    /** Full address: participants only, in-person and not canceled. */
+    public boolean canViewProfessionalAddress(Appointment appointment, String userId) {
+        return appointment.getModality() == AppointmentModality.IN_PERSON
+                && appointment.getStatus() != AppointmentStatus.CANCELED
+                && isParticipant(appointment, userId);
     }
 
     public void verifyPatientOwnership(Appointment appointment, String userId) {

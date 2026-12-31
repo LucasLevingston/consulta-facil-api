@@ -51,7 +51,7 @@ class MagicLinkIntegrationTest {
                         .name("Magic User")
                         .email("magic@example.com")
                         .password("password123")
-                        .cpf("55566677788")
+                        .cpf("31000001539")
                         .phone("11988880000")
                         .birthDate(LocalDate.of(1995, 5, 20))
                         .gender(Gender.MALE)

@@ -63,6 +63,9 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
 
         if (couponCode != null && !couponCode.isBlank()) {
             CouponValidationResponseDTO coupon = validateCouponUseCase.execute(couponCode, userId, planId, plan.getPrice());
+            if (coupon.getFinalPrice() == null || coupon.getFinalPrice().signum() <= 0) {
+                throw new BadRequestException("Este cupom zera o valor do plano, por isso não pode ser usado no checkout de assinatura");
+            }
             finalPrice = coupon.getFinalPrice();
             couponId = coupon.getCouponId();
             discountApplied = coupon.getDiscountAmount();
@@ -74,7 +77,7 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
         PlanCredit credit = PlanCredit.of(subscription, finalPrice, plan.durationDays(), now).orElse(null);
         // With credit left, the new recurring charge only starts when the converted time ends.
         OffsetDateTime startDate = credit == null ? OffsetDateTime.now().plusSeconds(30)
-                : credit.firstChargeAt(now).atZone(ZoneId.systemDefault()).toOffsetDateTime();
+                : credit.firstChargeAt().atZone(ZoneId.systemDefault()).toOffsetDateTime();
 
         try {
             PreApprovalAutoRecurringCreateRequest autoRecurring = PreApprovalAutoRecurringCreateRequest.builder()
@@ -104,7 +107,7 @@ public class SubscriptionCheckoutService implements CreateCheckoutUseCase {
                     .referralSlug(referralSlug != null && !referralSlug.isBlank()
                             ? referralSlug.trim().toUpperCase() : null)
                     .creditAt(credit == null ? null : now)
-                    .firstChargeAt(credit == null ? null : credit.firstChargeAt(now))
+                    .firstChargeAt(credit == null ? null : credit.firstChargeAt())
                     .build());
             subscriptionRepository.save(subscription);
 

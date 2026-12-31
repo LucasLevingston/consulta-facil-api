@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -48,9 +49,9 @@ class WalkInPatientAccessIntegrationTest {
 
     @Test
     void walkInByCpf_doesNotGrantAccessToPatientData() throws Exception {
-        String patientUserId = register("walkin.patient@test.com", "30000000001");
+        String patientUserId = register("walkin.patient@test.com", "30000000116");
 
-        String professionalUserId = register("walkin.doctor@test.com", "30000000002");
+        String professionalUserId = register("walkin.doctor@test.com", "30000000035");
         User doctor = userRepository.findById(professionalUserId).orElseThrow();
         doctor.setRole(UserRole.PROFESSIONAL);
         userRepository.saveAndFlush(doctor);
@@ -68,8 +69,8 @@ class WalkInPatientAccessIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "professionalId", profile.getId(),
                                 "patientName", "Pessoa Teste",
-                                "patientCpf", "300.000.000-01",
-                                "identityVerified", true,
+                                "patientCpf", "300.000.001-16",
+                                "patientBirthDate", "1990-01-01",
                                 "performedAt", LocalDateTime.now().minusDays(1).withNano(0).toString(),
                                 "paymentStatus", "FREE"))))
                 .andExpect(status().is2xxSuccessful())
@@ -99,6 +100,7 @@ class WalkInPatientAccessIntegrationTest {
                                 .email(email)
                                 .password("pass1234")
                                 .cpf(cpf)
+                                .birthDate(LocalDate.of(1990, 1, 1))
                                 .build())))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

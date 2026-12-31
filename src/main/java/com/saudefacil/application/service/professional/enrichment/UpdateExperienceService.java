@@ -12,6 +12,7 @@ import com.saudefacil.domain.entity.ProfessionalExperience;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.port.out.professional.enrichment.ProfessionalExperienceRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,7 @@ public class UpdateExperienceService implements UpdateExperienceUseCase {
     private final ProfessionalProfileMapper mapper;
 
     @Override
+    @CacheEvict(value = "professional-profile", allEntries = true)
     @Transactional
     public ProfessionalResponseDTO execute(String userId, String experienceId, ProfessionalExperienceDTO dto) {
         ProfessionalProfile profile = profileByUserIdFinder.findOrThrow(userId);

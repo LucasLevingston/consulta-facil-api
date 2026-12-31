@@ -42,7 +42,7 @@ class CheckInEdgeCasesTest extends QueueAndCheckInTestBase {
                         .name("Queue Patient Two")
                         .email("queue.patient2@test.com")
                         .password("password1")
-                        .cpf("99988877766")
+                        .cpf("31000003230")
                         .phone("11933333333")
                         .birthDate(LocalDate.of(1992, 3, 10))
                         .gender(Gender.MALE)

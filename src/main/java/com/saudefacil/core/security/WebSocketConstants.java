@@ -8,6 +8,8 @@ public final class WebSocketConstants {
     public static final String WILDCARD = "*";
     public static final String BEARER_PREFIX = "Bearer ";
     public static final String AUTH_HEADER = "Authorization";
+    /** Session attribute holding the JWT accepted at CONNECT, re-checked on every SEND and SUBSCRIBE. */
+    public static final String SESSION_TOKEN_ATTRIBUTE = "wsJwt";
 
     private WebSocketConstants() {
         throw new IllegalStateException("Constants class");

@@ -6,6 +6,7 @@ import com.saudefacil.domain.entity.Clinic;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.NotificationStatus;
+import com.saudefacil.domain.enums.ProfessionalProfileStatus;
 import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
 import com.saudefacil.domain.port.out.clinic.ClinicRepositoryPort;
@@ -93,7 +94,7 @@ class SendClinicInviteServiceTest {
 
     @Test
     void execute_validInviteRequest_sendsInviteSuccessfully() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professionalProfile));
         when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1")).thenReturn(false);
         when(notificationRepository.existsByClinicIdAndProfessionalProfileIdAndStatus(
@@ -101,7 +102,7 @@ class SendClinicInviteServiceTest {
 
         service.execute("clinic-1", "prof-1", "user-owner");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(professionalProfileRepository).findById("prof-1");
         verify(clinicMemberRepository).existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1");
         verify(notificationRepository).existsByClinicIdAndProfessionalProfileIdAndStatus(
@@ -111,45 +112,45 @@ class SendClinicInviteServiceTest {
 
     @Test
     void execute_clinicNotFound_throwsResourceNotFoundException() {
-        when(clinicRepository.findById("unknown-clinic")).thenReturn(Optional.empty());
+        when(clinicRepository.findByIdForUpdate("unknown-clinic")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("unknown-clinic", "prof-1", "user-owner"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Clinic");
 
-        verify(clinicRepository).findById("unknown-clinic");
+        verify(clinicRepository).findByIdForUpdate("unknown-clinic");
         verify(notificationRepository, never()).save(any());
     }
 
     @Test
     void execute_userNotClinicOwner_throwsBadRequestException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
 
         assertThatThrownBy(() -> service.execute("clinic-1", "prof-1", "user-other"))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Only the clinic owner can invite professionals");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(notificationRepository, never()).save(any());
     }
 
     @Test
     void execute_professionalNotFound_throwsResourceNotFoundException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(professionalProfileRepository.findById("unknown-prof")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("clinic-1", "unknown-prof", "user-owner"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Professional");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(professionalProfileRepository).findById("unknown-prof");
         verify(notificationRepository, never()).save(any());
     }
 
     @Test
     void execute_professionalAlreadyMember_throwsBadRequestException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professionalProfile));
         when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1")).thenReturn(true);
 
@@ -157,15 +158,51 @@ class SendClinicInviteServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("already a member of this clinic");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(professionalProfileRepository).findById("prof-1");
         verify(clinicMemberRepository).existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1");
         verify(notificationRepository, never()).save(any());
     }
 
     @Test
+    void execute_rejectedApplication_throwsBadRequestAndSendsNoInvite() {
+        ProfessionalProfile rejected = ProfessionalProfile.builder()
+                .id("prof-rejected")
+                .user(professional)
+                .status(ProfessionalProfileStatus.REJECTED)
+                .build();
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
+        when(professionalProfileRepository.findById("prof-rejected")).thenReturn(Optional.of(rejected));
+
+        assertThatThrownBy(() -> service.execute("clinic-1", "prof-rejected", "user-owner"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Profissional com candidatura recusada não pode ser convidado para uma clínica");
+
+        verify(clinicMemberRepository, never()).existsByClinicIdAndProfessionalProfileId(any(), any());
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void execute_pendingReviewApplication_isNotBlockedByRejectionRule() {
+        ProfessionalProfile pending = ProfessionalProfile.builder()
+                .id("prof-pending")
+                .user(professional)
+                .status(ProfessionalProfileStatus.PENDING_REVIEW)
+                .build();
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
+        when(professionalProfileRepository.findById("prof-pending")).thenReturn(Optional.of(pending));
+        when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-pending")).thenReturn(false);
+        when(notificationRepository.existsByClinicIdAndProfessionalProfileIdAndStatus(
+                "clinic-1", "prof-pending", NotificationStatus.PENDING)).thenReturn(false);
+
+        service.execute("clinic-1", "prof-pending", "user-owner");
+
+        verify(notificationRepository).save(any());
+    }
+
+    @Test
     void execute_pendingInviteAlreadyExists_throwsBadRequestException() {
-        when(clinicRepository.findById("clinic-1")).thenReturn(Optional.of(clinic));
+        when(clinicRepository.findByIdForUpdate("clinic-1")).thenReturn(Optional.of(clinic));
         when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(professionalProfile));
         when(clinicMemberRepository.existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1")).thenReturn(false);
         when(notificationRepository.existsByClinicIdAndProfessionalProfileIdAndStatus(
@@ -175,7 +212,7 @@ class SendClinicInviteServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("pending invitation already exists");
 
-        verify(clinicRepository).findById("clinic-1");
+        verify(clinicRepository).findByIdForUpdate("clinic-1");
         verify(professionalProfileRepository).findById("prof-1");
         verify(clinicMemberRepository).existsByClinicIdAndProfessionalProfileId("clinic-1", "prof-1");
         verify(notificationRepository).existsByClinicIdAndProfessionalProfileIdAndStatus(

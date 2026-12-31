@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -41,6 +43,7 @@ public class ResetPasswordService implements ResetPasswordUseCase {
         }
         user.setPassword(passwordEncoder.encode(newPassword));
         user.resetLoginAttempts();
+        user.setTokensValidAfter(LocalDateTime.now());
         token.setUsed(true);
         tokenRepository.save(token);
         refreshTokenRepository.deleteByUserId(user.getId());

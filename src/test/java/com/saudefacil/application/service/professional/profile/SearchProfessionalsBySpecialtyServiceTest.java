@@ -32,7 +32,7 @@ class SearchProfessionalsBySpecialtyServiceTest {
     ProfessionalProfileRepositoryPort professionalProfileRepository;
 
     @Mock
-    ProfessionalProfileMapper mapper;
+    ProfessionalPublicResponseMapper mapper;
 
     SearchProfessionalsBySpecialtyService service;
 
@@ -100,8 +100,8 @@ class SearchProfessionalsBySpecialtyServiceTest {
                 eq(pageable)
         )).thenReturn(page);
 
-        when(mapper.toResponseDTO(profile1)).thenReturn(dto1);
-        when(mapper.toResponseDTO(profile2)).thenReturn(dto2);
+        when(mapper.toPublicResponseDTO(profile1)).thenReturn(dto1);
+        when(mapper.toPublicResponseDTO(profile2)).thenReturn(dto2);
 
         Page<ProfessionalResponseDTO> result = service.execute("CARDIOLOGIA", pageable);
 
@@ -128,7 +128,7 @@ class SearchProfessionalsBySpecialtyServiceTest {
                 eq(pageable)
         )).thenReturn(page);
 
-        when(mapper.toResponseDTO(profile1)).thenReturn(dto);
+        when(mapper.toPublicResponseDTO(profile1)).thenReturn(dto);
 
         Page<ProfessionalResponseDTO> result = service.execute("cardiologia", pageable);
 
@@ -154,7 +154,7 @@ class SearchProfessionalsBySpecialtyServiceTest {
                 eq(pageable)
         )).thenReturn(page);
 
-        when(mapper.toResponseDTO(profile1)).thenReturn(dto);
+        when(mapper.toPublicResponseDTO(profile1)).thenReturn(dto);
 
         Page<ProfessionalResponseDTO> result = service.execute("CaRdIoLoGiA", pageable);
 
@@ -206,7 +206,7 @@ class SearchProfessionalsBySpecialtyServiceTest {
                 eq(pageable)
         )).thenReturn(page);
 
-        when(mapper.toResponseDTO(profile1)).thenReturn(dto);
+        when(mapper.toPublicResponseDTO(profile1)).thenReturn(dto);
 
         Page<ProfessionalResponseDTO> result = service.execute("CARDIOLOGIA", pageable);
 
@@ -233,7 +233,7 @@ class SearchProfessionalsBySpecialtyServiceTest {
                 eq(pageable)
         )).thenReturn(page);
 
-        when(mapper.toResponseDTO(profile1)).thenReturn(dto);
+        when(mapper.toPublicResponseDTO(profile1)).thenReturn(dto);
 
         Page<ProfessionalResponseDTO> result = service.execute("CARDIOLOGIA", pageable);
 

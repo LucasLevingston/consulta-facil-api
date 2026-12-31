@@ -203,4 +203,11 @@ class GlobalExceptionHandlerTest {
         var response = handler.handleIllegalArgument(new IllegalArgumentException("bad value"), request);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
+
+    @Test
+    void handleVideoRoomUnavailable_returns503() {
+        var response = handler.handleVideoRoomUnavailable(new VideoRoomUnavailableException(), request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getBody().getMessage()).contains("Videochamada");
+    }
 }

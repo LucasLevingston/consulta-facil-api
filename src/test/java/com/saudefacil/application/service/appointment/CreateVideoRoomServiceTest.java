@@ -1,6 +1,7 @@
 package com.saudefacil.application.service.appointment;
 
 import com.saudefacil.api.dto.appointment.VideoRoomResponseDTO;
+import com.saudefacil.core.exception.VideoRoomUnavailableException;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.ProfessionalProfile;
@@ -156,21 +157,27 @@ class CreateVideoRoomServiceTest {
     }
 
     @Test
-    void execute_roomCreationFails_returnsEmptyVideoRoom() {
-        VideoCallPort.VideoCallResult failedRoomResult = new VideoCallPort.VideoCallResult("", "", "");
-
+    void execute_roomCreationFails_throwsVideoRoomUnavailable() {
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
-        when(videoCallPort.createRoom(eq("appt-1"), anyLong())).thenReturn(failedRoomResult);
+        when(videoCallPort.createRoom(eq("appt-1"), anyLong()))
+                .thenReturn(new VideoCallPort.VideoCallResult("", "", ""));
 
-        VideoRoomResponseDTO result = service.execute("appt-1", "patient-1");
+        assertThatThrownBy(() -> service.execute("appt-1", "patient-1"))
+                .isInstanceOf(VideoRoomUnavailableException.class);
 
-        assertThat(result)
-                .isNotNull()
-                .extracting("roomUrl", "token", "expiresAt")
-                .containsExactly("", "", "");
-
-        verify(videoCallPort).createRoom(eq("appt-1"), anyLong());
         verify(videoCallPort, never()).createToken(anyString(), anyString(), anyLong());
+    }
+
+    @Test
+    void execute_tokenCreationFails_throwsVideoRoomUnavailable() {
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+        when(videoCallPort.createRoom(eq("appt-1"), anyLong()))
+                .thenReturn(new VideoCallPort.VideoCallResult("https://daily.co/my-room", "", "2025-01-15T15:30:00Z"));
+        when(videoCallPort.createToken(eq("my-room"), eq("patient-1"), anyLong()))
+                .thenReturn(new VideoCallPort.VideoCallResult("", "", ""));
+
+        assertThatThrownBy(() -> service.execute("appt-1", "patient-1"))
+                .isInstanceOf(VideoRoomUnavailableException.class);
     }
 
     @Test
@@ -201,7 +208,9 @@ class CreateVideoRoomServiceTest {
         long expected = appointment.getScheduledAt().plusMinutes(90).atZone(clock.getZone()).toEpochSecond();
         when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
         when(videoCallPort.createRoom("appt-1", expected))
-                .thenReturn(new VideoCallPort.VideoCallResult("", "", ""));
+                .thenReturn(new VideoCallPort.VideoCallResult("https://daily.co/my-room", "", ""));
+        when(videoCallPort.createToken(anyString(), anyString(), anyLong()))
+                .thenReturn(new VideoCallPort.VideoCallResult("", "token-abc", ""));
 
         service.execute("appt-1", "patient-1");
 

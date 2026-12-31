@@ -9,7 +9,9 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -88,6 +90,10 @@ public class User {
 
     private LocalDateTime lockedUntil;
 
+    /** Access tokens issued at or before this instant are rejected. Set when the password is reset. */
+    @Column(name = "tokens_valid_after")
+    private LocalDateTime tokensValidAfter;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -131,6 +137,21 @@ public class User {
         this.lockedUntil = null;
     }
 
+    /**
+     * True when an access token with this issue time was minted at or before the last revocation point.
+     * Compared at whole-second precision, the precision of the JWT iat claim; a missing iat counts as revoked.
+     */
+    public boolean revokesTokenIssuedAt(Date issuedAt) {
+        if (this.tokensValidAfter == null) {
+            return false;
+        }
+        if (issuedAt == null) {
+            return true;
+        }
+        long cutoff = this.tokensValidAfter.atZone(ZoneId.systemDefault()).toEpochSecond();
+        return issuedAt.toInstant().getEpochSecond() <= cutoff;
+    }
+
     public boolean isCurrentlyLocked() {
         return this.lockedUntil != null && this.lockedUntil.isAfter(LocalDateTime.now());
     }
@@ -140,6 +161,30 @@ public class User {
         boolean createdByStaff = walkInCpf != null
                 || (email != null && email.startsWith("walkin-") && email.endsWith(".local"));
         return createdByStaff && password == null && googleId == null;
+    }
+
+    /**
+     * True only when the CPF and birth date presented by the person equal the ones stored on this account.
+     * A missing value on either side never matches, so an account without both identifiers cannot be proven.
+     */
+    public boolean presentsIdentity(String presentedCpf, LocalDate presentedBirthDate) {
+        String storedDigits = digitsOf(this.cpf);
+        String presentedDigits = digitsOf(presentedCpf);
+        return storedDigits != null && !storedDigits.isEmpty()
+                && storedDigits.equals(presentedDigits)
+                && this.birthDate != null
+                && this.birthDate.equals(presentedBirthDate);
+    }
+
+    /** True only when the CPF typed at the desk equals the one stored on this walk-in record. */
+    public boolean hasWalkInCpf(String presentedCpf) {
+        String storedDigits = digitsOf(this.walkInCpf);
+        return storedDigits != null && !storedDigits.isEmpty()
+                && storedDigits.equals(digitsOf(presentedCpf));
+    }
+
+    private static String digitsOf(String value) {
+        return value == null ? null : value.replaceAll("\\D", "");
     }
 
     public void promote(UserRole newRole) {

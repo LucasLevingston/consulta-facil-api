@@ -54,7 +54,7 @@ class ArchivedAppointmentIntegrationTest extends PrescriptionControllerTestBase 
 
     private String adminToken() throws Exception {
         String id = registerUser("Archive Admin", "archive-admin@example.com", "archiveadm1",
-                "22233344455", "11999993333");
+                "31000000800", "11999993333");
         User admin = userRepository.findById(id).orElseThrow();
         admin.setRole(UserRole.ADMIN);
         userRepository.saveAndFlush(admin);

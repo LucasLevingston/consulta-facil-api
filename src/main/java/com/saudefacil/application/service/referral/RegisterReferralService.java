@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
 @Service
 @RequiredArgsConstructor
 public class RegisterReferralService implements RegisterReferralUseCase {
@@ -22,8 +24,9 @@ public class RegisterReferralService implements RegisterReferralUseCase {
     @Override
     @Transactional
     public void execute(String referredId, String code) {
-        ReferralCode referralCode = referralCodeRepository.findByCode(code)
-                .orElseThrow(() -> new ResourceNotFoundException("ReferralCode", code));
+        String normalised = code == null ? null : code.trim().toUpperCase(Locale.ROOT);
+        ReferralCode referralCode = referralCodeRepository.findByCode(normalised)
+                .orElseThrow(() -> new ResourceNotFoundException("ReferralCode", normalised));
 
         if (!referralCode.isActive()) {
             throw new BadRequestException("Código de indicação inativo");

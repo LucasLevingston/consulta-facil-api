@@ -43,7 +43,7 @@ class DataProtectionSecurityIntegrationTest extends SecurityIntegrationTestBase 
                     "name": "Injected Admin",
                     "email": "injected-admin@example.com",
                     "password": "password123",
-                    "cpf": "55566677788",
+                    "cpf": "31000001539",
                     "phone": "11988887777",
                     "birthDate": "1990-01-01",
                     "gender": "MALE",
@@ -104,7 +104,7 @@ class DataProtectionSecurityIntegrationTest extends SecurityIntegrationTestBase 
                     "name": "No Password Leak",
                     "email": "noleak@example.com",
                     "password": "supersecret99",
-                    "cpf": "44455566677",
+                    "cpf": "31000001024",
                     "phone": "11977776666",
                     "birthDate": "1988-05-15",
                     "gender": "FEMALE"

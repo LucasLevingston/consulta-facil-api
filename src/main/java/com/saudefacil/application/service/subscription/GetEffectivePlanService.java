@@ -17,7 +17,7 @@ public class GetEffectivePlanService {
     public SubscriptionPlan execute(String userId) {
         return subscriptionRepository.findByUserId(userId)
                 .map(sub -> {
-                    if (sub.getTrialEndsAt() != null && sub.getTrialEndsAt().isAfter(LocalDateTime.now())) {
+                    if (sub.isInTrial(LocalDateTime.now())) {
                         return SubscriptionPlan.PROFESSIONAL;
                     }
                     if (sub.getStatus() == SubscriptionStatus.ACTIVE) {

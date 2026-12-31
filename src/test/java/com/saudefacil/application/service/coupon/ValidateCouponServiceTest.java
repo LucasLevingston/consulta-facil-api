@@ -10,14 +10,16 @@ import com.saudefacil.domain.port.out.coupon.CouponUseRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,12 +34,15 @@ class ValidateCouponServiceTest {
     @Mock CouponRepositoryPort couponRepository;
     @Mock CouponUseRepositoryPort couponUseRepository;
 
-    @InjectMocks ValidateCouponService service;
+    // 2026-06-15 09:00 in Fortaleza (12:00Z): deliberately not the wall clock of the test run.
+    Clock clock = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneId.of("America/Fortaleza"));
+    ValidateCouponService service;
 
     Coupon activeCoupon;
 
     @BeforeEach
     void setUp() {
+        service = new ValidateCouponService(couponRepository, couponUseRepository, clock);
         activeCoupon = Coupon.builder()
                 .id("c-1").code("PROMO10").description("10% off")
                 .type(CouponType.PERCENT).value(new BigDecimal("10.00"))
@@ -78,12 +83,23 @@ class ValidateCouponServiceTest {
 
     @Test
     void validate_expired_throwsBadRequest() {
-        activeCoupon.setExpiresAt(LocalDateTime.now().minusDays(1));
+        activeCoupon.setExpiresAt(LocalDateTime.now(clock).minusDays(1));
         when(couponRepository.findByCodeIgnoreCase("PROMO10")).thenReturn(Optional.of(activeCoupon));
 
         assertThatThrownBy(() -> service.execute("PROMO10", "u-1", "monthly", new BigDecimal("149.90")))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("expirado");
+    }
+
+    @Test
+    void validate_judgesExpiryByBusinessClock_notByServerWallClock() {
+        // Admin typed 10:00 business time; business now is 09:00, so the coupon is still valid.
+        activeCoupon.setExpiresAt(LocalDateTime.of(2026, 6, 15, 10, 0));
+        when(couponRepository.findByCodeIgnoreCase("PROMO10")).thenReturn(Optional.of(activeCoupon));
+
+        var result = service.execute("PROMO10", "u-1", "monthly", new BigDecimal("149.90"));
+
+        assertThat(result.getCouponId()).isEqualTo("c-1");
     }
 
     @Test

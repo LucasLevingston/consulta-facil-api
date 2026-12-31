@@ -84,10 +84,10 @@ public class DatabaseSeeder implements CommandLineRunner {
         flyway.migrate();
         try {
             planSeeder.seed();
-            String patientUserId = testUserSeeder.createPatient("patient@example.com", "12345678", "Paciente Teste", "00000000001", "https://i.pravatar.cc/150?img=1");
-            String professionalProfileId = testUserSeeder.createProfessional("professional@example.com", "12345678", "Profissional Teste", "00000000002", ProfessionalType.MEDICO, Specialty.CARDIOLOGIA, "CRM-TESTE-001");
+            String patientUserId = testUserSeeder.createPatient("patient@example.com", "12345678", "Paciente Teste", CpfGeneratorUtils.withCheckDigits("100000001"), "https://i.pravatar.cc/150?img=1");
+            String professionalProfileId = testUserSeeder.createProfessional("professional@example.com", "12345678", "Profissional Teste", CpfGeneratorUtils.withCheckDigits("100000002"), ProfessionalType.MEDICO, Specialty.CARDIOLOGIA, "CRM-TESTE-001");
             String professionalUserId = testUserSeeder.getUserIdForProfile(professionalProfileId);
-            String adminUserId = adminUserSeeder.createAdmin("admin@example.com", "admin1234", "Admin Teste", "00000000003");
+            String adminUserId = adminUserSeeder.createAdmin("admin@example.com", "admin1234", "Admin Teste", CpfGeneratorUtils.withCheckDigits("100000003"));
             serviceAndProcedureRequestSeeder.seed(professionalUserId, patientUserId);
             scheduleSeeder.seedSchedule(professionalUserId, ScheduleTemplate.FULL_WEEK);
 
@@ -98,7 +98,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             String firstClinicId = clinicSeeder.seed(professionalProfileId, professionalUserId, professionalProfileIds);
             String professionalOwnerUserId = testUserSeeder.getUserIdForProfile(professionalProfileId);
             if (firstClinicId != null && professionalOwnerUserId != null) {
-                receptionistSeeder.seed("receptionist@example.com", "12345678", "Recepcionista Teste", "00000000004", firstClinicId, professionalOwnerUserId);
+                receptionistSeeder.seed("receptionist@example.com", "12345678", "Recepcionista Teste", CpfGeneratorUtils.withCheckDigits("100000004"), firstClinicId, professionalOwnerUserId);
             }
 
             appointmentBulkSeeder.seed(patientUserIds, professionalProfileIds);

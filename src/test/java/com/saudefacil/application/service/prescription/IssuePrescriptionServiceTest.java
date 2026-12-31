@@ -4,7 +4,9 @@ import java.time.ZoneId;
 import java.time.Clock;
 import org.junit.jupiter.api.BeforeEach;
 import com.saudefacil.api.dto.prescription.IssuePrescriptionRequest;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.core.exception.ServiceUnavailableException;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.Prescription;
@@ -23,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -141,5 +144,57 @@ class IssuePrescriptionServiceTest {
         assertThatThrownBy(() -> service.execute(PROF_USER_ID,
                 new IssuePrescriptionRequest(APPT_ID, "meds", null, null)))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void issue_storageDisabled_throwsServiceUnavailableAndSavesNothing() {
+        ProfessionalProfile prof = professional();
+        Appointment appt = appointment(PROF_ID, LocalDateTime.now(clock).minusHours(1));
+        IssuePrescriptionRequest req = new IssuePrescriptionRequest(APPT_ID, "meds", null, null);
+
+        when(professionalRepository.findByUserId(PROF_USER_ID)).thenReturn(Optional.of(prof));
+        when(appointmentRepository.findById(APPT_ID)).thenReturn(Optional.of(appt));
+        when(pdfGenerator.generate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(new byte[]{1});
+        when(storagePort.upload(any(), any(), any(), any())).thenReturn("");
+
+        assertThatThrownBy(() -> service.execute(PROF_USER_ID, req))
+                .isInstanceOf(ServiceUnavailableException.class);
+
+        verify(prescriptionRepository, never()).save(any());
+        verify(emailPort, never()).sendPrescriptionAvailable(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void issue_validUntilBeforeIssueDate_throwsBadRequestAndSavesNothing() {
+        LocalDate yesterday = LocalDate.now(clock).minusDays(1);
+        IssuePrescriptionRequest req = new IssuePrescriptionRequest(APPT_ID, "meds", null, yesterday);
+
+        when(professionalRepository.findByUserId(PROF_USER_ID)).thenReturn(Optional.of(professional()));
+        when(appointmentRepository.findById(APPT_ID)).thenReturn(Optional.of(appointment(PROF_ID, LocalDateTime.now(clock).minusHours(1))));
+
+        assertThatThrownBy(() -> service.execute(PROF_USER_ID, req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("PRESCRIPTION_VALIDITY_BEFORE_ISSUE");
+
+        verify(storagePort, never()).upload(any(), any(), any(), any());
+        verify(prescriptionRepository, never()).save(any());
+    }
+
+    @Test
+    void issue_validUntilOnIssueDate_isAccepted() {
+        LocalDate today = LocalDate.now(clock);
+        IssuePrescriptionRequest req = new IssuePrescriptionRequest(APPT_ID, "meds", null, today);
+
+        when(professionalRepository.findByUserId(PROF_USER_ID)).thenReturn(Optional.of(professional()));
+        when(appointmentRepository.findById(APPT_ID)).thenReturn(Optional.of(appointment(PROF_ID, LocalDateTime.now(clock).minusHours(1))));
+        when(pdfGenerator.generate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(new byte[]{1});
+        when(storagePort.upload(any(), any(), any(), any())).thenReturn("https://s3.example.com/rx.pdf");
+        when(storagePort.resolveUrl(any(), any())).thenAnswer(inv -> inv.getArgument(0));
+        when(storagePort.resolveUrl(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(prescriptionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.execute(PROF_USER_ID, req);
+
+        verify(prescriptionRepository).save(any(Prescription.class));
     }
 }

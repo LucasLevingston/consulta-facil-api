@@ -70,7 +70,7 @@ class GoogleOAuthAdapterExchangeCodeTest {
 
             assertThatThrownBy(() -> adapter.exchangeCode("bad-code", "http://localhost/callback"))
                     .isInstanceOf(UnauthorizedException.class)
-                    .hasMessageContaining("code exchange failed");
+                    .hasMessageContaining("Falha na troca do código Google");
         }
     }
 

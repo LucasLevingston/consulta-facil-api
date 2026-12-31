@@ -6,6 +6,7 @@ import com.saudefacil.domain.repository.analytics.SubscriptionAnalyticsRepositor
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
@@ -15,22 +16,22 @@ public class SubscriptionAnalyticsRepositoryAdapter implements SubscriptionAnaly
     private final SubscriptionAnalyticsRepository subscriptionAnalyticsRepository;
 
     @Override
-    public long count() {
-        return subscriptionAnalyticsRepository.count();
+    public long countSince(LocalDateTime since) {
+        return subscriptionAnalyticsRepository.countSince(since);
     }
 
     @Override
-    public long countByStatus(SubscriptionStatus status) {
-        return subscriptionAnalyticsRepository.countByStatus(status);
+    public long countByStatusSince(SubscriptionStatus status, LocalDateTime since) {
+        return subscriptionAnalyticsRepository.countByStatusSince(status, since);
     }
 
     @Override
-    public List<Object[]> groupByStatus() {
-        return subscriptionAnalyticsRepository.groupByStatus();
+    public List<Object[]> groupByStatusSince(LocalDateTime since) {
+        return subscriptionAnalyticsRepository.groupByStatusSince(since);
     }
 
     @Override
-    public List<Object[]> groupByPlan() {
-        return subscriptionAnalyticsRepository.groupByPlan();
+    public List<Object[]> groupByPlanSince(LocalDateTime since) {
+        return subscriptionAnalyticsRepository.groupByPlanSince(since);
     }
 }

@@ -71,7 +71,7 @@ class SubscriptionControllerIntegrationTest {
                 .name("Sub User")
                 .email("subuser@example.com")
                 .password("password123")
-                .cpf("33344455566")
+                .cpf("31000000990")
                 .phone("11955556666")
                 .birthDate(LocalDate.of(1995, 3, 20))
                 .gender(Gender.FEMALE)

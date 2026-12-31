@@ -2,6 +2,7 @@ package com.saudefacil.application.service.user;
 
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.port.out.StoragePort;
+import com.saudefacil.domain.port.out.insurance.PatientInsuranceRepositoryPort;
 import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
@@ -13,12 +14,15 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Closes an account without removing records. Only sessions, access tokens and the profile photo are
  * deleted. When there are clinical records, the identification linked to them is kept too (LGPD
- * art. 16, I; Lei 13.787/2018 requires at least 20 years); otherwise the account is anonymized.
+ * art. 16, I; Lei 13.787/2018 requires at least 20 years); otherwise the account is anonymized, its
+ * address and emergency contacts are removed and its health insurance data is blanked.
  */
 @Slf4j
 @Component
@@ -31,6 +35,7 @@ public class AccountCloser {
     private final StoragePort storage;
     private final ClinicalRecordsChecker clinicalRecords;
     private final WhatsAppConversationRepositoryPort whatsAppConversations;
+    private final PatientInsuranceRepositoryPort patientInsurances;
 
     public void close(User user) {
         refreshTokens.deleteByUserId(user.getId());
@@ -101,5 +106,29 @@ public class AccountCloser {
         user.setPhone(null);
         user.setBirthDate(null);
         user.setGender(null);
+        user.setAddress(null);
+        removeEmergencyContacts(user);
+        anonymizeInsurances(user);
+    }
+
+    // Emergency contacts are personal data of people who are not the account holder.
+    private void removeEmergencyContacts(User user) {
+        if (user.getPatientProfile() != null) {
+            user.getPatientProfile().getEmergencyContacts().clear();
+        }
+    }
+
+    // Insurance rows may be keyed by the account or by the patient profile. The plan is kept, the holder's data is blanked.
+    private void anonymizeInsurances(User user) {
+        String profileId = user.getPatientProfile() != null ? user.getPatientProfile().getId() : null;
+        Stream.of(user.getId(), profileId)
+                .filter(Objects::nonNull)
+                .flatMap(id -> patientInsurances.findByPatientId(id).stream())
+                .forEach(insurance -> {
+                    insurance.setHolderName("Usuário Removido");
+                    insurance.setMemberNumber("REMOVIDO");
+                    insurance.setValidUntil(null);
+                    patientInsurances.save(insurance);
+                });
     }
 }

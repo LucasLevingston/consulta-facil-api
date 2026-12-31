@@ -43,6 +43,7 @@ class ProcedureRequestControllerIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UserRepository userRepository;
+    @Autowired private ProcedureCareLinkFixture careLinkFixture;
     @Autowired private ProfessionalProfileRepository professionalProfileRepository;
     @Autowired private ProfessionalServiceRepository professionalServiceRepository;
     @Autowired private PatientProfileRepository patientProfileRepository;
@@ -63,7 +64,7 @@ class ProcedureRequestControllerIntegrationTest {
                         .name("PR Patient")
                         .email("pr.patient@test.com")
                         .password("pass1234")
-                        .cpf("20000000001")
+                        .cpf("31000000648")
                         .phone("11900000003")
                         .birthDate(LocalDate.of(1992, 5, 20))
                         .gender(Gender.FEMALE)
@@ -82,7 +83,7 @@ class ProcedureRequestControllerIntegrationTest {
                         .name("PR Doctor")
                         .email("pr.doctor@test.com")
                         .password("doc12345")
-                        .cpf("20000000002")
+                        .cpf("31000000729")
                         .phone("11900000004")
                         .birthDate(LocalDate.of(1978, 8, 15))
                         .gender(Gender.MALE)
@@ -123,6 +124,7 @@ class ProcedureRequestControllerIntegrationTest {
                 .requiresConsultation(false)
                 .build();
         directBookingServiceId = professionalServiceRepository.saveAndFlush(svcDirect).getId();
+        careLinkFixture.link(patientProfile, savedProfile);
     }
 
     private String loginToken(String email, String password) throws Exception {

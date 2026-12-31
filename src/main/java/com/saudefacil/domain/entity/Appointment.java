@@ -15,6 +15,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Table(name = "appointments", indexes = {
@@ -76,8 +77,20 @@ public class Appointment {
     @Column(name = "identity_verified_by", length = 36)
     private String identityVerifiedBy;
 
+    /** When the identity was matched on the server (CPF and birth date) before the walk-in was linked. */
+    @Column(name = "identity_verified_at")
+    private LocalDateTime identityVerifiedAt;
+
     @Column
     private LocalDateTime checkedInAt;
+
+    /** When the day-before e-mail reminder was claimed; set once, so replicas send it only once. */
+    @Column(name = "reminder_sent_at")
+    private LocalDateTime reminderSentAt;
+
+    /** When the day-before WhatsApp reminder was claimed. Its own claim, so an undelivered e-mail does not hold it back. */
+    @Column(name = "whatsapp_reminder_sent_at")
+    private LocalDateTime whatsappReminderSentAt;
 
     @Column
     private LocalDateTime calledAt;
@@ -219,6 +232,11 @@ public class Appointment {
                 && this.status != AppointmentStatus.CONFIRMED) {
             throw new InvalidStateException(
                     "Only PENDING or CONFIRMED appointments can be rescheduled. Current: " + status);
+        }
+        if (!Objects.equals(this.scheduledAt, newScheduledAt)) {
+            // The day-before reminders were for the old time: a moved appointment must be reminded again.
+            this.reminderSentAt = null;
+            this.whatsappReminderSentAt = null;
         }
         this.previousScheduledAt = this.scheduledAt;
         this.scheduledAt = newScheduledAt;

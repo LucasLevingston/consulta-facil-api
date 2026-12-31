@@ -2,6 +2,7 @@ package com.saudefacil.adapter.out.persistence.appointment;
 
 import com.saudefacil.domain.PatientSummary;
 import com.saudefacil.domain.entity.Appointment;
+import com.saudefacil.domain.enums.AppointmentPaymentStatus;
 import com.saudefacil.domain.enums.AppointmentSource;
 import com.saudefacil.domain.enums.AppointmentStatus;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
@@ -10,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -101,6 +103,12 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     }
 
     @Override
+    public List<Appointment> findUnpaidOnlineAppointmentsDue(LocalDateTime createdBefore, LocalDateTime startedBefore) {
+        return appointmentRepository.findOnlinePaymentOpenDue(
+                AppointmentStatus.PENDING, AppointmentPaymentStatus.PENDING_PAYMENT, createdBefore, startedBefore);
+    }
+
+    @Override
     public List<Appointment> findByStatusInAndScheduledAtBetweenOrderByCheckedInAt(
             List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end) {
         return appointmentRepository.findByStatusInAndScheduledAtBetweenAndArchivedAtIsNullOrderByCheckedInAt(
@@ -154,5 +162,23 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     @Override
     public List<Appointment> findByPatientIdIncludingArchived(String patientId) {
         return appointmentRepository.findByPatientId(patientId, Pageable.unpaged()).getContent();
+    }
+
+    @Override
+    @Transactional
+    public boolean claimReminder(String appointmentId, LocalDateTime sentAt) {
+        return appointmentRepository.markReminderSentIfUnsent(appointmentId, sentAt) == 1;
+    }
+
+    @Override
+    @Transactional
+    public void releaseReminder(String appointmentId) {
+        appointmentRepository.clearReminderSent(appointmentId);
+    }
+
+    @Override
+    @Transactional
+    public boolean claimWhatsappReminder(String appointmentId, LocalDateTime sentAt) {
+        return appointmentRepository.markWhatsappReminderSentIfUnsent(appointmentId, sentAt) == 1;
     }
 }

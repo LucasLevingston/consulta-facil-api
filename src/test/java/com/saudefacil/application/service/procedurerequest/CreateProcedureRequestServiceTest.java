@@ -9,6 +9,7 @@ import com.saudefacil.domain.entity.*;
 import com.saudefacil.domain.enums.ProcedureRequestStatus;
 import com.saudefacil.domain.enums.Specialty;
 import com.saudefacil.domain.enums.UserRole;
+import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.saudefacil.domain.port.out.patient.PatientProfileRepositoryPort;
 import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
 import com.saudefacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
@@ -16,6 +17,7 @@ import com.saudefacil.domain.port.out.professional.service.ProfessionalServiceRe
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.security.access.AccessDeniedException;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -38,6 +40,7 @@ class CreateProcedureRequestServiceTest {
     @Mock ProfessionalProfileRepositoryPort professionalProfileRepository;
     @Mock PatientProfileRepositoryPort patientProfileRepository;
     @Mock BusinessMetrics businessMetrics;
+    @Mock AppointmentRepositoryPort appointmentRepository;
 
     CreateProcedureRequestService service;
 
@@ -87,13 +90,15 @@ class CreateProcedureRequestServiceTest {
                 professionalServiceRepository,
                 professionalProfileRepository,
                 patientProfileRepository,
-                businessMetrics
+                businessMetrics,
+                appointmentRepository
         );
 
         when(professionalProfileRepository.findByUserId("u-prof-1")).thenReturn(Optional.of(professional));
         when(professionalServiceRepository.findById("srv-1")).thenReturn(Optional.of(professionalService));
         when(patientProfileRepository.findById("p-1")).thenReturn(Optional.of(patient));
         when(procedureRequestRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(appointmentRepository.existsCareRelationshipBetweenUsers("u-prof-1", "u-patient-1")).thenReturn(true);
     }
 
     @Test
@@ -195,5 +200,19 @@ class CreateProcedureRequestServiceTest {
 
         assertThat(response).isNotNull();
         assertThat(response.getNotes()).isNull();
+    }
+
+    @Test
+    void execute_noCareRelationship_throwsAccessDenied() {
+        when(appointmentRepository.existsCareRelationshipBetweenUsers("u-prof-1", "u-patient-1")).thenReturn(false);
+
+        CreateProcedureRequestDTO dto = new CreateProcedureRequestDTO();
+        dto.setServiceId("srv-1");
+        dto.setPatientId("p-1");
+
+        assertThatThrownBy(() -> service.execute("u-prof-1", dto))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("No care relationship");
+        verify(procedureRequestRepository, never()).save(any());
     }
 }

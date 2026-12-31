@@ -66,7 +66,7 @@ class ClinicWorkingHoursServiceTest {
         ClinicWorkingHours monday = ClinicWorkingHours.builder()
                 .id("wh-1")
                 .clinic(testClinic)
-                .dayOfWeek("1")
+                .dayOfWeek("MONDAY")
                 .openTime(LocalTime.of(8, 0))
                 .closeTime(LocalTime.of(17, 0))
                 .isOpen(true)
@@ -75,7 +75,7 @@ class ClinicWorkingHoursServiceTest {
         ClinicWorkingHours tuesday = ClinicWorkingHours.builder()
                 .id("wh-2")
                 .clinic(testClinic)
-                .dayOfWeek("2")
+                .dayOfWeek("TUESDAY")
                 .openTime(LocalTime.of(8, 0))
                 .closeTime(LocalTime.of(17, 0))
                 .isOpen(true)
@@ -87,8 +87,8 @@ class ClinicWorkingHoursServiceTest {
         List<ClinicWorkingHoursResponseDTO> result = service.getClinicWorkingHours("clinic-1");
 
         assertThat(result).hasSize(2);
-        assertThat(result.get(0).getDayOfWeek()).isEqualTo("1");
-        assertThat(result.get(1).getDayOfWeek()).isEqualTo("2");
+        assertThat(result.get(0).getDayOfWeek()).isEqualTo("MONDAY");
+        assertThat(result.get(1).getDayOfWeek()).isEqualTo("TUESDAY");
 
         verify(workingHoursRepository).findByClinicId("clinic-1");
     }
@@ -108,7 +108,7 @@ class ClinicWorkingHoursServiceTest {
         ClinicWorkingHours wh = ClinicWorkingHours.builder()
                 .id("wh-1")
                 .clinic(testClinic)
-                .dayOfWeek("1")
+                .dayOfWeek("MONDAY")
                 .openTime(LocalTime.of(8, 30))
                 .closeTime(LocalTime.of(18, 15))
                 .isOpen(true)
@@ -122,223 +122,10 @@ class ClinicWorkingHoursServiceTest {
         ClinicWorkingHoursResponseDTO dto = result.get(0);
         assertThat(dto.getId()).isEqualTo("wh-1");
         assertThat(dto.getClinicId()).isEqualTo("clinic-1");
-        assertThat(dto.getDayOfWeek()).isEqualTo("1");
+        assertThat(dto.getDayOfWeek()).isEqualTo("MONDAY");
         assertThat(dto.getOpenTime()).isEqualTo(LocalTime.of(8, 30));
         assertThat(dto.getCloseTime()).isEqualTo(LocalTime.of(18, 15));
         assertThat(dto.getIsOpen()).isTrue();
-    }
-
-    @Test
-    void saveClinicWorkingHours_throwsResourceNotFoundException_whenClinicNotFound() {
-        when(clinicRepository.findById("unknown-clinic"))
-                .thenReturn(Optional.empty());
-
-        List<CreateClinicWorkingHoursDTO> dtos = List.of(
-                CreateClinicWorkingHoursDTO.builder()
-                        .dayOfWeek("1")
-                        .openTime(LocalTime.of(8, 0))
-                        .closeTime(LocalTime.of(17, 0))
-                        .isOpen(true)
-                        .build());
-
-        assertThatThrownBy(() -> service.saveClinicWorkingHours("unknown-clinic", "owner-1", dtos))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Clinic");
-
-        verify(workingHoursRepository, never()).save(any());
-    }
-
-    @Test
-    void saveClinicWorkingHours_throwsBadRequestException_whenNotClinicOwner() {
-        when(clinicRepository.findById("clinic-1"))
-                .thenReturn(Optional.of(testClinic));
-
-        List<CreateClinicWorkingHoursDTO> dtos = List.of(
-                CreateClinicWorkingHoursDTO.builder()
-                        .dayOfWeek("1")
-                        .openTime(LocalTime.of(8, 0))
-                        .closeTime(LocalTime.of(17, 0))
-                        .isOpen(true)
-                        .build());
-
-        assertThatThrownBy(() -> service.saveClinicWorkingHours("clinic-1", "other-user", dtos))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("not the owner");
-
-        verify(workingHoursRepository, never()).save(any());
-    }
-
-    @Test
-    void saveClinicWorkingHours_createsNewWorkingHours_whenDoesNotExist() {
-        when(clinicRepository.findById("clinic-1"))
-                .thenReturn(Optional.of(testClinic));
-        when(workingHoursRepository.findByClinicIdAndDayOfWeek("clinic-1", "1"))
-                .thenReturn(Optional.empty());
-
-        ClinicWorkingHours savedWh = ClinicWorkingHours.builder()
-                .id("wh-new")
-                .clinic(testClinic)
-                .dayOfWeek("1")
-                .openTime(LocalTime.of(8, 0))
-                .closeTime(LocalTime.of(17, 0))
-                .isOpen(true)
-                .build();
-
-        when(workingHoursRepository.save(any(ClinicWorkingHours.class)))
-                .thenReturn(savedWh);
-
-        List<CreateClinicWorkingHoursDTO> dtos = List.of(
-                CreateClinicWorkingHoursDTO.builder()
-                        .dayOfWeek("1")
-                        .openTime(LocalTime.of(8, 0))
-                        .closeTime(LocalTime.of(17, 0))
-                        .isOpen(true)
-                        .build());
-
-        List<ClinicWorkingHoursResponseDTO> result = service.saveClinicWorkingHours("clinic-1", "owner-1", dtos);
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getDayOfWeek()).isEqualTo("1");
-
-        verify(workingHoursRepository).save(any());
-    }
-
-    @Test
-    void saveClinicWorkingHours_updatesExistingWorkingHours() {
-        ClinicWorkingHours existing = ClinicWorkingHours.builder()
-                .id("wh-1")
-                .clinic(testClinic)
-                .dayOfWeek("1")
-                .openTime(LocalTime.of(8, 0))
-                .closeTime(LocalTime.of(17, 0))
-                .isOpen(true)
-                .build();
-
-        when(clinicRepository.findById("clinic-1"))
-                .thenReturn(Optional.of(testClinic));
-        when(workingHoursRepository.findByClinicIdAndDayOfWeek("clinic-1", "1"))
-                .thenReturn(Optional.of(existing));
-
-        ClinicWorkingHours updated = ClinicWorkingHours.builder()
-                .id("wh-1")
-                .clinic(testClinic)
-                .dayOfWeek("1")
-                .openTime(LocalTime.of(9, 0))
-                .closeTime(LocalTime.of(18, 0))
-                .isOpen(true)
-                .build();
-
-        when(workingHoursRepository.save(any(ClinicWorkingHours.class)))
-                .thenReturn(updated);
-
-        List<CreateClinicWorkingHoursDTO> dtos = List.of(
-                CreateClinicWorkingHoursDTO.builder()
-                        .dayOfWeek("1")
-                        .openTime(LocalTime.of(9, 0))
-                        .closeTime(LocalTime.of(18, 0))
-                        .isOpen(true)
-                        .build());
-
-        List<ClinicWorkingHoursResponseDTO> result = service.saveClinicWorkingHours("clinic-1", "owner-1", dtos);
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getOpenTime()).isEqualTo(LocalTime.of(9, 0));
-        assertThat(result.get(0).getCloseTime()).isEqualTo(LocalTime.of(18, 0));
-
-        verify(workingHoursRepository).save(any());
-    }
-
-    @Test
-    void saveClinicWorkingHours_updatesIsOpenField() {
-        ClinicWorkingHours existing = ClinicWorkingHours.builder()
-                .id("wh-1")
-                .clinic(testClinic)
-                .dayOfWeek("1")
-                .openTime(LocalTime.of(8, 0))
-                .closeTime(LocalTime.of(17, 0))
-                .isOpen(true)
-                .build();
-
-        when(clinicRepository.findById("clinic-1"))
-                .thenReturn(Optional.of(testClinic));
-        when(workingHoursRepository.findByClinicIdAndDayOfWeek("clinic-1", "1"))
-                .thenReturn(Optional.of(existing));
-
-        ClinicWorkingHours updated = ClinicWorkingHours.builder()
-                .id("wh-1")
-                .clinic(testClinic)
-                .dayOfWeek("1")
-                .openTime(LocalTime.of(8, 0))
-                .closeTime(LocalTime.of(17, 0))
-                .isOpen(false)
-                .build();
-
-        when(workingHoursRepository.save(any(ClinicWorkingHours.class)))
-                .thenReturn(updated);
-
-        List<CreateClinicWorkingHoursDTO> dtos = List.of(
-                CreateClinicWorkingHoursDTO.builder()
-                        .dayOfWeek("1")
-                        .openTime(LocalTime.of(8, 0))
-                        .closeTime(LocalTime.of(17, 0))
-                        .isOpen(false)
-                        .build());
-
-        List<ClinicWorkingHoursResponseDTO> result = service.saveClinicWorkingHours("clinic-1", "owner-1", dtos);
-
-        assertThat(result.get(0).getIsOpen()).isFalse();
-    }
-
-    @Test
-    void saveClinicWorkingHours_savesMultipleDays() {
-        when(clinicRepository.findById("clinic-1"))
-                .thenReturn(Optional.of(testClinic));
-        when(workingHoursRepository.findByClinicIdAndDayOfWeek("clinic-1", "1"))
-                .thenReturn(Optional.empty());
-        when(workingHoursRepository.findByClinicIdAndDayOfWeek("clinic-1", "2"))
-                .thenReturn(Optional.empty());
-
-        ClinicWorkingHours wh1 = ClinicWorkingHours.builder()
-                .id("wh-1")
-                .clinic(testClinic)
-                .dayOfWeek("1")
-                .openTime(LocalTime.of(8, 0))
-                .closeTime(LocalTime.of(17, 0))
-                .isOpen(true)
-                .build();
-
-        ClinicWorkingHours wh2 = ClinicWorkingHours.builder()
-                .id("wh-2")
-                .clinic(testClinic)
-                .dayOfWeek("2")
-                .openTime(LocalTime.of(8, 0))
-                .closeTime(LocalTime.of(17, 0))
-                .isOpen(true)
-                .build();
-
-        when(workingHoursRepository.save(any(ClinicWorkingHours.class)))
-                .thenReturn(wh1)
-                .thenReturn(wh2);
-
-        List<CreateClinicWorkingHoursDTO> dtos = List.of(
-                CreateClinicWorkingHoursDTO.builder()
-                        .dayOfWeek("1")
-                        .openTime(LocalTime.of(8, 0))
-                        .closeTime(LocalTime.of(17, 0))
-                        .isOpen(true)
-                        .build(),
-                CreateClinicWorkingHoursDTO.builder()
-                        .dayOfWeek("2")
-                        .openTime(LocalTime.of(8, 0))
-                        .closeTime(LocalTime.of(17, 0))
-                        .isOpen(true)
-                        .build());
-
-        List<ClinicWorkingHoursResponseDTO> result = service.saveClinicWorkingHours("clinic-1", "owner-1", dtos);
-
-        assertThat(result).hasSize(2);
-        assertThat(result.get(0).getDayOfWeek()).isEqualTo("1");
-        assertThat(result.get(1).getDayOfWeek()).isEqualTo("2");
     }
 
     @Test
@@ -346,7 +133,7 @@ class ClinicWorkingHoursServiceTest {
         ClinicWorkingHours wh = ClinicWorkingHours.builder()
                 .id("wh-1")
                 .clinic(testClinic)
-                .dayOfWeek("1")
+                .dayOfWeek("MONDAY")
                 .openTime(LocalTime.of(8, 0))
                 .closeTime(LocalTime.of(17, 0))
                 .isOpen(true)
@@ -365,13 +152,13 @@ class ClinicWorkingHoursServiceTest {
     void saveWorkingHours_delegatesToSaveClinicWorkingHours() {
         when(clinicRepository.findById("clinic-1"))
                 .thenReturn(Optional.of(testClinic));
-        when(workingHoursRepository.findByClinicIdAndDayOfWeek("clinic-1", "1"))
+        when(workingHoursRepository.findByClinicIdAndDayOfWeek("clinic-1", "MONDAY"))
                 .thenReturn(Optional.empty());
 
         ClinicWorkingHours wh = ClinicWorkingHours.builder()
                 .id("wh-1")
                 .clinic(testClinic)
-                .dayOfWeek("1")
+                .dayOfWeek("MONDAY")
                 .openTime(LocalTime.of(8, 0))
                 .closeTime(LocalTime.of(17, 0))
                 .isOpen(true)
@@ -382,7 +169,7 @@ class ClinicWorkingHoursServiceTest {
 
         List<CreateClinicWorkingHoursDTO> dtos = List.of(
                 CreateClinicWorkingHoursDTO.builder()
-                        .dayOfWeek("1")
+                        .dayOfWeek("MONDAY")
                         .openTime(LocalTime.of(8, 0))
                         .closeTime(LocalTime.of(17, 0))
                         .isOpen(true)

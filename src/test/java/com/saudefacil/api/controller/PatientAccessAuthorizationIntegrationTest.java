@@ -31,7 +31,7 @@ class PatientAccessAuthorizationIntegrationTest extends PatientProfileController
     void setUpExtraUsers() throws Exception {
         CreateUserDTO otherPatient = CreateUserDTO.builder()
                 .name("Other Patient").email("other.patient@example.com").password("other123")
-                .cpf("55566677788").phone("11666666666")
+                .cpf("31000001539").phone("11666666666")
                 .birthDate(LocalDate.of(1992, 3, 3)).gender(Gender.MALE).build();
         String otherReg = mockMvc.perform(post("/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -43,7 +43,7 @@ class PatientAccessAuthorizationIntegrationTest extends PatientProfileController
 
         CreateUserDTO admin = CreateUserDTO.builder()
                 .name("Admin User").email("admin@example.com").password("admin123")
-                .cpf("44455566677").phone("11555555555")
+                .cpf("31000001024").phone("11555555555")
                 .birthDate(LocalDate.of(1985, 7, 7)).gender(Gender.MALE).build();
         String adminReg = mockMvc.perform(post("/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)

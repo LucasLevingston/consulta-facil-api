@@ -11,6 +11,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.ServerSocket;
+import java.time.Duration;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -62,5 +65,23 @@ class DailyCoAdapterTest {
         verify(restTemplate).postForEntity(eq(ROOMS + "/appt-1"), update.capture(), eq(String.class));
         assertThat(update.getValue().getBody()).contains("\"privacy\":\"private\"");
         assertThat(result.roomUrl()).isEqualTo("https://demo.daily.co/appt-1");
+    }
+
+    @Test
+    void createToken_givesUpWhenDailyCoStopsAnswering() throws Exception {
+        // Accepts the TCP connection but never replies, like a stalled Daily.co endpoint.
+        try (ServerSocket stalled = new ServerSocket(0)) {
+            DailyCoProperties properties = new DailyCoProperties();
+            properties.setApiUrl("http://localhost:" + stalled.getLocalPort());
+            properties.setReadTimeoutMs(300);
+            DailyCoAdapter stalledAdapter = new DailyCoAdapter(properties);
+
+            long start = System.nanoTime();
+            var result = stalledAdapter.createToken("appt-1", "user-1", 2_000_000_000L);
+            long elapsedMs = Duration.ofNanos(System.nanoTime() - start).toMillis();
+
+            assertThat(result.token()).isEmpty();
+            assertThat(elapsedMs).isLessThan(10_000);
+        }
     }
 }

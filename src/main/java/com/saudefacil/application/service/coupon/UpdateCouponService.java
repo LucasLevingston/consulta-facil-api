@@ -25,7 +25,8 @@ public class UpdateCouponService implements UpdateCouponUseCase {
 
         if (dto.getDescription() != null) coupon.setDescription(dto.getDescription());
         if (dto.getStatus() != null) coupon.setStatus(dto.getStatus());
-        if (dto.getExpiresAt() != null) coupon.setExpiresAt(dto.getExpiresAt());
+        // Absent keeps the stored date; an explicit null clears it.
+        if (dto.isExpiresAtProvided()) coupon.setExpiresAt(dto.getExpiresAt());
         if (dto.getMaxUses() != null) coupon.setMaxUses(dto.getMaxUses());
 
         return mapper.toDTO(couponRepository.save(coupon));

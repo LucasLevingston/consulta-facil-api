@@ -13,9 +13,12 @@ import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -24,8 +27,10 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -92,5 +97,56 @@ class SendMessageServiceTest {
         assertThatThrownBy(() -> service.execute("conv-1", "other-user", "Oi"))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Access denied");
+    }
+
+    @Test
+    void sendMessage_newMessageNotificationIsLinkedToConversation() {
+        User pat = patient();
+        User pro = professional();
+        Conversation conv = conversation(pat, pro);
+        Message msg = Message.builder().id("msg-2").conversation(conv).sender(pat)
+                .content("Oi").sentAt(LocalDateTime.now()).build();
+
+        when(conversationRepository.findById("conv-1")).thenReturn(Optional.of(conv));
+        when(userRepository.findById("patient-1")).thenReturn(Optional.of(pat));
+        when(messageRepository.save(any())).thenReturn(msg);
+        when(userRepository.findById("prof-1")).thenReturn(Optional.of(pro));
+        when(notificationRepository.save(any())).thenReturn(mock(Notification.class));
+
+        service.execute("conv-1", "patient-1", "Oi");
+
+        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(captor.capture());
+        assertThat(captor.getValue().getConversation()).isSameAs(conv);
+        assertThat(captor.getValue().getTargetUser()).isSameAs(pro);
+    }
+
+    @Test
+    void sendMessage_broadcastWaitsForTransactionCommit() {
+        User pat = patient();
+        User pro = professional();
+        Conversation conv = conversation(pat, pro);
+        Message msg = Message.builder().id("msg-3").conversation(conv).sender(pat)
+                .content("Tudo bem?").sentAt(LocalDateTime.now()).build();
+
+        when(conversationRepository.findById("conv-1")).thenReturn(Optional.of(conv));
+        when(userRepository.findById("patient-1")).thenReturn(Optional.of(pat));
+        when(messageRepository.save(any())).thenReturn(msg);
+        when(userRepository.findById("prof-1")).thenReturn(Optional.of(pro));
+        when(notificationRepository.save(any())).thenReturn(mock(Notification.class));
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.execute("conv-1", "patient-1", "Tudo bem?");
+
+            verify(messagingTemplate, never()).convertAndSend(anyString(), any(Object.class));
+
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(TransactionSynchronization::afterCommit);
+
+            verify(messagingTemplate).convertAndSend(eq("/topic/conversation.conv-1"), any(MessageResponseDTO.class));
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 }

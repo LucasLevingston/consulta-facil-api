@@ -1,6 +1,7 @@
 package com.saudefacil.application.service.magiclink;
 
 import com.saudefacil.application.service.auth.CreateRefreshTokenService;
+import com.saudefacil.application.service.auth.UnprovenPasswordRevoker;
 import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.core.security.JwtTokenProvider;
@@ -9,9 +10,11 @@ import com.saudefacil.domain.entity.RefreshToken;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.UserRole;
 import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
+import com.saudefacil.domain.port.out.user.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -32,6 +35,8 @@ class VerifyMagicLinkServiceTest {
     @Mock MagicLinkTokenRepositoryPort tokenRepository;
     @Mock JwtTokenProvider jwtTokenProvider;
     @Mock CreateRefreshTokenService createRefreshTokenService;
+    @Mock UserRepositoryPort userRepository;
+    @Mock UnprovenPasswordRevoker unprovenPasswordRevoker;
 
     @InjectMocks VerifyMagicLinkService service;
 
@@ -67,6 +72,18 @@ class VerifyMagicLinkServiceTest {
         assertThat(result.getToken()).isEqualTo("jwt");
         assertThat(result.getRefreshToken()).isEqualTo("refresh");
         assertThat(validToken.isUsed()).isTrue();
+    }
+
+    @Test
+    void execute_revokesUnprovenPasswordBeforeMarkingTokenUsed() {
+        when(tokenRepository.findByToken("valid-magic")).thenReturn(Optional.of(validToken));
+
+        service.execute("valid-magic");
+
+        InOrder order = inOrder(unprovenPasswordRevoker, tokenRepository);
+        order.verify(unprovenPasswordRevoker).revokeIfEmailUnproven(user);
+        order.verify(tokenRepository).save(validToken);
+        verify(userRepository).save(user);
     }
 
     @Test

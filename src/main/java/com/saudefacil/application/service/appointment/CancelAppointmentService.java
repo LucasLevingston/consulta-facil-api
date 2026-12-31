@@ -8,6 +8,7 @@ import com.saudefacil.application.port.in.appointment.CancelAppointmentUseCase;
 import com.saudefacil.application.port.in.command.CancelAppointmentCommand;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.Appointment;
+import com.saudefacil.domain.enums.AppointmentPaymentStatus;
 import com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.saudefacil.core.security.OwnershipValidator;
@@ -35,6 +36,11 @@ public class CancelAppointmentService implements CancelAppointmentUseCase {
         Appointment updated = appointmentRepository.save(appointment);
         releaseProcedureRequest(updated.getId());
         appointmentNotification.notifyCanceled(updated);
+        if (updated.getPaymentStatus() == AppointmentPaymentStatus.PAID) {
+            // The money is already with the clinic: the refund is decided by a person, never automatic here.
+            appointmentNotification.notifyManualRefundNeeded(updated, updated.getPaymentId(),
+                    "a consulta foi cancelada após o pagamento");
+        }
         businessMetrics.recordAppointmentCanceled();
         return mapper.toResponseDTO(updated);
     }

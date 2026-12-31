@@ -86,4 +86,19 @@ public interface AppointmentRepositoryPort {
 
     /** Archived ones too, for the holder's data export. Every other read leaves them out. */
     List<Appointment> findByPatientIdIncludingArchived(String patientId);
+
+    /** Marks the reminder as sent. Returns false when it was already claimed, possibly by another instance. */
+    boolean claimReminder(String appointmentId, LocalDateTime sentAt);
+
+    /** Gives the claim back when the reminder was not delivered, so a later pass sends it. */
+    void releaseReminder(String appointmentId);
+
+    /** Claims the WhatsApp reminder, separately from the e-mail one. Returns false when it was already claimed. */
+    boolean claimWhatsappReminder(String appointmentId, LocalDateTime sentAt);
+
+    /**
+     * PENDING appointments with an online payment still open (never paid, not pay-at-clinic) that were booked
+     * before {@code createdBefore} or start before {@code startedBefore}.
+     */
+    List<Appointment> findUnpaidOnlineAppointmentsDue(LocalDateTime createdBefore, LocalDateTime startedBefore);
 }

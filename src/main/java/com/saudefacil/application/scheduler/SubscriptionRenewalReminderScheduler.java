@@ -52,6 +52,7 @@ public class SubscriptionRenewalReminderScheduler {
 
         log.info("[RenewalReminder] Sending reminder for {} subscription(s)", expiringSoon.size());
         for (Subscription subscription : expiringSoon) {
+            if (subscription.isCancelAtPeriodEnd()) continue; // cancelled by the user: no renewal to remind
             sendReminder(subscription);
         }
     }

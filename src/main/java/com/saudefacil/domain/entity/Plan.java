@@ -8,6 +8,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Set;
 
 @Entity
 @Table(name = "plans")
@@ -71,11 +72,22 @@ public class Plan {
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /** Tiers accepted by the catalog (seeds V40 and later). */
+    public static final Set<String> KNOWN_TIERS = Set.of("FREE", "STARTER", "PRO", "CLINIC");
+
+    public static boolean isKnownTier(String tier) {
+        return tier != null && KNOWN_TIERS.contains(tier.trim().toUpperCase());
+    }
+
     public SubscriptionPlan subscriptionPlan() {
         return switch (tier.toUpperCase()) {
             case "FREE" -> SubscriptionPlan.FREE;
+            case "STARTER" -> SubscriptionPlan.STARTER;
+            case "PRO" -> SubscriptionPlan.PROFESSIONAL;
             case "CLINIC" -> SubscriptionPlan.CLINIC;
-            default -> SubscriptionPlan.PROFESSIONAL;
+            // Never grant a tier by default: an unknown tier is a catalog error, not PROFESSIONAL.
+            default -> throw new IllegalStateException(
+                    "Plano '" + slug + "' tem tier desconhecido: '" + tier + "'");
         };
     }
 

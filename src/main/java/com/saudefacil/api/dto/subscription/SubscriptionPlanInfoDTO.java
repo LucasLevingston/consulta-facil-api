@@ -12,7 +12,7 @@ import java.util.List;
 public class SubscriptionPlanInfoDTO {
     private SubscriptionPlan plan;
     private String name;
-    private String tier; // plans.tier: STARTER and PRO are both PROFESSIONAL
+    private String tier; // plans.tier; plan maps STARTER to STARTER, PRO to PROFESSIONAL
     private BigDecimal monthlyPrice;
     private List<String> features;
     private int maxAppointmentsPerMonth; // -1 = unlimited

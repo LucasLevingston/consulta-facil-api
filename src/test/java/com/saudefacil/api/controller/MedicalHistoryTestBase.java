@@ -52,7 +52,7 @@ abstract class MedicalHistoryTestBase {
         String patientResp = mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(CreateUserDTO.builder()
                         .name("MedicalHistory Patient").email("medicalHistory.patient@test.com").password("password1")
-                        .cpf("11122233344").phone("11911111111")
+                        .cpf("31000000303").phone("11911111111")
                         .birthDate(LocalDate.of(1990, 1, 1)).gender(Gender.FEMALE).build())))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String patientUserId = objectMapper.readTree(patientResp).get("id").asText();
@@ -62,7 +62,7 @@ abstract class MedicalHistoryTestBase {
         String profResp = mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(CreateUserDTO.builder()
                         .name("MedicalHistory Doctor").email("medicalHistory.doctor@test.com").password("password1")
-                        .cpf("55566677788").phone("11922222222")
+                        .cpf("31000001539").phone("11922222222")
                         .birthDate(LocalDate.of(1975, 6, 15)).gender(Gender.MALE).build())))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String professionalUserId = objectMapper.readTree(profResp).get("id").asText();

@@ -48,7 +48,7 @@ class ConversationControllerIntegrationTest {
         // Register patient
         CreateUserDTO patientDTO = CreateUserDTO.builder()
                 .name("Conv Patient").email("conv.patient@example.com").password("patient123")
-                .cpf("11223344556").phone("11988880001")
+                .cpf("31000000486").phone("11988880001")
                 .birthDate(LocalDate.of(1990, 1, 1)).gender(Gender.FEMALE).build();
 
         mockMvc.perform(post("/auth/register")
@@ -61,7 +61,7 @@ class ConversationControllerIntegrationTest {
         // Register professional
         CreateUserDTO profDTO = CreateUserDTO.builder()
                 .name("Conv Professional").email("conv.prof@example.com").password("prof1234")
-                .cpf("99887766554").phone("11988880002")
+                .cpf("31000003078").phone("11988880002")
                 .birthDate(LocalDate.of(1975, 5, 20)).gender(Gender.MALE).build();
 
         String profResponse = mockMvc.perform(post("/auth/register")

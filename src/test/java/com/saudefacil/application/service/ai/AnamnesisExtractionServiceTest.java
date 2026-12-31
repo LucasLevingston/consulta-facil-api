@@ -7,11 +7,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,12 +42,29 @@ class AnamnesisExtractionServiceTest {
     }
 
     @Test
-    void extract_clientThrows_returnsEmptyMap() throws Exception {
+    void extract_clientThrows_throwsBadGateway() throws Exception {
         when(anthropicClient.send(org.mockito.ArgumentMatchers.any())).thenThrow(new RuntimeException("boom"));
 
-        Map<String, String> result = service.execute(List.of(new ChatMessage("user", "oi")));
+        assertBadGateway(List.of(new ChatMessage("user", "oi")));
+    }
 
-        assertThat(result).isEmpty();
+    @Test
+    void extract_unparseableText_throwsBadGateway() throws Exception {
+        when(anthropicClient.send(org.mockito.ArgumentMatchers.any())).thenReturn("não é json");
+
+        assertBadGateway(List.of(new ChatMessage("user", "oi")));
+    }
+
+    @Test
+    void extract_nullJson_throwsBadGateway() throws Exception {
+        when(anthropicClient.send(org.mockito.ArgumentMatchers.any())).thenReturn("null");
+
+        assertBadGateway(List.of(new ChatMessage("user", "oi")));
+    }
+
+    private void assertBadGateway(List<ChatMessage> messages) {
+        ResponseStatusException error = catchThrowableOfType(() -> service.execute(messages), ResponseStatusException.class);
+        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
     }
 
     @Test

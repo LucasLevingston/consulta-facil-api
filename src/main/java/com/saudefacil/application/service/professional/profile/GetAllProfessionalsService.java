@@ -1,5 +1,6 @@
 package com.saudefacil.application.service.professional.profile;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.PageRequest;
@@ -36,12 +37,17 @@ public class GetAllProfessionalsService implements GetAllProfessionalsUseCase {
                 .map(summaryMapper::toListSummaryDTO);
     }
 
-    /** The listing is a native query: the sort is appended to the SQL, so it must name real columns. */
+    /**
+     * The listing is a native query: the sort is appended to the SQL, so it must name real columns.
+     * Ties end on id, so the same professional is never repeated or skipped between pages.
+     */
     private Pageable toColumnSort(Pageable pageable) {
-        if (pageable.getSort().isUnsorted()) return pageable;
-        List<Sort.Order> orders = pageable.getSort().stream()
+        List<Sort.Order> orders = new ArrayList<>(pageable.getSort().stream()
                 .map(order -> order.withProperty(column(order.getProperty())))
-                .toList();
+                .toList());
+        if (orders.stream().noneMatch(order -> "id".equals(order.getProperty()))) {
+            orders.add(Sort.Order.asc("id"));
+        }
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
     }
 

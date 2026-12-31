@@ -54,7 +54,7 @@ class GoogleOAuthIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name":"Existing","email":"existing@gmail.com","password":"password123",
-                         "cpf":"00011122233","phone":"11900000000","birthDate":"1990-01-01","gender":"MALE"}
+                         "cpf":"31000000052","phone":"11900000000","birthDate":"1990-01-01","gender":"MALE"}
                         """))
                 .andExpect(status().isCreated());
 

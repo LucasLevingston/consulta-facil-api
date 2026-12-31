@@ -74,7 +74,7 @@ public class ProfessionalMonthlyAppointmentLimitGuard {
     private Integer monthlyLimit(String userId) {
         Optional<Subscription> subscription = subscriptionRepository.findByUserId(userId);
         // The free trial grants the PRO plan, although the stored plan is still the free one.
-        if (subscription.isPresent() && inTrial(subscription.get())) {
+        if (subscription.isPresent() && subscription.get().isInTrial(LocalDateTime.now())) {
             return limitOfTier("PRO");
         }
         if (subscription.isPresent() && subscription.get().getStatus() == SubscriptionStatus.ACTIVE) {
@@ -99,10 +99,5 @@ public class ProfessionalMonthlyAppointmentLimitGuard {
                 .findFirst()
                 .map(Plan::getMaxAppointments)
                 .orElse(null);
-    }
-
-    private boolean inTrial(Subscription subscription) {
-        return subscription.getTrialEndsAt() != null
-                && subscription.getTrialEndsAt().isAfter(LocalDateTime.now());
     }
 }

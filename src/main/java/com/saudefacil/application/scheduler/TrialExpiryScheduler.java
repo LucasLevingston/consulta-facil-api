@@ -23,14 +23,22 @@ public class TrialExpiryScheduler {
     @Scheduled(cron = "0 0 1 * * *")
     @Transactional
     public void expireTrials() {
-        List<Subscription> expired = subscriptionRepository.findExpiredTrialsBefore(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        List<Subscription> expired = subscriptionRepository.findExpiredTrialsBefore(now);
         if (expired.isEmpty()) return;
-        log.info("[TrialExpiry] Downgrading {} expired trial(s) to FREE", expired.size());
         for (Subscription sub : expired) {
+            if (sub.hasUnexpiredPaidPeriod(now)) {
+                // Paid after the trial began (rows written before the payment handler cleared the trial date):
+                // the paid period stands, so only the stale trial date is removed.
+                sub.setTrialEndsAt(null);
+                subscriptionRepository.save(sub);
+                log.info("[TrialExpiry] Cleared stale trial date of paid userId={}", sub.getUser().getId());
+                continue;
+            }
+            log.info("[TrialExpiry] Downgrading expired trial of userId={} to FREE", sub.getUser().getId());
             sub.setPlan(SubscriptionPlan.FREE);
             sub.setStatus(SubscriptionStatus.EXPIRED);
             subscriptionRepository.save(sub);
-            log.info("[TrialExpiry] Trial expired for userId={}", sub.getUser().getId());
         }
     }
 }

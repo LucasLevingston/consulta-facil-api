@@ -1,9 +1,11 @@
 package com.saudefacil.application.scheduler;
 
+import com.saudefacil.domain.entity.Plan;
 import com.saudefacil.domain.entity.Subscription;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.SubscriptionStatus;
 import com.saudefacil.domain.port.out.EmailPort;
+import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
 import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
@@ -28,6 +31,9 @@ class SubscriptionExpirySchedulerTest {
 
     @Mock
     private EmailPort emailPort;
+
+    @Mock
+    private PlanRepositoryPort planRepository;
 
     @InjectMocks
     private SubscriptionExpiryScheduler scheduler;
@@ -43,7 +49,28 @@ class SubscriptionExpirySchedulerTest {
         Subscription sub = Subscription.builder()
                 .id("sub-1")
                 .user(user)
-                .planId("monthly")
+                .planId("pro")
+                .status(SubscriptionStatus.ACTIVE)
+                .expiresAt(LocalDateTime.now().minusHours(1))
+                .build();
+
+        when(subscriptionRepository.findActiveExpiredBefore(any())).thenReturn(List.of(sub));
+        when(subscriptionRepository.save(any())).thenReturn(sub);
+        when(planRepository.findBySlug("pro")).thenReturn(Optional.of(Plan.builder().slug("pro").name("Pro").build()));
+
+        scheduler.expireSubscriptions();
+
+        verify(subscriptionRepository).save(argThat(s -> s.getStatus() == SubscriptionStatus.EXPIRED));
+        verify(emailPort).sendSubscriptionExpired(
+                eq("user@test.com"), eq("Maria"), eq("Pro"),
+                contains("/planos"));
+    }
+
+    @Test
+    void expireSubscriptions_planMissingFromCatalog_usesKnownSlugLabel() {
+        User user = User.builder().id("u4").email("s@test.com").name("Lia").build();
+        Subscription sub = Subscription.builder()
+                .id("sub-4").user(user).planId("starter")
                 .status(SubscriptionStatus.ACTIVE)
                 .expiresAt(LocalDateTime.now().minusHours(1))
                 .build();
@@ -53,10 +80,8 @@ class SubscriptionExpirySchedulerTest {
 
         scheduler.expireSubscriptions();
 
-        verify(subscriptionRepository).save(argThat(s -> s.getStatus() == SubscriptionStatus.EXPIRED));
         verify(emailPort).sendSubscriptionExpired(
-                eq("user@test.com"), eq("Maria"), eq("Plano Pro Mensal"),
-                contains("/planos"));
+                eq("s@test.com"), eq("Lia"), eq("Starter"), contains("/planos"));
     }
 
     @Test
@@ -108,6 +133,13 @@ class SubscriptionExpirySchedulerTest {
     @Test
     void expireSubscriptions_cancelAtPeriodEnd_becomesCancelled() {
         assertEquals(SubscriptionStatus.CANCELLED, lapsed(1, true).getStatus());
+    }
+
+    @Test
+    void expireSubscriptions_cancelAtPeriodEnd_sendsNoRenewEmail() {
+        lapsed(1, true);
+
+        verifyNoInteractions(emailPort);
     }
 
     @Test

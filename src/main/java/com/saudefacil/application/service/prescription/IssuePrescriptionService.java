@@ -4,7 +4,9 @@ import java.time.Clock;
 import com.saudefacil.api.dto.prescription.IssuePrescriptionRequest;
 import com.saudefacil.api.dto.prescription.PrescriptionDTO;
 import com.saudefacil.application.port.in.prescription.IssuePrescriptionUseCase;
+import com.saudefacil.core.exception.BadRequestException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
+import com.saudefacil.core.exception.ServiceUnavailableException;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.Prescription;
@@ -54,6 +56,11 @@ public class IssuePrescriptionService implements IssuePrescriptionUseCase {
             throw new InvalidStateException("PRESCRIPTION_WINDOW_EXPIRED: Prescrições só podem ser emitidas dentro de 48h da consulta");
         }
 
+        LocalDate issuedAt = LocalDate.now(clock);
+        if (request.validUntil() != null && request.validUntil().isBefore(issuedAt)) {
+            throw new BadRequestException("PRESCRIPTION_VALIDITY_BEFORE_ISSUE: A validade não pode ser anterior à data de emissão");
+        }
+
         PatientProfile patient = appointment.getPatient();
         String patientName = patient.getUser() != null ? patient.getUser().getName() : "Paciente";
         String professionalName = professional.getUser() != null ? professional.getUser().getName() : "Profissional";
@@ -63,10 +70,14 @@ public class IssuePrescriptionService implements IssuePrescriptionUseCase {
         byte[] pdfBytes = pdfGenerator.generate(
                 professionalName, licenseNumber, specialty,
                 patientName, request.medications(), request.instructions(),
-                request.validUntil(), LocalDate.now(clock));
+                request.validUntil(), issuedAt);
 
         String pdfUrl = storagePort.upload(pdfBytes, request.appointmentId() + ".pdf",
                 "application/pdf", "prescriptions/" + request.appointmentId());
+
+        if (pdfUrl == null || pdfUrl.isBlank()) {
+            throw new ServiceUnavailableException("Emissão de receita indisponível: armazenamento não configurado");
+        }
 
         Prescription prescription = Prescription.builder()
                 .appointment(appointment)

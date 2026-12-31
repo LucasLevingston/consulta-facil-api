@@ -47,15 +47,15 @@ abstract class ProfessionalsListTestBase {
     @BeforeEach
     void setUp() throws Exception {
         medicoCardiologiaId = criarProfissional("Dr. João Silva", "joao.silva@example.com", "prof1234",
-                "11111111101", "11900000101", ProfessionalType.MEDICO, Specialty.CARDIOLOGIA, "CRM-SP-10001", Gender.MALE);
+                "11111111200", "11900000101", ProfessionalType.MEDICO, Specialty.CARDIOLOGIA, "CRM-SP-10001", Gender.MALE);
         criarProfissional("Dra. Ana Costa", "ana.costa@example.com", "prof1234",
-                "22222222202", "11900000202", ProfessionalType.MEDICO, Specialty.NEUROLOGIA, "CRM-SP-10002", Gender.FEMALE);
+                "22222222303", "11900000202", ProfessionalType.MEDICO, Specialty.NEUROLOGIA, "CRM-SP-10002", Gender.FEMALE);
         psicologoTccId = criarProfissional("Carlos Mendes", "carlos.mendes@example.com", "prof1234",
-                "33333333303", "11900000303", ProfessionalType.PSICOLOGO, Specialty.TCC, "CRP-SP-10003", Gender.MALE);
+                "33333333414", "11900000303", ProfessionalType.PSICOLOGO, Specialty.TCC, "CRP-SP-10003", Gender.MALE);
         criarProfissional("Beatriz Oliveira", "beatriz@example.com", "prof1234",
-                "44444444404", "11900000404", ProfessionalType.NUTRICIONISTA, Specialty.NUTRICAO_CLINICA, "CRN-SP-10004", Gender.FEMALE);
+                "44444444525", "11900000404", ProfessionalType.NUTRICIONISTA, Specialty.NUTRICAO_CLINICA, "CRN-SP-10004", Gender.FEMALE);
         criarProfissionalSemProfissao("Legado Sem Profissao", "legado@example.com", "prof1234",
-                "55555555505", "11900000505", Specialty.FISIOTERAPIA_ORTOPEDICA, "CREFITO-SP-10005", Gender.MALE);
+                "55555555636", "11900000505", Specialty.FISIOTERAPIA_ORTOPEDICA, "CREFITO-SP-10005", Gender.MALE);
     }
 
     protected String criarProfissional(String name, String email, String password, String cpf, String phone,

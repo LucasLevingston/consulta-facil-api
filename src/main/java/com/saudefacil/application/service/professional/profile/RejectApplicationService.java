@@ -6,6 +6,7 @@ import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.port.out.professional.profile.ProfessionalProfileRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,7 @@ public class RejectApplicationService implements RejectApplicationUseCase {
     private final ProfessionalProfileMapper mapper;
 
     @Override
+    @CacheEvict(value = "professional-profile", allEntries = true)
     @Transactional
     public ProfessionalResponseDTO execute(String professionalId) {
         ProfessionalProfile profile = findById(professionalId);

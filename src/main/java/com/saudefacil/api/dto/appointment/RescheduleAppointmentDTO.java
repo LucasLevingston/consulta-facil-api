@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 @Data
 public class RescheduleAppointmentDTO {
 
-    @NotNull(message = "New scheduled date is required")
+    @NotNull(message = "A nova data do agendamento é obrigatória")
     private LocalDateTime scheduledAt;
 
     private String reason;

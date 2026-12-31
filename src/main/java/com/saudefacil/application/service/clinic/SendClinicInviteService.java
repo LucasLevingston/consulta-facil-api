@@ -8,6 +8,7 @@ import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
 import com.saudefacil.domain.enums.NotificationStatus;
 import com.saudefacil.domain.enums.NotificationType;
+import com.saudefacil.domain.enums.ProfessionalProfileStatus;
 import com.saudefacil.domain.port.out.clinic.ClinicMemberRepositoryPort;
 import com.saudefacil.domain.port.out.clinic.ClinicRepositoryPort;
 import com.saudefacil.domain.port.out.notification.NotificationRepositoryPort;
@@ -28,7 +29,7 @@ public class SendClinicInviteService implements SendClinicInviteUseCase {
 
     @Transactional
     public void execute(String clinicId, String professionalProfileId, String requesterId) {
-        Clinic clinic = clinicRepository.findById(clinicId)
+        Clinic clinic = clinicRepository.findByIdForUpdate(clinicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Clinic", clinicId));
 
         if (!clinic.getOwner().getId().equals(requesterId)) {
@@ -37,6 +38,10 @@ public class SendClinicInviteService implements SendClinicInviteUseCase {
 
         ProfessionalProfile professional = professionalProfileRepository.findById(professionalProfileId)
                 .orElseThrow(() -> new ResourceNotFoundException("Professional", professionalProfileId));
+
+        if (professional.getStatus() == ProfessionalProfileStatus.REJECTED) {
+            throw new BadRequestException("Profissional com candidatura recusada não pode ser convidado para uma clínica");
+        }
 
         if (clinicMemberRepository.existsByClinicIdAndProfessionalProfileId(clinicId, professionalProfileId)) {
             throw new BadRequestException("Professional is already a member of this clinic");

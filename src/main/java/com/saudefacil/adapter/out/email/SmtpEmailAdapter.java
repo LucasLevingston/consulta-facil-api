@@ -1,6 +1,7 @@
 package com.saudefacil.adapter.out.email;
 
 import com.saudefacil.core.util.PiiMask;
+import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +46,16 @@ public class SmtpEmailAdapter extends TemplatedEmailAdapter {
     @Override
     public void sendEmail(String to, String subject, String htmlBody, String textBody) {
         try {
+            sendEmailStrict(to, subject, htmlBody, textBody);
+            log.info("[Email] Sent '{}' to {}", subject, PiiMask.maskEmail(to));
+        } catch (Exception e) {
+            log.error("[Email] Failed to send '{}' to {}: {}", subject, PiiMask.maskEmail(to), e.getMessage());
+        }
+    }
+
+    @Override
+    protected void sendEmailStrict(String to, String subject, String htmlBody, String textBody) {
+        try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(from);
@@ -52,9 +63,8 @@ public class SmtpEmailAdapter extends TemplatedEmailAdapter {
             helper.setSubject(subject);
             helper.setText(textBody, htmlBody);
             mailSender.send(message);
-            log.info("[Email] Sent '{}' to {}", subject, PiiMask.maskEmail(to));
-        } catch (Exception e) {
-            log.error("[Email] Failed to send '{}' to {}: {}", subject, PiiMask.maskEmail(to), e.getMessage());
+        } catch (MessagingException e) {
+            throw new IllegalStateException("Could not build the e-mail '" + subject + "'", e);
         }
     }
 

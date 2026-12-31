@@ -1,7 +1,9 @@
 package com.saudefacil.domain.repository.clinic;
 
 import com.saudefacil.domain.entity.Clinic;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -9,6 +11,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ClinicRepository extends JpaRepository<Clinic, String> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Clinic c WHERE c.id = :id")
+    Optional<Clinic> findByIdForUpdate(@Param("id") String id);
 
     @Query("""
             SELECT DISTINCT c FROM Clinic c

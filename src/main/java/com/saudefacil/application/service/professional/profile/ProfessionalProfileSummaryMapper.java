@@ -1,6 +1,7 @@
 package com.saudefacil.application.service.professional.profile;
 
 import com.saudefacil.api.dto.professional.ProfessionalResponseDTO;
+import com.saudefacil.core.util.PublicCoordinates;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,20 +18,18 @@ public class ProfessionalProfileSummaryMapper {
                 .id(profile.getId())
                 .userId(profile.getUser().getId())
                 .name(profile.getUser().getName())
-                .email(profile.getUser().getEmail())
                 .profession(profile.getProfession() != null ? profile.getProfession().name() : null)
                 .specialty(profile.getSpecialty() != null ? profile.getSpecialty().name() : null)
                 .licenseNumber(profile.getLicenseNumber())
-                .phone(profile.getUser().getPhone())
                 .imageUrl(profile.getUser().getImageUrl())
                 .rating(ratingCalculator.computeRating(profile))
                 .consultationCount(consultationCountCalculator.computeConsultationCount(profile))
                 .status(profile.getStatus())
                 .city(profile.getCity())
                 .state(profile.getState())
-                .address(profile.getAddress())
-                .latitude(profile.getLatitude())
-                .longitude(profile.getLongitude())
+                .address(null)
+                .latitude(PublicCoordinates.round(profile.getLatitude()))
+                .longitude(PublicCoordinates.round(profile.getLongitude()))
                 .clinicId(null)
                 .clinicName(null)
                 .consultationPrice(profile.getConsultationPrice())
@@ -43,10 +42,11 @@ public class ProfessionalProfileSummaryMapper {
                 .bio(profile.getBio())
                 .councilType(profile.getCouncilType() != null ? profile.getCouncilType().name() : null)
                 .councilState(profile.getCouncilState())
-                .zipCode(profile.getZipCode())
+                // Public listing (permitAll): street address withheld and coordinates rounded, as in ProfessionalPublicResponseMapper.
+                .zipCode(null)
                 .neighborhood(profile.getNeighborhood())
-                .streetNumber(profile.getStreetNumber())
-                .complement(profile.getComplement())
+                .streetNumber(null)
+                .complement(null)
                 .build();
     }
 }

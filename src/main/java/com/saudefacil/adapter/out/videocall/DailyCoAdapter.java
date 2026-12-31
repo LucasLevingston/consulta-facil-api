@@ -10,6 +10,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
@@ -26,8 +27,16 @@ public class DailyCoAdapter implements VideoCallPort {
 
     public DailyCoAdapter(DailyCoProperties properties) {
         this.properties = properties;
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = createRestTemplate(properties);
         this.objectMapper = new ObjectMapper();
+    }
+
+    // Without timeouts a stalled Daily.co call would hold the request thread indefinitely.
+    static RestTemplate createRestTemplate(DailyCoProperties properties) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(properties.getConnectTimeoutMs());
+        factory.setReadTimeout(properties.getReadTimeoutMs());
+        return new RestTemplate(factory);
     }
 
     @Override

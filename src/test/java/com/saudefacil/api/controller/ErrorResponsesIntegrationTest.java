@@ -49,9 +49,9 @@ class ErrorResponsesIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         originalToken = ReflectionTestUtils.getField(mercadoPagoConfig, "accessToken");
-        patientId = register("Maria Erros", "maria.erros@test.com", "77700000001");
+        patientId = register("Maria Erros", "maria.erros@test.com", "31000002268");
         patientToken = login("maria.erros@test.com");
-        String adminId = register("Admin Erros", "admin.erros@test.com", "77700000002");
+        String adminId = register("Admin Erros", "admin.erros@test.com", "77700000093");
         User admin = userRepository.findById(adminId).orElseThrow();
         admin.setRole(UserRole.ADMIN);
         userRepository.saveAndFlush(admin);

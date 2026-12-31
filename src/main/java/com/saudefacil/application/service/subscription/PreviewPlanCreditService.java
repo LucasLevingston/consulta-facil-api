@@ -35,7 +35,7 @@ public class PreviewPlanCreditService implements PreviewPlanCreditUseCase {
         return subscriptionRepository.findByUserId(userId)
                 .flatMap(subscription -> PlanCredit.of(subscription, price, plan.durationDays(), now))
                 .map(credit -> new PlanCreditPreviewDTO(credit.value().setScale(2, RoundingMode.HALF_UP),
-                        credit.days(now), credit.firstChargeAt(now)))
+                        credit.days(now), credit.firstChargeAt()))
                 .orElse(new PlanCreditPreviewDTO(BigDecimal.ZERO, 0, null));
     }
 }

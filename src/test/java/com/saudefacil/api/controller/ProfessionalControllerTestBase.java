@@ -45,7 +45,7 @@ abstract class ProfessionalControllerTestBase {
     @BeforeEach
     void setUp() throws Exception {
         adminUserId = registerUser("Admin User", "admin@example.com", "admin123",
-                "12345678901", "11999999999", LocalDate.of(1990, 1, 1), Gender.MALE);
+                "31000000567", "11999999999", LocalDate.of(1990, 1, 1), Gender.MALE);
         promoteRole(adminUserId, UserRole.ADMIN);
         adminToken = loginAndGetToken("admin@example.com", "admin123");
 

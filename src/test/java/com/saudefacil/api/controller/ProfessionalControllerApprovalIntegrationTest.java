@@ -27,7 +27,7 @@ class ProfessionalControllerApprovalIntegrationTest extends ProfessionalControll
                 .name("Future Professional")
                 .email("futurepro@example.com")
                 .password("password123")
-                .cpf("55566677788")
+                .cpf("31000001539")
                 .phone("11955554444")
                 .birthDate(LocalDate.of(1985, 3, 15))
                 .gender(Gender.FEMALE)

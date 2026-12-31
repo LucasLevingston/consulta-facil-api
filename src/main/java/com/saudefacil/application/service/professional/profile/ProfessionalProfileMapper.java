@@ -19,7 +19,16 @@ public class ProfessionalProfileMapper {
     private final ProfessionalRatingCalculator ratingCalculator;
     private final ProfessionalConsultationCountCalculator consultationCountCalculator;
 
+    /** Owner and admin responses: includes the professional's personal contact data. */
     public ProfessionalResponseDTO toResponseDTO(ProfessionalProfile profile) {
+        return base(profile)
+                .email(profile.getUser().getEmail())
+                .phone(profile.getUser().getPhone())
+                .build();
+    }
+
+    /** Shared field mapping; the public mapping (no e-mail or phone) lives in ProfessionalPublicResponseMapper. */
+    ProfessionalResponseDTO.ProfessionalResponseDTOBuilder base(ProfessionalProfile profile) {
         Clinic clinic = profile.getClinicMemberships().stream()
                 .findFirst()
                 .map(m -> m.getClinic())
@@ -29,11 +38,9 @@ public class ProfessionalProfileMapper {
                 .id(profile.getId())
                 .userId(profile.getUser().getId())
                 .name(profile.getUser().getName())
-                .email(profile.getUser().getEmail())
                 .profession(profile.getProfession() != null ? profile.getProfession().name() : null)
                 .specialty(profile.getSpecialty() != null ? profile.getSpecialty().name() : null)
                 .licenseNumber(profile.getLicenseNumber())
-                .phone(profile.getUser().getPhone())
                 .imageUrl(profile.getUser().getImageUrl())
                 .rating(ratingCalculator.computeRating(profile))
                 .consultationCount(consultationCountCalculator.computeConsultationCount(profile))
@@ -67,7 +74,6 @@ public class ProfessionalProfileMapper {
                         .collect(Collectors.toList()))
                 .certificates(profile.getCertificates().stream()
                         .map(c -> new ProfessionalCertificateDTO(c.getId(), c.getTitle(), c.getIssuingOrganization(), c.getIssueYear(), c.getCertificateUrl()))
-                        .collect(Collectors.toList()))
-                .build();
+                        .collect(Collectors.toList()));
     }
 }

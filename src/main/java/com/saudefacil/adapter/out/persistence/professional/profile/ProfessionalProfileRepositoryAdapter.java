@@ -40,6 +40,11 @@ public class ProfessionalProfileRepositoryAdapter implements ProfessionalProfile
     }
 
     @Override
+    public boolean existsByLicenseNumberAndIdNot(String licenseNumber, String id) {
+        return professionalProfileRepository.existsByLicenseNumberAndIdNot(licenseNumber, id);
+    }
+
+    @Override
     public void delete(ProfessionalProfile profile) {
         professionalProfileRepository.delete(profile);
     }

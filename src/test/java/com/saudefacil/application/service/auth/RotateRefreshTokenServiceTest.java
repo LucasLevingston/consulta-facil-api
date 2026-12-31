@@ -81,7 +81,7 @@ class RotateRefreshTokenServiceTest {
 
         assertThatThrownBy(() -> service.execute("valid-token"))
                 .isInstanceOf(UnauthorizedException.class)
-                .hasMessageContaining("revoked");
+                .hasMessageContaining("revogado");
     }
 
     @Test
@@ -91,7 +91,7 @@ class RotateRefreshTokenServiceTest {
 
         assertThatThrownBy(() -> service.execute("valid-token"))
                 .isInstanceOf(UnauthorizedException.class)
-                .hasMessageContaining("expired");
+                .hasMessageContaining("expirado");
     }
 
     @Test

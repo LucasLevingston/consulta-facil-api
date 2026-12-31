@@ -5,6 +5,7 @@ import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.EmergencyContact;
 import com.saudefacil.domain.entity.MedicalRecord;
 import com.saudefacil.domain.entity.PatientDocument;
+import com.saudefacil.domain.entity.PatientInsurance;
 import com.saudefacil.domain.entity.PatientProfile;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.entity.User;
@@ -14,6 +15,7 @@ import com.saudefacil.domain.port.out.StoragePort;
 import com.saudefacil.domain.port.out.auth.MagicLinkTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.PasswordResetTokenRepositoryPort;
 import com.saudefacil.domain.port.out.auth.RefreshTokenRepositoryPort;
+import com.saudefacil.domain.port.out.insurance.PatientInsuranceRepositoryPort;
 import com.saudefacil.domain.port.out.procedurerequest.ProcedureRequestRepositoryPort;
 import com.saudefacil.domain.port.out.whatsapp.WhatsAppConversationRepositoryPort;
 import com.saudefacil.domain.entity.ProcedureRequest;
@@ -41,6 +43,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -54,13 +57,15 @@ class AccountCloserTest {
     @Mock ExamRequestRepositoryPort examRequests;
     @Mock PrescriptionRepositoryPort prescriptions;
     @Mock WhatsAppConversationRepositoryPort whatsAppConversations;
+    @Mock PatientInsuranceRepositoryPort patientInsurances;
 
     AccountCloser closer;
 
     @BeforeEach
     void setUp() {
         closer = new AccountCloser(refreshTokens, passwordResetTokens, magicLinkTokens, storage,
-                new ClinicalRecordsChecker(examRequests, prescriptions, procedureRequests), whatsAppConversations);
+                new ClinicalRecordsChecker(examRequests, prescriptions, procedureRequests), whatsAppConversations,
+                patientInsurances);
         lenient().when(prescriptions.findByPatientIdOrderByCreatedAtDesc(any(), any())).thenReturn(Page.empty());
     }
 
@@ -72,7 +77,7 @@ class AccountCloserTest {
     }
 
     @Test
-    void close_deletesOnlySessionsTokensAndPhoto() {
+    void close_withoutRecords_deletesSessionsTokensPhotoAndAddress() {
         User user = holder().build();
 
         closer.close(user);
@@ -82,7 +87,7 @@ class AccountCloserTest {
         verify(magicLinkTokens).deleteByUserId("u-1");
         verify(storage).deletePublic("avatars/u-1.png");
         assertThat(user.getImageUrl()).isNull();
-        assertThat(user.getAddress()).isNotNull();
+        assertThat(user.getAddress()).isNull();
     }
 
     @Test
@@ -96,7 +101,42 @@ class AccountCloserTest {
         assertThat(user.getName()).isEqualTo("Usuário Removido");
         assertThat(user.getEmail()).isEqualTo("deleted-u-1@removed.saudefacil.invalid");
         assertThat(user.getCpf()).isNull();
+        assertThat(profile.getEmergencyContacts()).isEmpty();
+    }
+
+    @Test
+    void close_withoutClinicalRecords_blanksInsuranceKeyedByAccountOrProfile() {
+        PatientInsurance byAccount = PatientInsurance.builder().id("i-1").patientId("u-1")
+                .memberNumber("123456").holderName("Pessoa Teste").validUntil(LocalDate.of(2030, 1, 1)).build();
+        PatientInsurance byProfile = PatientInsurance.builder().id("i-2").patientId("p-1")
+                .memberNumber("654321").holderName("Pessoa Teste").build();
+        when(patientInsurances.findByPatientId("u-1")).thenReturn(List.of(byAccount));
+        when(patientInsurances.findByPatientId("p-1")).thenReturn(List.of(byProfile));
+
+        closer.close(holder().patientProfile(PatientProfile.builder().id("p-1").build()).build());
+
+        assertThat(byAccount.getHolderName()).isEqualTo("Usuário Removido");
+        assertThat(byAccount.getMemberNumber()).isEqualTo("REMOVIDO");
+        assertThat(byAccount.getValidUntil()).isNull();
+        assertThat(byProfile.getHolderName()).isEqualTo("Usuário Removido");
+        assertThat(byProfile.getMemberNumber()).isEqualTo("REMOVIDO");
+        verify(patientInsurances).save(byAccount);
+        verify(patientInsurances).save(byProfile);
+    }
+
+    @Test
+    void close_withRecords_keepsAddressEmergencyContactsAndInsurance() {
+        PatientProfile profile = PatientProfile.builder().id("p-1").build();
+        profile.getAppointments().add(Appointment.builder().id("ap-1").build());
+        profile.getEmergencyContacts().add(EmergencyContact.builder().id("c-1").build());
+        User user = holder().patientProfile(profile).build();
+        Address address = user.getAddress();
+
+        closer.close(user);
+
+        assertThat(user.getAddress()).isSameAs(address);
         assertThat(profile.getEmergencyContacts()).hasSize(1);
+        verifyNoInteractions(patientInsurances);
     }
 
     @Test

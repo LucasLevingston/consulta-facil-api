@@ -4,6 +4,7 @@ import com.saudefacil.core.messaging.EventPublisher;
 import com.saudefacil.domain.event.AppointmentCanceledEvent;
 import com.saudefacil.domain.event.AppointmentConfirmedEvent;
 import com.saudefacil.domain.event.AppointmentCreatedEvent;
+import com.saudefacil.domain.event.AppointmentRescheduledEvent;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.Notification;
 import com.saudefacil.domain.entity.User;
@@ -133,6 +134,46 @@ public class AppointmentNotificationAdapter implements AppointmentNotificationPo
         saveNotification(appointment.getProfessional().getUser(), NotificationType.GENERAL,
                 "Consulta remarcada",
                 "A consulta com " + patientName + " foi remarcada para " + dateStr + ".");
+
+        eventPublisher.publishAppointmentRescheduled(new AppointmentRescheduledEvent(
+                UUID.randomUUID().toString(),
+                appointment.getId(),
+                appointment.getPatient().getId(),
+                patientName,
+                appointment.getPatient().getUser().getEmail(),
+                whatsappPhone(appointment.getPatient().getUser()),
+                appointment.getProfessional().getId(),
+                professionalName,
+                appointment.getProfessional().getUser().getEmail(),
+                whatsappPhone(appointment.getProfessional().getUser()),
+                appointment.getScheduledAt(),
+                appointment.getModality(),
+                appointment.getPatient().getUser().isEmailNotificationsEnabled(),
+                LocalDateTime.now().toString()
+        ));
+    }
+
+    @Override
+    public void notifyPaidCanceledAppointment(Appointment appointment) {
+        String patientName = appointment.getPatient().getUser().getName();
+        String dateStr = appointment.getScheduledAt().format(FMT);
+
+        saveNotification(appointment.getProfessional().getUser(), NotificationType.GENERAL,
+                "Pagamento em consulta cancelada",
+                "O pagamento de " + patientName + " referente à consulta de " + dateStr
+                        + " foi aprovado depois do cancelamento. Estorne manualmente.");
+    }
+
+    @Override
+    public void notifyManualRefundNeeded(Appointment appointment, String paymentId, String reason) {
+        String patientName = appointment.getPatient().getUser().getName();
+        String dateStr = appointment.getScheduledAt().format(FMT);
+        String paymentRef = paymentId != null ? " (pagamento " + paymentId + ")" : "";
+
+        saveNotification(appointment.getProfessional().getUser(), NotificationType.GENERAL,
+                "Estorno manual necessário",
+                "Pagamento de " + patientName + " referente à consulta de " + dateStr + paymentRef
+                        + ": " + reason + ". Estorne manualmente.");
     }
 
     private void saveNotification(User user, NotificationType type, String title, String message) {

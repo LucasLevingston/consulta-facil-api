@@ -65,4 +65,27 @@ class ApproveApplicationServiceTest {
         assertThat(profile.getStatus()).isEqualTo(ProfessionalProfileStatus.ACTIVE);
         verify(professionalProfileRepository).save(profile);
     }
+
+    @Test
+    void execute_applicantIsAdmin_keepsAdminRole() {
+        User admin = profile.getUser();
+        admin.setRole(UserRole.ADMIN);
+        when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(profile));
+
+        service.execute("prof-1");
+
+        assertThat(admin.getRole()).isEqualTo(UserRole.ADMIN);
+        assertThat(profile.getStatus()).isEqualTo(ProfessionalProfileStatus.ACTIVE);
+    }
+
+    @Test
+    void execute_applicantIsPatient_isPromotedToProfessional() {
+        User patient = profile.getUser();
+        patient.setRole(UserRole.PATIENT);
+        when(professionalProfileRepository.findById("prof-1")).thenReturn(Optional.of(profile));
+
+        service.execute("prof-1");
+
+        assertThat(patient.getRole()).isEqualTo(UserRole.PROFESSIONAL);
+    }
 }

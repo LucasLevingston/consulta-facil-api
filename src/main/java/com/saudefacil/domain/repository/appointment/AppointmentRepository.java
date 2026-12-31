@@ -3,6 +3,7 @@ package com.saudefacil.domain.repository.appointment;
 import com.saudefacil.domain.PatientSummary;
 import com.saudefacil.domain.entity.Appointment;
 import com.saudefacil.domain.entity.ProfessionalProfile;
+import com.saudefacil.domain.enums.AppointmentPaymentStatus;
 import com.saudefacil.domain.enums.AppointmentSource;
 import com.saudefacil.domain.enums.AppointmentStatus;
 import org.springframework.data.domain.Page;
@@ -10,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -102,6 +104,22 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     @EntityGraph(attributePaths = {"patient.user", "professional.user"})
     List<Appointment> findByStatusInAndScheduledAtBetweenAndArchivedAtIsNullOrderByCheckedInAt(
             List<AppointmentStatus> statuses, LocalDateTime start, LocalDateTime end);
+
+    /** Online charges still open: a payment preference exists and nothing was paid, and the window has passed. */
+    @EntityGraph(attributePaths = {"patient.user", "professional.user"})
+    @Query("""
+            SELECT a FROM Appointment a
+            WHERE a.status = :status
+              AND a.paymentStatus = :paymentStatus
+              AND a.paymentPreferenceId IS NOT NULL
+              AND a.archivedAt IS NULL
+              AND (a.createdAt < :createdBefore OR a.scheduledAt < :startedBefore)
+            """)
+    List<Appointment> findOnlinePaymentOpenDue(
+            @Param("status") AppointmentStatus status,
+            @Param("paymentStatus") AppointmentPaymentStatus paymentStatus,
+            @Param("createdBefore") LocalDateTime createdBefore,
+            @Param("startedBefore") LocalDateTime startedBefore);
 
     @Query("""
             SELECT a FROM Appointment a
@@ -206,6 +224,18 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             GROUP BY u.id, u.name
             """)
     List<PatientSummary> summarizeByPatientUserIds(@Param("userIds") List<String> userIds);
+
+    @Modifying
+    @Query("UPDATE Appointment a SET a.reminderSentAt = :sentAt WHERE a.id = :id AND a.reminderSentAt IS NULL")
+    int markReminderSentIfUnsent(@Param("id") String id, @Param("sentAt") LocalDateTime sentAt);
+
+    @Modifying
+    @Query("UPDATE Appointment a SET a.reminderSentAt = NULL WHERE a.id = :id")
+    int clearReminderSent(@Param("id") String id);
+
+    @Modifying
+    @Query("UPDATE Appointment a SET a.whatsappReminderSentAt = :sentAt WHERE a.id = :id AND a.whatsappReminderSentAt IS NULL")
+    int markWhatsappReminderSentIfUnsent(@Param("id") String id, @Param("sentAt") LocalDateTime sentAt);
 
     @Query("SELECT COUNT(a) > 0 FROM Appointment a "
             + "WHERE (a.patient.user.id = :userId OR a.professional.user.id = :userId) "

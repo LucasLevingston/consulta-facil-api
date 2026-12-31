@@ -40,7 +40,7 @@ class ProfessionalControllerUpdateDeleteIntegrationTest extends ProfessionalCont
     @Test
     void testUpdateProfessionalProfile_otherProfessionalForbidden() throws Exception {
         String otherUserId = registerUser("Other Professional", "other.pro@example.com", "otherpro12",
-                "11122233344", "11777777777", LocalDate.of(1980, 1, 1), Gender.MALE);
+                "31000000303", "11777777777", LocalDate.of(1980, 1, 1), Gender.MALE);
         promoteRole(otherUserId, UserRole.PROFESSIONAL);
         String otherToken = loginAndGetToken("other.pro@example.com", "otherpro12");
 
@@ -78,7 +78,7 @@ class ProfessionalControllerUpdateDeleteIntegrationTest extends ProfessionalCont
     void testRejectApplication() throws Exception {
         CreateUserDTO applicantDTO = CreateUserDTO.builder()
                 .name("Reject Applicant").email("reject.applicant@example.com").password("password123")
-                .cpf("55566677700").phone("11955556666")
+                .cpf("31000001458").phone("11955556666")
                 .birthDate(LocalDate.of(1988, 7, 20)).gender(Gender.FEMALE).build();
 
         mockMvc.perform(post("/auth/register")

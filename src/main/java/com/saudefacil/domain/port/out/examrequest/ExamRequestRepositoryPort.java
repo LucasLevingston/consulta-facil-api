@@ -12,6 +12,8 @@ public interface ExamRequestRepositoryPort {
 
     Optional<ExamRequest> findById(String id);
 
+    Optional<ExamRequest> findByIdForUpdate(String id);
+
     List<ExamRequest> findByAppointmentId(String appointmentId);
 
     List<ExamRequest> findByPatientId(String patientId);

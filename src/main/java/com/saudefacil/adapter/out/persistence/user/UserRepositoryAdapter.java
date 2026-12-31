@@ -81,6 +81,31 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     }
 
     @Override
+    public Page<User> findActiveUsers(Pageable pageable) {
+        return userRepository.findByDeletedAtIsNull(pageable);
+    }
+
+    @Override
+    public Page<User> findActiveUsersByRole(UserRole role, Pageable pageable) {
+        return userRepository.findByRoleAndDeletedAtIsNull(role, pageable);
+    }
+
+    @Override
+    public Page<User> searchActiveUsers(String pattern, Pageable pageable) {
+        return userRepository.searchActiveUsers(pattern, pageable);
+    }
+
+    @Override
+    public Page<User> searchActiveUsersByRole(UserRole role, String pattern, Pageable pageable) {
+        return userRepository.searchActiveUsersByRole(role, pattern, pageable);
+    }
+
+    @Override
+    public long countActiveByRole(UserRole role) {
+        return userRepository.countByRoleAndDeletedAtIsNull(role);
+    }
+
+    @Override
     public List<User> findByCreatedAtBeforeAndDeletedAtIsNull(LocalDateTime cutoff) {
         return userRepository.findByCreatedAtBeforeAndDeletedAtIsNull(cutoff);
     }

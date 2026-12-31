@@ -5,6 +5,8 @@ import com.saudefacil.application.observability.BusinessMetrics;
 import com.saudefacil.core.messaging.EventPublisher;
 import com.saudefacil.domain.entity.*;
 import com.saudefacil.domain.enums.*;
+import com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort;
+import com.saudefacil.domain.port.out.appointment.AppointmentPaymentRefundPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.resources.payment.Payment;
@@ -35,6 +37,8 @@ class HandleAppointmentPaymentWebhookServiceTest {
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock BusinessMetrics businessMetrics;
     @Mock EventPublisher eventPublisher;
+    @Mock AppointmentNotificationPort appointmentNotification;
+    @Mock AppointmentPaymentRefundPort refundPort;
 
     @InjectMocks HandleAppointmentPaymentWebhookService service;
 
@@ -114,6 +118,7 @@ class HandleAppointmentPaymentWebhookServiceTest {
         verify(appointmentRepository, never()).save(any());
         verify(businessMetrics).recordPaymentFailed();
         verify(eventPublisher, never()).publishPaymentSucceeded(any());
+        verify(appointmentNotification).notifyManualRefundNeeded(appointment, "99999", "valor pago abaixo do preço");
     }
 
     @Test
@@ -166,6 +171,28 @@ class HandleAppointmentPaymentWebhookServiceTest {
 
             verify(businessMetrics).recordPaymentFailed();
             verify(eventPublisher).publishPaymentFailed(any());
+        }
+    }
+
+    @Test
+    void execute_rejectedPaymentAfterAppointmentPaid_isIgnoredWithoutFailedEvent() throws Exception {
+        Payment mockPayment = mock(Payment.class);
+        when(mockPayment.getStatus()).thenReturn("rejected");
+        when(mockPayment.getExternalReference()).thenReturn("appointment|appt-1");
+        appointment.setPaymentStatus(AppointmentPaymentStatus.PAID);
+        appointment.setPaymentId("11111");
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+
+        try (MockedConstruction<PaymentClient> mocked = mockConstruction(PaymentClient.class,
+                (client, ctx) -> when(client.get(anyLong())).thenReturn(mockPayment))) {
+
+            service.execute(Map.of("type", "payment", "data", Map.of("id", "99999")));
+
+            verify(eventPublisher, never()).publishPaymentFailed(any());
+            verify(businessMetrics, never()).recordPaymentFailed();
+            verify(appointmentRepository, never()).save(any());
+            assertThat(appointment.getPaymentStatus()).isEqualTo(AppointmentPaymentStatus.PAID);
+            assertThat(appointment.getPaymentId()).isEqualTo("11111");
         }
     }
 

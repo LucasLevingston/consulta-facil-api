@@ -60,8 +60,9 @@ public class AnalyticsController {
 
     @GetMapping("/subscriptions")
     @PreAuthorize("@adminPolicy.canViewAnalytics(authentication)")
-    public ResponseEntity<SubscriptionAnalyticsDTO> subscriptions() {
-        return ResponseEntity.ok(subscriptionAnalyticsUseCase.getSubscriptionAnalytics());
+    public ResponseEntity<SubscriptionAnalyticsDTO> subscriptions(
+            @RequestParam(required = false) String period) {
+        return ResponseEntity.ok(subscriptionAnalyticsUseCase.getSubscriptionAnalytics(window(period)));
     }
 
     private AnalyticsPeriod window(String code) {

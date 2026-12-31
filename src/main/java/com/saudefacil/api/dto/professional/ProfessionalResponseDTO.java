@@ -1,5 +1,6 @@
 package com.saudefacil.api.dto.professional;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.saudefacil.domain.enums.PaymentMethod;
 import com.saudefacil.domain.enums.PaymentTiming;
 import com.saudefacil.domain.enums.ProfessionalProfileStatus;
@@ -21,10 +22,13 @@ public class ProfessionalResponseDTO {
     private String id;
     private String userId;
     private String name;
+    // Personal contact: only the professional and admins receive it; public responses omit it.
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String email;
     private String profession;
     private String specialty;
     private String licenseNumber;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String phone;
     private String imageUrl;
     private Double rating;
