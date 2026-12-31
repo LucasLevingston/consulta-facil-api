@@ -78,6 +78,8 @@ resource "aws_ecs_task_definition" "api" {
       { name = "AWS_S3_BUCKET",          value = "${var.app_name}-images" },
       { name = "APP_URL",                value = local.app_url },
       { name = "CORS_ALLOWED_ORIGINS",   value = local.app_url },
+      { name = "PUBLIC_API_URL",         value = local.api_url },
+      { name = "GOOGLE_REDIRECT_URI",    value = "${local.api_url}/auth/google/callback" },
       { name = "AWS_SES_FROM_EMAIL",     value = aws_ssm_parameter.ses_from_email.value },
     ], var.enable_elasticache ? [
       { name = "REDIS_HOST", value = local.redis_host },
@@ -110,7 +112,7 @@ resource "aws_ecs_task_definition" "api" {
     }
 
     healthCheck = {
-      command     = ["CMD-SHELL", "curl -f http://localhost:8080/v1/actuator/health || exit 1"]
+      command     = ["CMD-SHELL", "wget -qO /dev/null http://localhost:8080/v1/actuator/health || exit 1"]
       interval    = 30
       timeout     = 10
       retries     = 3
