@@ -26,6 +26,8 @@ public interface ProfessionalProfileRepository extends JpaRepository<Professiona
     Page<ProfessionalProfile> findByStatus(ProfessionalProfileStatus status, Pageable pageable);
     boolean existsByLicenseNumber(String licenseNumber);
 
+    boolean existsByLicenseNumberAndIdNot(String licenseNumber, String id);
+
     @Query("SELECT p FROM ProfessionalProfile p JOIN FETCH p.user u WHERE p.specialty = :specialty AND p.status = :status")
     Page<ProfessionalProfile> findBySpecialtyAndStatus(
             @Param("specialty") Specialty specialty,

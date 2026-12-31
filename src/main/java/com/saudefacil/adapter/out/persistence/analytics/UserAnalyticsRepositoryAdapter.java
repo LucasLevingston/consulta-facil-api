@@ -17,12 +17,12 @@ public class UserAnalyticsRepositoryAdapter implements UserAnalyticsPort {
 
     @Override
     public long count() {
-        return userAnalyticsRepository.count();
+        return userAnalyticsRepository.countActive();
     }
 
     @Override
     public long countByRole(UserRole role) {
-        return userAnalyticsRepository.countByRole(role);
+        return userAnalyticsRepository.countByRoleAndDeletedAtIsNull(role);
     }
 
     @Override

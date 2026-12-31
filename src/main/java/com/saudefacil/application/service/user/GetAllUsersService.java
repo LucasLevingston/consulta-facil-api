@@ -25,8 +25,8 @@ public class GetAllUsersService implements GetAllUsersUseCase {
     public Page<UserResponseDTO> execute(int page, int size, UserRole role) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         Page<User> users = role != null
-                ? userRepository.findByRole(role, pageable)
-                : userRepository.findAll(pageable);
+                ? userRepository.findActiveUsersByRole(role, pageable)
+                : userRepository.findActiveUsers(pageable);
         return users.map(mapper::toResponseDTO);
     }
 }

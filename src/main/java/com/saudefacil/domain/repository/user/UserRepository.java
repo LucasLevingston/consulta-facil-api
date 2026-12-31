@@ -24,5 +24,8 @@ public interface UserRepository extends JpaRepository<User, String> {
     boolean existsByEmail(String email);
     boolean existsByCpf(String cpf);
     Page<User> findByRole(UserRole role, Pageable pageable);
+    Page<User> findByDeletedAtIsNull(Pageable pageable);
+    Page<User> findByRoleAndDeletedAtIsNull(UserRole role, Pageable pageable);
+    long countByRoleAndDeletedAtIsNull(UserRole role);
     List<User> findByCreatedAtBeforeAndDeletedAtIsNull(LocalDateTime cutoff);
 }

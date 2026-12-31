@@ -20,6 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,7 +51,7 @@ class GetAllUsersServiceTest {
     void execute_noRoleFilter_returnsAllUsers() {
         User user1 = buildUser("u-1", "Ana Costa", "ana@email.com", UserRole.PATIENT);
         User user2 = buildUser("u-2", "Bruno Lima", "bruno@email.com", UserRole.PROFESSIONAL);
-        when(userRepository.findAll(any(Pageable.class)))
+        when(userRepository.findActiveUsers(any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(user1, user2)));
 
         Page<UserResponseDTO> result = service.execute(0, 10, null);
@@ -60,7 +62,7 @@ class GetAllUsersServiceTest {
     @Test
     void execute_withRoleFilter_returnsFilteredUsers() {
         User patient = buildUser("u-3", "Carla Santos", "carla@email.com", UserRole.PATIENT);
-        when(userRepository.findByRole(eq(UserRole.PATIENT), any(Pageable.class)))
+        when(userRepository.findActiveUsersByRole(eq(UserRole.PATIENT), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(patient)));
 
         Page<UserResponseDTO> result = service.execute(0, 10, UserRole.PATIENT);
@@ -72,7 +74,7 @@ class GetAllUsersServiceTest {
     @Test
     void execute_mapsUserFieldsCorrectly() {
         User user = buildUser("u-4", "Diego Rocha", "diego@email.com", UserRole.ADMIN);
-        when(userRepository.findAll(any(Pageable.class)))
+        when(userRepository.findActiveUsers(any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(user)));
 
         Page<UserResponseDTO> result = service.execute(0, 10, null);
@@ -85,12 +87,26 @@ class GetAllUsersServiceTest {
 
     @Test
     void execute_emptyRepository_returnsEmptyPage() {
-        when(userRepository.findAll(any(Pageable.class)))
+        when(userRepository.findActiveUsers(any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         Page<UserResponseDTO> result = service.execute(0, 10, null);
 
         assertThat(result.getTotalElements()).isZero();
         assertThat(result.getContent()).isEmpty();
+    }
+
+    @Test
+    void execute_readsOnlyActiveAccounts_inBothModes() {
+        when(userRepository.findActiveUsers(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+        when(userRepository.findActiveUsersByRole(eq(UserRole.PROFESSIONAL), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        service.execute(0, 10, null);
+        service.execute(0, 10, UserRole.PROFESSIONAL);
+
+        verify(userRepository, never()).findAll(any(Pageable.class));
+        verify(userRepository, never()).findByRole(any(), any(Pageable.class));
     }
 }

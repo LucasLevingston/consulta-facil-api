@@ -160,6 +160,18 @@ public class ProfessionalProfile {
         this.status = ProfessionalProfileStatus.REJECTED;
     }
 
+    /** A rejected applicant applies again: the new data replaces the old and the application is reviewed again. */
+    public void resubmit(ProfessionalType newProfession, Specialty newSpecialty, String newLicenseNumber) {
+        if (this.status != ProfessionalProfileStatus.REJECTED) {
+            throw new InvalidStateException(
+                    "Only a rejected application can be submitted again. Current: " + status);
+        }
+        this.profession = newProfession;
+        this.specialty = newSpecialty;
+        this.licenseNumber = newLicenseNumber;
+        this.status = ProfessionalProfileStatus.PENDING_REVIEW;
+    }
+
     /** Takes a closed account off search. Nothing registered in the profile is removed. */
     public void withdrawFromSearch() {
         this.status = ProfessionalProfileStatus.REJECTED;

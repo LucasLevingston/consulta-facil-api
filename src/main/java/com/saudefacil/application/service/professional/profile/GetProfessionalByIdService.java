@@ -23,8 +23,9 @@ public class GetProfessionalByIdService implements GetProfessionalByIdUseCase {
     public ProfessionalResponseDTO execute(String professionalId) {
         log.debug("Fetching professional by ID: {}", professionalId);
         ProfessionalProfile profile = finder.findWithAllCollections(professionalId);
-        // Removed or rejected profiles and closed accounts keep their records, without a public page.
-        if (profile.getStatus() == ProfessionalProfileStatus.REJECTED
+        // Only an active profile has a public page. Pending, rejected, removed and closed-account
+        // profiles keep their records, but are not visible here (owners and admins use other endpoints).
+        if (profile.getStatus() != ProfessionalProfileStatus.ACTIVE
                 || (profile.getUser() != null && profile.getUser().getDeletedAt() != null)) {
             throw new ResourceNotFoundException("Professional", professionalId);
         }

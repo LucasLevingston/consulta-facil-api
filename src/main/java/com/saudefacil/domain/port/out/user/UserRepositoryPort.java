@@ -38,5 +38,12 @@ public interface UserRepositoryPort {
 
     Page<User> findByRole(UserRole role, Pageable pageable);
 
+    /** Accounts not closed at the holder's request (deletedAt is null). */
+    Page<User> findActiveUsers(Pageable pageable);
+
+    Page<User> findActiveUsersByRole(UserRole role, Pageable pageable);
+
+    long countActiveByRole(UserRole role);
+
     List<User> findByCreatedAtBeforeAndDeletedAtIsNull(LocalDateTime cutoff);
 }

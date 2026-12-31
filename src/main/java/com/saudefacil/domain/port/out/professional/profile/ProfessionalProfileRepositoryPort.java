@@ -21,6 +21,8 @@ public interface ProfessionalProfileRepositoryPort {
 
     boolean existsByLicenseNumber(String licenseNumber);
 
+    boolean existsByLicenseNumberAndIdNot(String licenseNumber, String id);
+
     void delete(ProfessionalProfile profile);
 
     Page<ProfessionalProfile> findByStatus(ProfessionalProfileStatus status, Pageable pageable);

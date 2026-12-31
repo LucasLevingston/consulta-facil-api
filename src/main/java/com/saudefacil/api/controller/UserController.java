@@ -90,8 +90,10 @@ public class UserController {
     @PreAuthorize("@adminPolicy.canAdminUpdateUser(authentication)")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Delete user")
-    public ResponseEntity<Void> deleteUser(@PathVariable String userId) {
-        deleteUser.execute(userId);
+    public ResponseEntity<Void> deleteUser(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String userId) {
+        deleteUser.execute(userId, userDetails.getUserId());
         return ResponseEntity.noContent().build();
     }
 

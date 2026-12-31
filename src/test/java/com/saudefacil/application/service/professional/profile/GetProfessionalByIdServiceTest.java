@@ -95,4 +95,22 @@ class GetProfessionalByIdServiceTest {
         assertThatThrownBy(() -> service.execute("prof-1"))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void execute_pendingReview_throwsNotFound() {
+        profile.setStatus(ProfessionalProfileStatus.PENDING_REVIEW);
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
+
+        assertThatThrownBy(() -> service.execute("prof-1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void execute_rejected_throwsNotFound() {
+        profile.setStatus(ProfessionalProfileStatus.REJECTED);
+        when(finder.findWithAllCollections("prof-1")).thenReturn(profile);
+
+        assertThatThrownBy(() -> service.execute("prof-1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
 }

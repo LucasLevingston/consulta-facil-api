@@ -28,7 +28,10 @@ public class ApproveApplicationService implements ApproveApplicationUseCase {
         ProfessionalProfile profile = findById(professionalId);
         profile.approve();
         User user = profile.getUser();
-        user.promote(UserRole.PROFESSIONAL);
+        // An administrator keeps the role: approving an application must never demote an ADMIN.
+        if (user.getRole() != UserRole.ADMIN) {
+            user.promote(UserRole.PROFESSIONAL);
+        }
         userRepository.save(user);
         return mapper.toResponseDTO(professionalProfileRepository.save(profile));
     }
