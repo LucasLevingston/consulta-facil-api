@@ -92,6 +92,8 @@ public class SubscriptionPaymentApprovedHandler implements HandlePaymentApproved
         subscription.setPlanId(planId);
         subscription.setPlan(plan.subscriptionPlan());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
+        // The paid period replaces the trial: a stale trial date would grant PROFESSIONAL over this plan.
+        subscription.setTrialEndsAt(null);
         subscription.setMpPaymentId(paymentId);
         subscription.setExpiresAt(newExpiry);
         subscriptionRepository.save(subscription);

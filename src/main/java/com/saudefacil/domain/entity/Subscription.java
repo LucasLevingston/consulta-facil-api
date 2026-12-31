@@ -98,6 +98,19 @@ public class Subscription {
         return pendingCheckout != null && preapprovalId.equals(pendingCheckout.getPreapprovalId());
     }
 
+    /**
+     * A paid period still covers the subscription. A trial date left over from before the payment
+     * does not count: the paid period is what the subscription is entitled to.
+     */
+    public boolean hasUnexpiredPaidPeriod(LocalDateTime now) {
+        return status == SubscriptionStatus.ACTIVE && expiresAt != null && expiresAt.isAfter(now);
+    }
+
+    /** The free trial applies only while it runs and no paid period covers the subscription. */
+    public boolean isInTrial(LocalDateTime now) {
+        return trialEndsAt != null && trialEndsAt.isAfter(now) && !hasUnexpiredPaidPeriod(now);
+    }
+
     /** Moves the authorized checkout into the subscription itself. */
     public void promotePendingCheckout() {
         this.planId = pendingCheckout.getPlanId();

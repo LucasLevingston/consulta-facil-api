@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PlanTest {
 
@@ -53,5 +54,31 @@ class PlanTest {
                 .isEqualTo(SubscriptionPlan.FREE);
         assertThat(Plan.builder().slug("clinic").name("Clínica").tier("CLINIC").build().subscriptionPlan())
                 .isEqualTo(SubscriptionPlan.CLINIC);
+    }
+
+    @Test
+    void subscriptionPlan_unknownTier_throwsInsteadOfGrantingProfessional() {
+        Plan legacy = Plan.builder().slug("enterprise-monthly").name("Enterprise").tier("ENTERPRISE").build();
+        assertThatThrownBy(legacy::subscriptionPlan)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("enterprise-monthly")
+                .hasMessageContaining("ENTERPRISE");
+    }
+
+    @Test
+    void isKnownTier_acceptsCatalogTiersIgnoringCaseAndSpaces() {
+        assertThat(Plan.isKnownTier("FREE")).isTrue();
+        assertThat(Plan.isKnownTier("starter")).isTrue();
+        assertThat(Plan.isKnownTier(" pro ")).isTrue();
+        assertThat(Plan.isKnownTier("CLINIC")).isTrue();
+    }
+
+    @Test
+    void isKnownTier_rejectsLegacyAndUnknownTiers() {
+        assertThat(Plan.isKnownTier("BASIC")).isFalse();
+        assertThat(Plan.isKnownTier("ENTERPRISE")).isFalse();
+        assertThat(Plan.isKnownTier("PROFESSIONAL")).isFalse();
+        assertThat(Plan.isKnownTier("")).isFalse();
+        assertThat(Plan.isKnownTier(null)).isFalse();
     }
 }
