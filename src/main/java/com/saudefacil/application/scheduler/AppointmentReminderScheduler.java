@@ -61,25 +61,43 @@ public class AppointmentReminderScheduler {
                     log.debug("[Reminder] Appointment {} already claimed", appt.getId());
                     continue;
                 }
-                String patientEmail = appt.getPatient().getUser().getEmail();
-                String patientName  = appt.getPatient().getUser().getName();
-                String profName     = appt.getProfessional().getUser().getName();
-                String timeStr      = appt.getScheduledAt().format(FMT);
-                String modality     = appt.getModality() != null ? appt.getModality().name() : "";
-
-                User patientUser = appt.getPatient().getUser();
-                if (!patientUser.isEmailNotificationsEnabled()) {
-                    log.debug("[Reminder] Email opted out for appointment {}", appt.getId());
-                } else if (!emailService.isDeliveryEnabled()) {
-                    log.warn("[Reminder] E-mail do lembrete da consulta {} NÃO enviado: nenhum provedor de e-mail configurado",
-                            appt.getId());
-                } else {
-                    emailService.sendAppointmentReminder(patientEmail, patientName, profName, timeStr, modality);
+                if (!sendEmailReminder(appt)) {
+                    // Not delivered: the claim goes back so a later pass retries it. WhatsApp waits for that
+                    // retry, so the patient does not get the same reminder twice.
+                    appointmentRepository.releaseReminder(appt.getId());
+                    continue;
                 }
-                sendWhatsAppReminder(patientUser, patientName, profName, timeStr);
+                String patientName = appt.getPatient().getUser().getName();
+                String profName    = appt.getProfessional().getUser().getName();
+                String timeStr     = appt.getScheduledAt().format(FMT);
+                sendWhatsAppReminder(appt.getPatient().getUser(), patientName, profName, timeStr);
             } catch (Exception e) {
                 log.error("[Reminder] Failed to send reminder for appointment {}: {}", appt.getId(), e.getMessage());
             }
+        }
+    }
+
+    /** Returns false when the e-mail was required but not delivered. */
+    private boolean sendEmailReminder(Appointment appt) {
+        User patientUser = appt.getPatient().getUser();
+        if (!patientUser.isEmailNotificationsEnabled()) {
+            log.debug("[Reminder] Email opted out for appointment {}", appt.getId());
+            return true;
+        }
+        if (!emailService.isDeliveryEnabled()) {
+            log.error("[Reminder] E-mail do lembrete da consulta {} NÃO enviado: nenhum provedor de e-mail configurado (defina SMTP_HOST); será tentado de novo",
+                    appt.getId());
+            return false;
+        }
+        String profName = appt.getProfessional().getUser().getName();
+        String timeStr  = appt.getScheduledAt().format(FMT);
+        String modality = appt.getModality() != null ? appt.getModality().name() : "";
+        try {
+            emailService.sendAppointmentReminder(patientUser.getEmail(), patientUser.getName(), profName, timeStr, modality);
+            return true;
+        } catch (RuntimeException e) {
+            log.error("[Reminder] E-mail do lembrete da consulta {} falhou; será tentado de novo: {}", appt.getId(), e.getMessage());
+            return false;
         }
     }
 

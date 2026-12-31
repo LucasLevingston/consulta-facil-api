@@ -5,6 +5,7 @@ import com.saudefacil.application.port.in.command.CancelAppointmentCommand;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.core.security.OwnershipValidator;
 import com.saudefacil.domain.entity.*;
+import com.saudefacil.domain.enums.AppointmentPaymentStatus;
 import com.saudefacil.domain.enums.AppointmentStatus;
 import com.saudefacil.domain.enums.Specialty;
 import com.saudefacil.domain.enums.UserRole;
@@ -93,6 +94,28 @@ class CancelAppointmentServiceTest {
 
         verify(appointmentNotification).notifyCanceled(any());
         verify(businessMetrics).recordAppointmentCanceled();
+    }
+
+    @Test
+    void cancel_paidAppointment_asksTheClinicToRefundManually() {
+        appointment.setPaymentStatus(AppointmentPaymentStatus.PAID);
+        appointment.setPaymentId("pay-9");
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+
+        service.execute(new CancelAppointmentCommand("appt-1", "u-1", "reason"));
+
+        verify(appointmentNotification).notifyManualRefundNeeded(appointment, "pay-9",
+                "a consulta foi cancelada após o pagamento");
+        assertThat(appointment.getPaymentStatus()).isEqualTo(AppointmentPaymentStatus.PAID);
+    }
+
+    @Test
+    void cancel_unpaidAppointment_asksForNoRefund() {
+        when(appointmentRepository.findById("appt-1")).thenReturn(Optional.of(appointment));
+
+        service.execute(new CancelAppointmentCommand("appt-1", "u-1", "reason"));
+
+        verify(appointmentNotification, never()).notifyManualRefundNeeded(any(), any(), any());
     }
 
     @Test

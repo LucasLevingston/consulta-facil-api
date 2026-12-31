@@ -100,6 +100,25 @@ class AppointmentNotificationAdapterTest {
     }
 
     @Test
+    void manualRefund_noticeGoesToTheClinicWithThePaymentAndTheReason() {
+        adapter.notifyManualRefundNeeded(appointment, "77777", "valor pago abaixo do preço");
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(saved.capture());
+        assertThat(saved.getValue().getTargetUser()).isSameAs(professionalUser);
+        assertThat(saved.getValue().getMessage()).contains("(pagamento 77777)", "valor pago abaixo do preço", "Estorne manualmente");
+    }
+
+    @Test
+    void manualRefund_withoutPaymentId_omitsThePaymentReference() {
+        adapter.notifyManualRefundNeeded(appointment, null, "consulta cancelada após o pagamento");
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(saved.capture());
+        assertThat(saved.getValue().getMessage()).doesNotContain("(pagamento").contains("consulta cancelada após o pagamento");
+    }
+
+    @Test
     void rescheduled_savesAnInAppNoticeForPatientAndProfessional() {
         adapter.notifyRescheduled(appointment);
 

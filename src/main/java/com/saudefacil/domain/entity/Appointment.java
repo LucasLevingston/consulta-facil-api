@@ -15,6 +15,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Table(name = "appointments", indexes = {
@@ -227,6 +228,10 @@ public class Appointment {
                 && this.status != AppointmentStatus.CONFIRMED) {
             throw new InvalidStateException(
                     "Only PENDING or CONFIRMED appointments can be rescheduled. Current: " + status);
+        }
+        if (!Objects.equals(this.scheduledAt, newScheduledAt)) {
+            // The day-before reminder was for the old time: a moved appointment must be reminded again.
+            this.reminderSentAt = null;
         }
         this.previousScheduledAt = this.scheduledAt;
         this.scheduledAt = newScheduledAt;

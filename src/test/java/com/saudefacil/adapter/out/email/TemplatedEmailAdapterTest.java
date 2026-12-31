@@ -21,6 +21,15 @@ class TemplatedEmailAdapterTest {
     };
 
     @Test
+    void modalityIsShownInWordsNotAsTheEnumName() {
+        adapter.sendAppointmentConfirmation("to@example.com", "Ana", "Dra.", "01/01", "IN_PERSON");
+        adapter.sendAppointmentReminder("to@example.com", "Ana", "Dra.", "10:00", "ONLINE");
+
+        assertThat(html.get(0)).contains("(presencial)").doesNotContain("IN_PERSON");
+        assertThat(html.get(1)).contains("(online)").doesNotContain("ONLINE");
+    }
+
+    @Test
     void namesTypedByUsersAreShownAsTextInEveryMessage() {
         String to = "teste@example.com";
         adapter.sendPasswordReset(to, NAME, "https://example.com");

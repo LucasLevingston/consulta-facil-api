@@ -162,4 +162,10 @@ public class AppointmentRepositoryAdapter implements AppointmentRepositoryPort {
     public boolean claimReminder(String appointmentId, LocalDateTime sentAt) {
         return appointmentRepository.markReminderSentIfUnsent(appointmentId, sentAt) == 1;
     }
+
+    @Override
+    @Transactional
+    public void releaseReminder(String appointmentId) {
+        appointmentRepository.clearReminderSent(appointmentId);
+    }
 }

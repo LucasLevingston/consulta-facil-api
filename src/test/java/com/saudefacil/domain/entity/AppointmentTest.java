@@ -106,6 +106,17 @@ class AppointmentTest {
         appt.reschedule(LocalDateTime.now().plusDays(7), null);
         assertThat(appt.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
     }
+    @Test void reschedule_toAnotherTime_clearsReminderSentAt() {
+        appt.setReminderSentAt(LocalDateTime.now());
+        appt.reschedule(appt.getScheduledAt().plusDays(2), null);
+        assertThat(appt.getReminderSentAt()).isNull();
+    }
+    @Test void reschedule_toTheSameTime_keepsReminderSentAt() {
+        LocalDateTime sent = LocalDateTime.now();
+        appt.setReminderSentAt(sent);
+        appt.reschedule(appt.getScheduledAt(), "Outro motivo");
+        assertThat(appt.getReminderSentAt()).isEqualTo(sent);
+    }
     @Test void reschedule_completed_throws() {
         appt.setStatus(AppointmentStatus.COMPLETED);
         assertThatThrownBy(() -> appt.reschedule(LocalDateTime.now().plusDays(1), null))

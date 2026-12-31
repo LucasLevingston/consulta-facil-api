@@ -11,6 +11,7 @@ import software.amazon.awssdk.services.sesv2.model.SendEmailRequest;
 import software.amazon.awssdk.services.sesv2.model.SesV2Exception;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.mockito.ArgumentMatchers;
 import static org.mockito.Mockito.*;
 
@@ -43,6 +44,15 @@ class SesEmailAdapterTest {
         var captor = ArgumentCaptor.forClass(SendEmailRequest.class);
         verify(sesClient).sendEmail((SendEmailRequest) captor.capture());
         assertThat(captor.getValue().fromEmailAddress()).isEqualTo("noreply@example.com");
+    }
+
+    @Test
+    void sendAppointmentReminder_sesThrows_propagatesSoTheReminderIsRetried() {
+        doThrow(SesV2Exception.builder().message("SES error").build())
+                .when(sesClient).sendEmail(ArgumentMatchers.<SendEmailRequest>any());
+
+        assertThatThrownBy(() -> adapter.sendAppointmentReminder("to@email.com", "Ana", "Dra.", "10:00", "ONLINE"))
+                .isInstanceOf(SesV2Exception.class);
     }
 
     @Test

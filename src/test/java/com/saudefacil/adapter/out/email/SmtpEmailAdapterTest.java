@@ -17,6 +17,7 @@ import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -60,6 +61,15 @@ class SmtpEmailAdapterTest {
         var captor = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender).send(captor.capture());
         assertThat(captor.getValue().getSubject()).startsWith("Seu link de acesso");
+    }
+
+    @Test
+    void sendAppointmentReminder_smtpFailure_propagatesSoTheReminderIsRetried() {
+        stubMessage();
+        doThrow(new MailSendException("down")).when(mailSender).send(any(MimeMessage.class));
+
+        assertThatThrownBy(() -> adapter.sendAppointmentReminder("to@example.com", "Ana", "Dra.", "10:00", "ONLINE"))
+                .isInstanceOf(MailSendException.class);
     }
 
     @Test

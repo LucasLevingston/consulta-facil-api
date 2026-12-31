@@ -44,12 +44,15 @@ public class SubscriptionExpiryScheduler {
         log.info("[SubscriptionExpiry] Expiring {} subscription(s)", expired.size());
         for (Subscription subscription : expired) {
             if (isAwaitingRenewal(subscription)) continue;
-            subscription.setStatus(subscription.isCancelAtPeriodEnd()
-                    ? SubscriptionStatus.CANCELLED : SubscriptionStatus.EXPIRED);
+            boolean chosenCancel = subscription.isCancelAtPeriodEnd();
+            subscription.setStatus(chosenCancel ? SubscriptionStatus.CANCELLED : SubscriptionStatus.EXPIRED);
             subscriptionRepository.save(subscription);
-            log.info("[SubscriptionExpiry] Subscription {} expired for userId={}",
-                subscription.getId(), subscription.getUser().getId());
-            sendExpiryEmail(subscription);
+            log.info("[SubscriptionExpiry] Subscription {} ended ({}) for userId={}",
+                subscription.getId(), subscription.getStatus(), subscription.getUser().getId());
+            // Whoever cancelled on purpose is not asked to renew.
+            if (!chosenCancel) {
+                sendExpiryEmail(subscription);
+            }
         }
     }
 

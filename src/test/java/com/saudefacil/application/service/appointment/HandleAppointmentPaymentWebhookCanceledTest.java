@@ -110,14 +110,15 @@ class HandleAppointmentPaymentWebhookCanceledTest {
     }
 
     @Test
-    @DisplayName("Underpaid payment for a canceled appointment changes nothing and notifies nobody")
-    void underpaidPaymentForCanceled_isIgnored() {
+    @DisplayName("Underpaid payment for a canceled appointment is not recorded as paid; the clinic is asked to refund it")
+    void underpaidPaymentForCanceled_notifiesClinicForManualRefund() {
         receiveApprovedPayment("0.01");
 
         assertThat(canceled.getPaymentStatus()).isEqualTo(AppointmentPaymentStatus.UNPAID);
         assertThat(canceled.getPaymentId()).isNull();
         verify(appointmentRepository, never()).save(any());
         verify(appointmentNotification, never()).notifyPaidCanceledAppointment(any());
+        verify(appointmentNotification).notifyManualRefundNeeded(canceled, "99999", "valor pago abaixo do preço");
         verify(refundPort, never()).refund(anyString(), anyString());
         verify(eventPublisher, never()).publishPaymentSucceeded(any());
     }

@@ -164,6 +164,18 @@ public class AppointmentNotificationAdapter implements AppointmentNotificationPo
                         + " foi aprovado depois do cancelamento. Estorne manualmente.");
     }
 
+    @Override
+    public void notifyManualRefundNeeded(Appointment appointment, String paymentId, String reason) {
+        String patientName = appointment.getPatient().getUser().getName();
+        String dateStr = appointment.getScheduledAt().format(FMT);
+        String paymentRef = paymentId != null ? " (pagamento " + paymentId + ")" : "";
+
+        saveNotification(appointment.getProfessional().getUser(), NotificationType.GENERAL,
+                "Estorno manual necessário",
+                "Pagamento de " + patientName + " referente à consulta de " + dateStr + paymentRef
+                        + ": " + reason + ". Estorne manualmente.");
+    }
+
     private void saveNotification(User user, NotificationType type, String title, String message) {
         try {
             notificationRepository.save(Notification.builder()

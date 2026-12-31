@@ -26,22 +26,27 @@ public class SesEmailAdapter extends TemplatedEmailAdapter {
     @Override
     public void sendEmail(String to, String subject, String htmlBody, String textBody) {
         try {
-            sesClient.sendEmail(SendEmailRequest.builder()
-                    .fromEmailAddress(fromEmail)
-                    .destination(Destination.builder().toAddresses(to).build())
-                    .content(EmailContent.builder()
-                            .simple(Message.builder()
-                                    .subject(Content.builder().data(subject).charset("UTF-8").build())
-                                    .body(Body.builder()
-                                            .html(Content.builder().data(htmlBody).charset("UTF-8").build())
-                                            .text(Content.builder().data(textBody).charset("UTF-8").build())
-                                            .build())
-                                    .build())
-                            .build())
-                    .build());
+            sendEmailStrict(to, subject, htmlBody, textBody);
             log.info("[Email] Sent '{}' to {}", subject, PiiMask.maskEmail(to));
         } catch (Exception e) {
             log.error("[Email] Failed to send '{}' to {}: {}", subject, PiiMask.maskEmail(to), e.getMessage());
         }
+    }
+
+    @Override
+    protected void sendEmailStrict(String to, String subject, String htmlBody, String textBody) {
+        sesClient.sendEmail(SendEmailRequest.builder()
+                .fromEmailAddress(fromEmail)
+                .destination(Destination.builder().toAddresses(to).build())
+                .content(EmailContent.builder()
+                        .simple(Message.builder()
+                                .subject(Content.builder().data(subject).charset("UTF-8").build())
+                                .body(Body.builder()
+                                        .html(Content.builder().data(htmlBody).charset("UTF-8").build())
+                                        .text(Content.builder().data(textBody).charset("UTF-8").build())
+                                        .build())
+                                .build())
+                        .build())
+                .build());
     }
 }

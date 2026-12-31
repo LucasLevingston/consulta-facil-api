@@ -5,6 +5,8 @@ import com.saudefacil.application.observability.BusinessMetrics;
 import com.saudefacil.core.messaging.EventPublisher;
 import com.saudefacil.domain.entity.*;
 import com.saudefacil.domain.enums.*;
+import com.saudefacil.domain.port.out.appointment.AppointmentNotificationPort;
+import com.saudefacil.domain.port.out.appointment.AppointmentPaymentRefundPort;
 import com.saudefacil.domain.port.out.appointment.AppointmentRepositoryPort;
 import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.resources.payment.Payment;
@@ -35,6 +37,8 @@ class HandleAppointmentPaymentWebhookServiceTest {
     @Mock AppointmentRepositoryPort appointmentRepository;
     @Mock BusinessMetrics businessMetrics;
     @Mock EventPublisher eventPublisher;
+    @Mock AppointmentNotificationPort appointmentNotification;
+    @Mock AppointmentPaymentRefundPort refundPort;
 
     @InjectMocks HandleAppointmentPaymentWebhookService service;
 
@@ -114,6 +118,7 @@ class HandleAppointmentPaymentWebhookServiceTest {
         verify(appointmentRepository, never()).save(any());
         verify(businessMetrics).recordPaymentFailed();
         verify(eventPublisher, never()).publishPaymentSucceeded(any());
+        verify(appointmentNotification).notifyManualRefundNeeded(appointment, "99999", "valor pago abaixo do preço");
     }
 
     @Test

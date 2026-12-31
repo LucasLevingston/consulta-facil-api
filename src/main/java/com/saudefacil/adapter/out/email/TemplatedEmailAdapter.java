@@ -21,16 +21,25 @@ public abstract class TemplatedEmailAdapter implements EmailPort {
         sendEmail(to, "Redefinição de senha — Saúde Fácil", html, text);
     }
 
+    /**
+     * Delivers like {@link #sendEmail} but lets a failure propagate, for the callers that must know it was not sent.
+     * Adapters whose sendEmail swallows failures override this; the default is sendEmail itself.
+     */
+    protected void sendEmailStrict(String to, String subject, String htmlBody, String textBody) {
+        sendEmail(to, subject, htmlBody, textBody);
+    }
+
     @Override
     public void sendAppointmentConfirmation(String to, String patientName, String professionalName,
                                             String dateStr, String modality) {
+        String label = modalityLabel(modality);
         String html = """
                 <h2>Consulta agendada</h2>
                 <p>Olá, %s!</p>
                 <p>Sua consulta com <strong>%s</strong> foi agendada para <strong>%s</strong> (%s).</p>
                 <p>Acesse o app para mais detalhes.</p>
-                """.formatted(escape(patientName), escape(professionalName), dateStr, modality);
-        String text = "Olá, %s! Consulta com %s agendada para %s (%s).".formatted(patientName, professionalName, dateStr, modality);
+                """.formatted(escape(patientName), escape(professionalName), dateStr, label);
+        String text = "Olá, %s! Consulta com %s agendada para %s (%s).".formatted(patientName, professionalName, dateStr, label);
         sendEmail(to, "Consulta agendada — Saúde Fácil", html, text);
     }
 
@@ -75,14 +84,15 @@ public abstract class TemplatedEmailAdapter implements EmailPort {
     @Override
     public void sendAppointmentReminder(String to, String patientName, String professionalName,
                                         String dateStr, String modality) {
+        String label = modalityLabel(modality);
         String html = """
                 <h2>Lembrete de consulta</h2>
                 <p>Olá, %s!</p>
                 <p>Você tem uma consulta amanhã com <strong>%s</strong> às <strong>%s</strong> (%s).</p>
                 <p>Prepare-se com antecedência!</p>
-                """.formatted(escape(patientName), escape(professionalName), dateStr, modality);
-        String text = "Lembrete: consulta amanhã com %s às %s (%s).".formatted(professionalName, dateStr, modality);
-        sendEmail(to, "Lembrete de consulta — Saúde Fácil", html, text);
+                """.formatted(escape(patientName), escape(professionalName), dateStr, label);
+        String text = "Lembrete: consulta amanhã com %s às %s (%s).".formatted(professionalName, dateStr, label);
+        sendEmailStrict(to, "Lembrete de consulta — Saúde Fácil", html, text);
     }
 
     @Override
@@ -186,6 +196,13 @@ public abstract class TemplatedEmailAdapter implements EmailPort {
                 """.formatted(escape(patientName), downloadUrl);
         String text = "Olá, %s! Sua receita está disponível para download: %s".formatted(patientName, downloadUrl);
         sendEmail(to, "Receita disponível — Saúde Fácil", html, text);
+    }
+
+    /** The modality enum name is for the code; the patient reads the Portuguese word. */
+    private static String modalityLabel(String modality) {
+        if ("ONLINE".equals(modality)) return "online";
+        if ("IN_PERSON".equals(modality)) return "presencial";
+        return modality == null ? "" : modality;
     }
 
     /** Names are typed by users: in the HTML body they must be shown as text, never read as markup. */

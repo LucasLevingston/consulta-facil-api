@@ -111,6 +111,13 @@ class SubscriptionExpirySchedulerTest {
     }
 
     @Test
+    void expireSubscriptions_cancelAtPeriodEnd_sendsNoRenewEmail() {
+        lapsed(1, true);
+
+        verifyNoInteractions(emailPort);
+    }
+
+    @Test
     void expireSubscriptions_recurring_waitsForTheRenewalCharge() {
         assertEquals(SubscriptionStatus.ACTIVE, lapsed(1, false).getStatus());
     }

@@ -89,4 +89,7 @@ public interface AppointmentRepositoryPort {
 
     /** Marks the reminder as sent. Returns false when it was already claimed, possibly by another instance. */
     boolean claimReminder(String appointmentId, LocalDateTime sentAt);
+
+    /** Gives the claim back when the reminder was not delivered, so a later pass sends it. */
+    void releaseReminder(String appointmentId);
 }

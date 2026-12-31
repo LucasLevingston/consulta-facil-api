@@ -175,10 +175,12 @@ class AppointmentReminderSchedulerTest {
 
         verify(emailPort, times(2)).sendAppointmentReminder(anyString(), anyString(), anyString(), anyString(), anyString());
         verify(whatsAppService).sendMessage(eq("+551191"), anyString());
+        verify(appointmentRepository).releaseReminder("a-9");
+        verify(appointmentRepository, never()).releaseReminder("a-10");
     }
 
     @Test
-    void doesNotSendEmailWhenNoProviderIsConfigured() {
+    void doesNotSendEmailWhenNoProviderIsConfigured_andGivesTheClaimBack() {
         User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
         when(emailPort.isDeliveryEnabled()).thenReturn(false);
         tomorrowsAppointmentsAre(appointmentFor(patient, 9));
@@ -186,6 +188,18 @@ class AppointmentReminderSchedulerTest {
         scheduler.sendDailyReminders();
 
         verify(emailPort, never()).sendAppointmentReminder(anyString(), anyString(), anyString(), anyString(), anyString());
+        verify(appointmentRepository).releaseReminder("a-9");
+        verify(whatsAppService, never()).sendMessage(anyString(), anyString());
+    }
+
+    @Test
+    void emailDelivered_keepsTheClaim() {
+        User patient = User.builder().id("u").name("João").email("joao@example.com").phone("+5511900000000").build();
+        tomorrowsAppointmentsAre(appointmentFor(patient, 9));
+
+        scheduler.sendDailyReminders();
+
+        verify(appointmentRepository, never()).releaseReminder(anyString());
         verify(whatsAppService).sendMessage(anyString(), anyString());
     }
 }

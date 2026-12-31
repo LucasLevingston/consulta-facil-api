@@ -22,12 +22,16 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebhookUseCase {
+
+    /** Final refusals only. Pending, in_process, authorized and the like are still open and count for nothing yet. */
+    private static final Set<String> FAILED_STATUSES = Set.of("rejected", "cancelled");
 
     private final AppointmentRepositoryPort appointmentRepository;
     private final BusinessMetrics businessMetrics;
@@ -61,55 +65,82 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
         }
 
         if (!"approved".equals(payment.getStatus())) {
-            if (isAlreadyPaid(appointmentId)) {
-                log.info("[PaymentWebhook] Rejected payment {} ignored: appointment {} is already PAID", paymentId, appointmentId);
-                return;
-            }
-            log.info("Pagamento {} status {} para consulta {} — sem mudança", paymentId, payment.getStatus(), appointmentId);
-            businessMetrics.recordPaymentFailed();
-            appointmentRepository.findById(appointmentId).ifPresent(appointment ->
-                eventPublisher.publishPaymentFailed(new PaymentFailedEvent(
-                    UUID.randomUUID().toString(),
-                    appointmentId,
-                    appointment.getPatient().getId(),
-                    appointment.getPatient().getUser().getName(),
-                    appointment.getPatient().getUser().getEmail(),
-                    appointment.getPaymentAmount(),
-                    "BRL",
-                    LocalDateTime.now().toString()
-                ))
-            );
+            handleNotApproved(appointmentId, paymentId, String.valueOf(payment.getStatus()));
             return;
         }
 
-        appointmentRepository.findById(appointmentId).ifPresent(appointment -> {
-            if (appointment.getPaymentStatus() == AppointmentPaymentStatus.PAID) {
-                log.info("[PaymentWebhook] Duplicate webhook for already-PAID appointment {}", appointmentId);
-                return;
+        appointmentRepository.findById(appointmentId)
+                .ifPresent(appointment -> handleApproved(appointment, payment, paymentId));
+    }
+
+    private void handleNotApproved(String appointmentId, String paymentId, String status) {
+        if (!FAILED_STATUSES.contains(status)) {
+            log.info("Pagamento {} status {} para consulta {} — ainda não definitivo, sem mudança", paymentId, status, appointmentId);
+            return;
+        }
+        if (isAlreadyPaid(appointmentId)) {
+            log.info("[PaymentWebhook] Rejected payment {} ignored: appointment {} is already PAID", paymentId, appointmentId);
+            return;
+        }
+        log.info("Pagamento {} status {} para consulta {} — sem mudança", paymentId, status, appointmentId);
+        businessMetrics.recordPaymentFailed();
+        appointmentRepository.findById(appointmentId).ifPresent(appointment ->
+            eventPublisher.publishPaymentFailed(new PaymentFailedEvent(
+                UUID.randomUUID().toString(),
+                appointmentId,
+                appointment.getPatient().getId(),
+                appointment.getPatient().getUser().getName(),
+                appointment.getPatient().getUser().getEmail(),
+                appointment.getPaymentAmount(),
+                "BRL",
+                LocalDateTime.now().toString()
+            ))
+        );
+    }
+
+    private void handleApproved(Appointment appointment, Payment payment, String paymentId) {
+        if (appointment.getPaymentStatus() == AppointmentPaymentStatus.PAID) {
+            handleSecondPayment(appointment, paymentId);
+            return;
+        }
+        if (!coversPrice(payment.getTransactionAmount(), appointment.getPaymentAmount())) {
+            log.error("[PaymentWebhook] Amount mismatch for appointment {}: paid {} but price is {} (payment {})",
+                    appointment.getId(), payment.getTransactionAmount(), appointment.getPaymentAmount(), paymentId);
+            businessMetrics.recordPaymentFailed();
+            // The money is in, but not enough for the price: the clinic decides what to do with it.
+            appointmentNotification.notifyManualRefundNeeded(appointment, paymentId, "valor pago abaixo do preço");
+            return;
+        }
+        appointment.setPaymentStatus(AppointmentPaymentStatus.PAID);
+        appointment.setPaymentId(paymentId);
+        appointmentRepository.save(appointment);
+        businessMetrics.recordPaymentSucceeded();
+        if (appointment.getStatus() == AppointmentStatus.CANCELED) {
+            // The money arrived, but the appointment is gone: no confirmation. It is refunded automatically;
+            // only when that request fails does the payment stay flagged for a manual refund.
+            if (!refundAutomatically(appointment.getId(), paymentId)) {
+                log.error("[PaymentWebhook] Payment {} approved for CANCELED appointment {}: refund manually",
+                        paymentId, appointment.getId());
+                appointmentNotification.notifyPaidCanceledAppointment(appointment);
             }
-            if (!coversPrice(payment.getTransactionAmount(), appointment.getPaymentAmount())) {
-                log.error("[PaymentWebhook] Amount mismatch for appointment {}: paid {} but price is {} (payment {})",
-                        appointmentId, payment.getTransactionAmount(), appointment.getPaymentAmount(), paymentId);
-                businessMetrics.recordPaymentFailed();
-                return;
-            }
-            appointment.setPaymentStatus(AppointmentPaymentStatus.PAID);
-            appointment.setPaymentId(paymentId);
-            appointmentRepository.save(appointment);
-            businessMetrics.recordPaymentSucceeded();
-            if (appointment.getStatus() == AppointmentStatus.CANCELED) {
-                // The money arrived, but the appointment is gone: no confirmation. It is refunded automatically;
-                // only when that request fails does the payment stay flagged for a manual refund.
-                if (!refundAutomatically(appointmentId, paymentId)) {
-                    log.error("[PaymentWebhook] Payment {} approved for CANCELED appointment {}: refund manually",
-                            paymentId, appointmentId);
-                    appointmentNotification.notifyPaidCanceledAppointment(appointment);
-                }
-                return;
-            }
-            log.info("Consulta {} marcada como PAID via pagamento {}", appointmentId, paymentId);
-            publishPaymentSucceeded(appointment, paymentId);
-        });
+            return;
+        }
+        log.info("Consulta {} marcada como PAID via pagamento {}", appointment.getId(), paymentId);
+        publishPaymentSucceeded(appointment, paymentId);
+    }
+
+    /** A PAID appointment cannot keep a second approved payment: the duplicate is refunded, the first one stays. */
+    private void handleSecondPayment(Appointment appointment, String paymentId) {
+        if (paymentId.equals(appointment.getPaymentId())) {
+            log.info("[PaymentWebhook] Duplicate webhook for already-PAID appointment {}", appointment.getId());
+            return;
+        }
+        log.warn("[PaymentWebhook] Second approved payment {} for PAID appointment {}: requesting refund",
+                paymentId, appointment.getId());
+        if (!refundAutomatically(appointment.getId(), paymentId)) {
+            appointmentNotification.notifyManualRefundNeeded(appointment, paymentId,
+                    "pagamento em duplicidade e estorno automático falhou");
+        }
     }
 
     /**
@@ -119,11 +150,11 @@ public class HandleAppointmentPaymentWebhookService implements HandlePaymentWebh
     private boolean refundAutomatically(String appointmentId, String paymentId) {
         try {
             refundPort.refund(paymentId, "appointment-refund-" + paymentId);
-            log.info("[PaymentWebhook] Automatic refund requested for payment {} of CANCELED appointment {}",
+            log.info("[PaymentWebhook] Automatic refund requested for payment {} of appointment {}",
                     paymentId, appointmentId);
             return true;
         } catch (Exception e) {
-            log.error("[PaymentWebhook] Automatic refund failed for payment {} of CANCELED appointment {}: {}",
+            log.error("[PaymentWebhook] Automatic refund failed for payment {} of appointment {}: {}",
                     paymentId, appointmentId, e.getMessage(), e);
             return false;
         }
