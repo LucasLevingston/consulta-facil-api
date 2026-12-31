@@ -13,6 +13,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
 @Service
 @RequiredArgsConstructor
 public class GetAllUsersService implements GetAllUsersUseCase {
@@ -22,11 +24,31 @@ public class GetAllUsersService implements GetAllUsersUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<UserResponseDTO> execute(int page, int size, UserRole role) {
+    public Page<UserResponseDTO> execute(int page, int size, UserRole role, String q) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        Page<User> users = role != null
-                ? userRepository.findActiveUsersByRole(role, pageable)
-                : userRepository.findActiveUsers(pageable);
+        String pattern = likePattern(q);
+        Page<User> users;
+        if (pattern == null) {
+            users = role != null
+                    ? userRepository.findActiveUsersByRole(role, pageable)
+                    : userRepository.findActiveUsers(pageable);
+        } else {
+            users = role != null
+                    ? userRepository.searchActiveUsersByRole(role, pattern, pageable)
+                    : userRepository.searchActiveUsers(pattern, pageable);
+        }
         return users.map(mapper::toResponseDTO);
+    }
+
+    /** Lower-cased, trimmed term with LIKE wildcards escaped by '!', wrapped in %; null when there is no text. */
+    private static String likePattern(String q) {
+        if (q == null || q.isBlank()) {
+            return null;
+        }
+        String escaped = q.trim().toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        return "%" + escaped + "%";
     }
 }

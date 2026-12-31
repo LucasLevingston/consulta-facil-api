@@ -43,6 +43,11 @@ public interface UserRepositoryPort {
 
     Page<User> findActiveUsersByRole(UserRole role, Pageable pageable);
 
+    /** Active accounts whose name or e-mail contains {@code pattern} (already lower-cased, escaped, wrapped in %). */
+    Page<User> searchActiveUsers(String pattern, Pageable pageable);
+
+    Page<User> searchActiveUsersByRole(UserRole role, String pattern, Pageable pageable);
+
     long countActiveByRole(UserRole role);
 
     List<User> findByCreatedAtBeforeAndDeletedAtIsNull(LocalDateTime cutoff);
