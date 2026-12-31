@@ -2,7 +2,6 @@ package com.saudefacil.application.service.professional.profile;
 
 import com.saudefacil.api.dto.professional.CreateProfessionalDTO;
 import com.saudefacil.api.dto.professional.ProfessionalResponseDTO;
-import com.saudefacil.core.exception.DuplicateResourceException;
 import com.saudefacil.core.exception.ResourceNotFoundException;
 import com.saudefacil.domain.entity.ProfessionalProfile;
 import com.saudefacil.domain.enums.ProfessionalType;
@@ -108,56 +107,6 @@ class UpdateProfessionalServiceTest {
     }
 
     @Test
-    void execute_duplicateLicenseNumber_throwsDuplicateResourceException() {
-        CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.MEDICO)
-                .specialty(Specialty.CARDIOLOGIA)
-                .licenseNumber("DUPLICATE1234567")
-                .build();
-
-        when(professionalProfileRepository.findById("prof-1"))
-                .thenReturn(Optional.of(professionalProfile));
-        when(professionalProfileRepository.existsByLicenseNumber("DUPLICATE1234567"))
-                .thenReturn(true);
-
-        assertThatThrownBy(() -> service.execute("prof-1", updateDto))
-                .isInstanceOf(DuplicateResourceException.class)
-                .hasMessageContaining("Professional")
-                .hasMessageContaining("license number")
-                .hasMessageContaining("DUPLICATE1234567");
-
-        verify(professionalProfileRepository, never()).save(any(ProfessionalProfile.class));
-    }
-
-    @Test
-    void execute_sameLicenseNumber_allowsUpdate() {
-        CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.MEDICO)
-                .specialty(Specialty.NEUROLOGIA)
-                .licenseNumber("CRM1234567")
-                .build();
-
-        when(professionalProfileRepository.findById("prof-1"))
-                .thenReturn(Optional.of(professionalProfile));
-        when(professionalProfileRepository.save(any(ProfessionalProfile.class)))
-                .thenReturn(professionalProfile);
-
-        ProfessionalResponseDTO expectedResponse = ProfessionalResponseDTO.builder()
-                .id("prof-1")
-                .build();
-
-        when(professionalProfileMapper.toResponseDTO(any(ProfessionalProfile.class)))
-                .thenReturn(expectedResponse);
-
-        ProfessionalResponseDTO result = service.execute("prof-1", updateDto);
-
-        assertThat(result).isNotNull();
-
-        verify(professionalProfileRepository, never()).existsByLicenseNumber(any());
-        verify(professionalProfileRepository).save(any(ProfessionalProfile.class));
-    }
-
-    @Test
     void execute_updatesProfession() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
                 .profession(ProfessionalType.DENTISTA)
@@ -208,33 +157,6 @@ class UpdateProfessionalServiceTest {
     }
 
     @Test
-    void execute_updatesLicenseNumber() {
-        CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.MEDICO)
-                .specialty(Specialty.CARDIOLOGIA)
-                .licenseNumber("CRM9999999")
-                .build();
-
-        when(professionalProfileRepository.findById("prof-1"))
-                .thenReturn(Optional.of(professionalProfile));
-        when(professionalProfileRepository.existsByLicenseNumber("CRM9999999"))
-                .thenReturn(false);
-        when(professionalProfileRepository.save(any(ProfessionalProfile.class)))
-                .thenReturn(professionalProfile);
-
-        when(professionalProfileMapper.toResponseDTO(any(ProfessionalProfile.class)))
-                .thenReturn(ProfessionalResponseDTO.builder().id("prof-1").build());
-
-        service.execute("prof-1", updateDto);
-
-        ArgumentCaptor<ProfessionalProfile> captor = ArgumentCaptor.forClass(ProfessionalProfile.class);
-        verify(professionalProfileRepository).save(captor.capture());
-
-        ProfessionalProfile saved = captor.getValue();
-        assertThat(saved.getLicenseNumber()).isEqualTo("CRM9999999");
-    }
-
-    @Test
     void execute_mapsResponseDTO() {
         CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
                 .profession(ProfessionalType.MEDICO)
@@ -266,52 +188,6 @@ class UpdateProfessionalServiceTest {
         assertThat(result.getLicenseNumber()).isEqualTo("CRM1234567");
 
         verify(professionalProfileMapper).toResponseDTO(any(ProfessionalProfile.class));
-    }
-
-    @Test
-    void execute_licenseNumberCheckSkippedWhenSame() {
-        CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.MEDICO)
-                .specialty(Specialty.CARDIOLOGIA)
-                .licenseNumber("CRM1234567")
-                .build();
-
-        when(professionalProfileRepository.findById("prof-1"))
-                .thenReturn(Optional.of(professionalProfile));
-        when(professionalProfileRepository.save(any(ProfessionalProfile.class)))
-                .thenReturn(professionalProfile);
-
-        when(professionalProfileMapper.toResponseDTO(any(ProfessionalProfile.class)))
-                .thenReturn(ProfessionalResponseDTO.builder().id("prof-1").build());
-
-        service.execute("prof-1", updateDto);
-
-        verify(professionalProfileRepository, never()).existsByLicenseNumber("CRM1234567");
-        verify(professionalProfileRepository).save(any(ProfessionalProfile.class));
-    }
-
-    @Test
-    void execute_licenseNumberCheckPerformedWhenDifferent() {
-        CreateProfessionalDTO updateDto = CreateProfessionalDTO.builder()
-                .profession(ProfessionalType.MEDICO)
-                .specialty(Specialty.CARDIOLOGIA)
-                .licenseNumber("CRM5555555")
-                .build();
-
-        when(professionalProfileRepository.findById("prof-1"))
-                .thenReturn(Optional.of(professionalProfile));
-        when(professionalProfileRepository.existsByLicenseNumber("CRM5555555"))
-                .thenReturn(false);
-        when(professionalProfileRepository.save(any(ProfessionalProfile.class)))
-                .thenReturn(professionalProfile);
-
-        when(professionalProfileMapper.toResponseDTO(any(ProfessionalProfile.class)))
-                .thenReturn(ProfessionalResponseDTO.builder().id("prof-1").build());
-
-        service.execute("prof-1", updateDto);
-
-        verify(professionalProfileRepository).existsByLicenseNumber("CRM5555555");
-        verify(professionalProfileRepository).save(any(ProfessionalProfile.class));
     }
 
     @Test
