@@ -25,11 +25,13 @@ class ProfessionalsListPaginationTest extends ProfessionalsListTestBase {
 
     @Test
     void listarComPaginacaoExplicita_deveRetornarCampoProfession() throws Exception {
+        // Filtra por profissão: sem filtro, o primeiro item depende do UUID (ordem por id) e pode ser o profissional legado sem profissão.
         mockMvc.perform(get("/professionals")
                         .param("page", "0")
-                        .param("size", "12"))
+                        .param("size", "12")
+                        .param("profession", "MEDICO"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].profession").exists())
+                .andExpect(jsonPath("$.content[0].profession", equalTo("MEDICO")))
                 .andExpect(jsonPath("$.content[0].specialty").exists())
                 .andExpect(jsonPath("$.content[0].id").exists())
                 .andExpect(jsonPath("$.content[0].name").exists());
