@@ -1,8 +1,10 @@
 package com.saudefacil.application.scheduler;
 
+import com.saudefacil.domain.entity.Plan;
 import com.saudefacil.domain.entity.Subscription;
 import com.saudefacil.domain.enums.SubscriptionStatus;
 import com.saudefacil.domain.port.out.EmailPort;
+import com.saudefacil.domain.port.out.plan.PlanRepositoryPort;
 import com.saudefacil.domain.port.out.subscription.SubscriptionRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,15 +24,17 @@ public class SubscriptionExpiryScheduler {
 
     private final SubscriptionRepositoryPort subscriptionRepository;
     private final EmailPort emailPort;
+    private final PlanRepositoryPort planRepository;
 
     @Value("${app.url:http://localhost:3000}")
     private String appUrl;
 
+    /** Used only when the plan is no longer in the catalog; the live Plan.name is preferred. */
     private static final Map<String, String> PLAN_LABELS = Map.of(
-            "monthly",        "Plano Pro Mensal",
-            "yearly",         "Plano Pro Anual",
-            "clinic-monthly", "Plano Clínica Mensal",
-            "clinic-yearly",  "Plano Clínica Anual");
+            "free",    "Gratuito",
+            "starter", "Starter",
+            "pro",     "Pro",
+            "clinic",  "Clínica");
 
     /** Time a recurring subscription waits for its renewal charge before expiring. */
     private static final int RENEWAL_GRACE_DAYS = 3;
@@ -62,11 +66,17 @@ public class SubscriptionExpiryScheduler {
                 && subscription.getExpiresAt().isAfter(LocalDateTime.now().minusDays(RENEWAL_GRACE_DAYS));
     }
 
+    private String planLabel(String planId) {
+        return planRepository.findBySlug(planId)
+                .map(Plan::getName)
+                .orElseGet(() -> PLAN_LABELS.getOrDefault(planId, planId));
+    }
+
     private void sendExpiryEmail(Subscription subscription) {
         try {
             String email = subscription.getUser().getEmail();
             String name  = subscription.getUser().getName();
-            String label = PLAN_LABELS.getOrDefault(subscription.getPlanId(), subscription.getPlanId());
+            String label = planLabel(subscription.getPlanId());
             String renewUrl = appUrl + "/planos";
             emailPort.sendSubscriptionExpired(email, name, label, renewUrl);
         } catch (Exception e) {
