@@ -74,6 +74,7 @@ public class Plan {
     public SubscriptionPlan subscriptionPlan() {
         return switch (tier.toUpperCase()) {
             case "FREE" -> SubscriptionPlan.FREE;
+            case "STARTER" -> SubscriptionPlan.STARTER;
             case "CLINIC" -> SubscriptionPlan.CLINIC;
             default -> SubscriptionPlan.PROFESSIONAL;
         };
